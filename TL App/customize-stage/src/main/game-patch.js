@@ -356,6 +356,8 @@ var c0x = 0, c0y = 0, c1x = 0, c1y = 0, cZoom = 1;
 var frameW = 0, frameH = 0, frameZoom = 0, lastSizeChange = -1e9;
 var BURST_MS = 160;
 var flush = false, broken = false;
+/* Hacia dónde viene yendo la cámara (para armar el cache con más margen adelante). */
+var prevEx = 0, prevEy = 0, velX = 0, velY = 0;
 
 /* Estadística, leíble desde afuera con window.__tvmStadiumStats. */
 var S = { hits: 0, misses: 0, why: {}, drawMs: 0, skinMs: 0, pintarMs: 0, on: false };
@@ -647,6 +649,9 @@ window.__tvmStadium = function (self, cvKey, camKey, zoom, topPad, botPad, lineW
       } catch (e0) { offX = 0; offY = 0; }
     }
     var ex = cam.x + offX, ey = cam.y + offY;
+    /* Velocidad suavizada de la cámara, en unidades de cancha por cuadro. */
+    velX = velX * 0.8 + (ex - prevEx) * 0.2; velY = velY * 0.8 + (ey - prevEy) * 0.2;
+    prevEx = ex; prevEy = ey;
 
     var now = window.performance.now();
     /* La huella recorre todos los campos del estadio: con el MISMO estadio se
@@ -709,6 +714,14 @@ window.__tvmStadium = function (self, cvKey, camKey, zoom, topPad, botPad, lineW
          esto se arma una vez, se estira mientras dura y se rehace al quedar quieto. */
       if (burst) m = Math.max(PAD, 0.75 * Math.max(vw, vh)) / zoom;
       var r0x = vx0 - m, r1x = vx1 + m, r0y = vy0 - m, r1y = vy1 + m;
+      /* Con la cámara en movimiento, el margen se corre hacia adelante: el
+         mismo tamaño de cache (la misma copia por cuadro) dura casi el doble
+         antes de tener que rearmarse, y cada rearmado era un tironcito. */
+      if (!burst && why === 'cámara') {
+        var sx = Math.abs(velX) * zoom > 0.5 ? (velX > 0 ? 0.6 : -0.6) * m : 0;
+        var sy = Math.abs(velY) * zoom > 0.5 ? (velY > 0 ? 0.6 : -0.6) * m : 0;
+        r0x += sx; r1x += sx; r0y += sy; r1y += sy;
+      }
       /* Alineado al píxel con la cámara de ahora: recién armado, se copia sin
          remuestrear (nítido). */
       r0x = ex - Math.ceil((ex - r0x) * zoom) / zoom;
