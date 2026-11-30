@@ -492,7 +492,11 @@ function paredesCache(self, stadium, segs, lineW) {
  * tiene puesto algo que retoca las fichas en el momento (tamaños, contornos,
  * estilos, gráficos planos): esos ganchos necesitan ver el dibujo de verdad.
  */
-var dT = { ok: false, c: null, a: 1, d: 1, e: 0, f: 0, burst: false };
+var dT = { ok: false, c: null, a: 1, d: 1, e: 0, f: 0, burst: false, made: 0 };
+/* Figuritas nuevas por cuadro, como mucho: después de un zoom hay que rearmar
+   todas, y hacerlas de un saque era un tirón. Las que no entran se dibujan
+   como siempre ese cuadro y se arman en los siguientes. */
+var MAKE_PER_FRAME = 6;
 /* Pasos por píxel de la parte fraccionaria: 4 → error máximo de 1/8 px, que es
    lo mismo que redondea el propio rasterizador de bordes (se probó con 8 y da
    la misma diferencia, con el doble de memoria). */
@@ -500,6 +504,7 @@ var Q = 4;
 var sprites = new WeakMap(), spriteCount = 0, spritesOff = false;
 function grabT(c, burst) {
   dT.ok = false;
+  dT.made = 0;
   if (spritesOff) return;
   try {
     var m = c.getTransform();
@@ -524,6 +529,8 @@ window.__tvmDisc = function (c, x, y, r, pat, stroke) {
     var k = (stroke === 'white' ? Q * Q : 0) + qx * Q + qy;
     var it = e.l[k];
     if (!it || it.st !== stroke) {
+      if (dT.made >= MAKE_PER_FRAME) return false;
+      dT.made++;
       if (++spriteCount > 1500) { sprites = new WeakMap(); spriteCount = 0; e = { a: a, d: d, r: r, lw: lw, m: mir, l: [] }; sprites.set(pat, e); }
       var half = Math.ceil((r + lw / 2) * Math.max(Math.abs(a), Math.abs(d))) + 2;
       var cv = window.document.createElement('canvas');
@@ -696,6 +703,11 @@ window.__tvmStadium = function (self, cvKey, camKey, zoom, topPad, botPad, lineW
          de hasta 10 MP que se copia en CADA cuadro y bajó los FPS (700 → 400
          medidos por Jefe en «Equilibrado»). Rearmar cada tanto es más barato. */
       var m = PAD / zoom;
+      /* En plena ráfaga (la rueda del zoom, F11, arrastrar el chat) el cache se
+         arma con MUCHO margen: alejar el zoom destapa los bordes y, con el margen
+         chico, se rearmaba en cada cuadro de la ráfaga — el tirón del zoom. Con
+         esto se arma una vez, se estira mientras dura y se rehace al quedar quieto. */
+      if (burst) m = Math.max(PAD, 0.75 * Math.max(vw, vh)) / zoom;
       var r0x = vx0 - m, r1x = vx1 + m, r0y = vy0 - m, r1y = vy1 + m;
       /* Alineado al píxel con la cámara de ahora: recién armado, se copia sin
          remuestrear (nítido). */

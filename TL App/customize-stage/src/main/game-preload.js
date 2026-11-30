@@ -9073,10 +9073,17 @@ const lineMasks = new Map();
 function lineMaskFor(ctx, world, bounds, stadium, w, h) {
   const k = Math.hypot(world.a, world.b);
   if (!(k > 0)) return null;
-  const kq = Math.round(k * 64);
-  const key = `${kq}|${bounds.halfW}|${bounds.halfH}|${visual.lineColor}|${visual.pitchLine}|${flatGraphicsEnabled}`;
+  // Sin el zoom en la clave: leer las líneas es copiar de la placa a la
+  // memoria (`getImageData`), y hacerlo en cada zoom nuevo era parte del tirón
+  // al cambiar el zoom. Una máscara leída con zoom de sobra sirve para todos los
+  // zooms más chicos; sólo se vuelve a leer si se acerca bastante más.
+  const key = `${bounds.halfW}|${bounds.halfH}|${visual.lineColor}|${visual.pitchLine}|${flatGraphicsEnabled}`;
   let lm = lineMasks.get(key);
   if (lm && lm.stadium !== stadium) { lineMasks.delete(key); lm = null; }
+  if (lm) {
+    const capK = Math.sqrt(10e6 / ((2 * (bounds.halfW + lm.pad)) * (2 * (bounds.halfH + lm.pad))));
+    if (lm.mk < Math.min(k, capK) * 0.7) { lineMasks.delete(key); lm = null; }
+  }
   if (!lm) {
     if (lineMasks.size > 3) lineMasks.clear();
     const pad = 12;
@@ -9101,7 +9108,8 @@ function lineMaskFor(ctx, world, bounds, stadium, w, h) {
   const wp = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [inv.a * x + inv.c * y + inv.e, inv.b * x + inv.d * y + inv.f]);
   const r = { x0: Math.min(...wp.map((p) => p[0])), y0: Math.min(...wp.map((p) => p[1])), x1: Math.max(...wp.map((p) => p[0])), y1: Math.max(...wp.map((p) => p[1])) };
   const eps = 2;
-  const covered = lm.cov.some((c) => r.x0 >= c.x0 - eps && r.y0 >= c.y0 - eps && r.x1 <= c.x1 + eps && r.y1 <= c.y1 + eps);
+  // Una zona leída con poco zoom se ve borrosa de cerca: vale si se leyó con un zoom parecido o mayor.
+  const covered = lm.cov.some((c) => c.k >= k * 0.7 && r.x0 >= c.x0 - eps && r.y0 >= c.y0 - eps && r.x1 <= c.x1 + eps && r.y1 <= c.y1 + eps);
   if (covered) return lm;
   const cw = x1 - x0, ch = y1 - y0;
   if (cw * ch > 16e6) return lm;
@@ -9129,6 +9137,7 @@ function lineMaskFor(ctx, world, bounds, stadium, w, h) {
   mc.beginPath(); mc.rect(x0, y0, cw, ch); mc.clip();
   mc.drawImage(off, x0, y0);
   mc.restore();
+  r.k = k;
   lm.cov.push(r);
   return lm;
 }
@@ -9807,13 +9816,28 @@ function paintStripes(ctx, w, h, world, bounds, count) {
 }
 
 /** ¿El centro de la cancha es claro? Un píxel alcanza y se lee una sola vez. */
+/*
+ * Se guarda por cancha y piel: leer aunque sea un píxel obliga a la placa a
+ * terminar todo lo pendiente y mandarlo (una espera), y esto corría en CADA
+ * armado del cache —al mover la cámara de más o cambiar el zoom—.
+ */
+const lightMemo = new WeakMap();
 function isLightAt(ctx, world, w, h) {
+  const st = currentStadium && typeof currentStadium === 'object' ? currentStadium : null;
+  const print = st ? pitchSkinPrint() : '';
+  const memo = st && lightMemo.get(st);
+  if (memo && memo.print === print) return memo.v;
+  const v = isLightAtNow(ctx, world, w, h);
+  if (st && v !== null) lightMemo.set(st, { print, v });
+  return v === null ? true : v;
+}
+function isLightAtNow(ctx, world, w, h) {
   try {
     // El centro de la cancha es el origen del mundo, y en la matriz eso son
     // directamente los dos desplazamientos.
     const x = Math.round(world.e);
     const y = Math.round(world.f);
-    if (x < 0 || y < 0 || x >= w || y >= h) return true;
+    if (x < 0 || y < 0 || x >= w || y >= h) return null;
     const px = ctx.getImageData(x, y, 1, 1).data;
     // Luminosidad percibida, no el promedio: el verde pesa mucho más que el
     // azul para el ojo, y una cancha es justamente verde.
