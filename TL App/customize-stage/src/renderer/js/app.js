@@ -562,10 +562,10 @@ function showNewsIfReady() {
   img.className = 'gate__crest';
   const h = document.createElement('h2');
   h.className = 'gate__title';
-  h.textContent = n.title[lang];
+  h.textContent = n.title[lang] || n.title.es;
   const ul = document.createElement('ul');
   ul.className = 'news__list';
-  for (const line of n.items[lang]) { const li = document.createElement('li'); li.textContent = line; ul.append(li); }
+  for (const line of (n.items[lang] || n.items.es)) { const li = document.createElement('li'); li.textContent = line; ul.append(li); }
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'gate__btn';
