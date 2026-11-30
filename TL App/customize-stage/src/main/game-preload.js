@@ -19,7 +19,6 @@ const { ipcRenderer } = require('electron');
 const ball3d = require('./ball-3d');
 const lookfx = require('./look');
 const discArt = require('./disc-art');
-const pitchEnv = require('./pitch-env');
 lookfx.setBallPhotos(require('./ball-photos'));
 const zoomControl = require('./game-zoom');
 const themes = require('./themes');
@@ -634,25 +633,8 @@ function plainKit(team) {
   if (!k) { k = { sd: 0, pd: 0xffffff, ib: [c] }; plainKitCache.set(c, k); }
   return k;
 }
-/*
- * La camiseta con la que se ve cada equipo (la de la sala, la del club, lisa o
- * la elegida): se anota acá, al pasar, para vestir a la hinchada de los
- * alrededores con esos colores. Sólo se rearma el texto cuando cambia el objeto.
- */
-const envKitSeen = { 1: null, 2: null, sig: '', hex: { Red: null, Blue: null } };
-function noteEnvKit(team, k) {
-  if (!k || envKitSeen[team] === k) return;
-  envKitSeen[team] = k;
-  const ib = Array.isArray(k.ib) ? k.ib : [];
-  const hex = ib.slice(0, 3).filter((c) => Number.isFinite(c)).map((c) => `#${(c >>> 0 & 0xffffff).toString(16).padStart(6, '0')}`);
-  envKitSeen.hex[team === 1 ? 'Red' : 'Blue'] = hex.length ? hex : null;
-  envKitSeen.sig = `${(envKitSeen.hex.Red || []).join('')}|${(envKitSeen.hex.Blue || []).join('')}`;
-}
-
 function teamKit(team, kit) {
-  const out = teamKitPick(team, kit);
-  if (out && (team === 1 || team === 2)) noteEnvKit(team, out);
-  return out;
+  return teamKitPick(team, kit);
 }
 
 function teamKitPick(team, kit) {
@@ -2172,9 +2154,6 @@ const QM_WEATHER = [['none', 'Sin clima'], ...Object.entries({"rain": "Lluvia", 
 const QM_BALLS = [['default', 'Como viene'], ...Object.entries({"soccer": "Futbolera", "neon": "Neón", "gold": "Dorada", "beach": "Playera", "eight": "Bola 8", "star": "Estrella", "triangles": "Fútbol triángulos", "vintage": "Fútbol de cuero", "tennis": "Tenis", "basket": "Básquet", "volley": "Vóley", "baseball": "Béisbol", "golf": "Golf", "bowling": "Bowling", "earth": "Planeta Tierra", "moon": "Luna", "disco": "Bola de espejos", "orb": "Orbe místico", "pumpkin": "Calabaza", "melon": "Sandía", "eye": "Ojo", "argentina": "Celeste y blanca", "fire": "Bola de fuego", "ice": "Hielo", "yinyang": "Yin yang", "smile": "Carita", "sun": "Sol", "donut": "Dona", "checker": "Cuadros", "candy": "Caramelo", "heart": "Corazón", "saturn": "Planeta", "lava": "Lava", "peso": "Moneda de un peso"})];
 const qmDiscs = () => [['default', 'Como viene'], ...Object.entries(DISC_NAMES)];
 const QM_KICKS = [['default', 'El del juego'], ['real1', 'Pelotazo real'], ['real2', 'Golpe seco'], ['real3', 'Patada real'], ['real4', 'Toque rápido'], ['real5', 'Bombazo'], ['real6', 'Zapatazo']];
-const QM_ENV_THUMBS = new Map();
-let qmEnvQueue = Promise.resolve();
-const QM_ENVS = [['none', 'Nada'], ['noche', 'Potrero de noche'], ['barrio', 'Club de barrio'], ['led', 'Potrero LED'], ['f5', 'Canchita F5'], ['playa', 'Playa'], ['campo', 'Campito'], ['azotea', 'Azotea'], ['cortada', 'La cortada'], ['colegio', 'Patio del colegio'], ['estadio', 'Estadio grande']];
 const QM_LIGHTS = [['none', 'Sin luz'], ['vignette', 'Viñeta'], ['spot', 'Foco central'], ['corners', 'Luces de esquina'], ['stadium', 'Estadio de noche'], ['sunset', 'Atardecer'], ['night', 'Noche fría'], ['stripes', 'Franjas de césped'], ['cinema', 'Cine']];
 const QM_BALL_COLORS = [['', 'Como viene'], ['#ecd593', 'Dorado'], ['#e56b6b', 'Rojo'], ['#5689e5', 'Azul'], ['#5ccf7a', 'Verde'], ['#ff9f43', 'Naranja'], ['#b07cff', 'Violeta']];
 const QM_OUTLINES = [['', 'Como viene'], ['#ffffff', 'Blanco'], ['#000000', 'Negro'], ['#ecd593', 'Dorado'], ['#e56b6b', 'Rojo'], ['#5689e5', 'Azul']];
@@ -2205,8 +2184,7 @@ function saveUndo() {
 // Por si una clave todavía no está en la config (no debería: llega con los valores de fábrica).
 const QM_FALLBACK = { pitchLight: 'none', texture: 'none', pitchWeather: 'none', discStyle: 'default', ballStyle: 'default',
   ballColor: '', ballOutline: '', discOutline: '', mirror: 'off', kickSfx: 'default', discSize: 1, ballSize: 1,
-  scoreboardPos: 'top', scoreboardScale: 1, pitchBright: 1, pitchContrast: 1, pitchEnv: 'none',
-  envAlive: true, envFresa: true, envJoaquin: true, envWelcome: true, envTifo: true, envCheer: true, envScoreLed: true, envNames: true, envFireworks: true };
+  scoreboardPos: 'top', scoreboardScale: 1, pitchBright: 1, pitchContrast: 1 };
 let qmCurLabel = '';
 function quickSet(patch, label) {
   const before = {};
@@ -2424,7 +2402,6 @@ function buildQuickMenu() {
     PELOTA: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3.5v4.1M15.4 10.1l3.8-1.2M14.1 14.1l2.4 3.3M9.9 14.1l-2.4 3.3M8.6 10.1L4.8 8.9"/>',
     SONIDO: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
     PARTIDO: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>',
-    ESTADIO: '<path d="M3 9c0-2.2 4-4 9-4s9 1.8 9 4v6c0 2.2-4 4-9 4s-9-1.8-9-4z"/><path d="M3 9c0 2.2 4 4 9 4s9-1.8 9-4"/><path d="M7 12.5v5M12 13v6M17 12.5v5"/>'
   };
   let section = '';
   let pane = null;
@@ -2492,35 +2469,6 @@ function buildQuickMenu() {
       cur.textContent = hit[1];
       for (const [k, b] of items) b.classList.toggle('on', k === hit[0]);
     });
-  };
-  // Alrededores: una esquina de la cancha con lo de afuera. Cada una tarda unos
-  // ms: se guardan y se hacen de a una por vuelta, así abrir el menú no traba.
-  const envThumb = (c, id) => {
-    const done = QM_ENV_THUMBS.get(id);
-    const put = (src) => { const g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.drawImage(src, 0, 0); };
-    if (done) { put(done); return; }
-    qmEnvQueue = qmEnvQueue.then(() => new Promise((ok) => setTimeout(() => {
-      try {
-        if (!QM_ENV_THUMBS.has(id)) {
-          const cv = doc.createElement('canvas');
-          cv.width = cv.height = 64;
-          const g = cv.getContext('2d');
-          ownDraw++;
-          try {
-            // La esquina de arriba a la izquierda: un cuarto de cancha y mucho afuera.
-            const W = 370, H = 170, s = 64 / 300;
-            g.setTransform(s, 0, 0, s, (W + 200) * s, (H + 170) * s);
-            g.fillStyle = '#5a7a4a'; g.fillRect(-W - 400, -H - 400, 800, 800);
-            for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#6f8b58' : '#6a8653'; g.fillRect(-W + i * 74, -H, 74, 2 * H); }
-            g.strokeStyle = '#d8ecd0'; g.lineWidth = 4; g.strokeRect(-W, -H, 2 * W, 2 * H);
-            if (id !== 'none') pitchEnv.paintEnv(g, id, { halfW: W, halfH: H }, { score: 'TL', names: [] });
-          } finally { ownDraw--; }
-          QM_ENV_THUMBS.set(id, cv);
-        }
-        if (c.isConnected) put(QM_ENV_THUMBS.get(id));
-      } catch (e) { /* adorno */ }
-      ok();
-    }, 0)));
   };
   // Dibujos de la tira: la pelota con su estilo y la ficha con el suyo, como en la cancha.
   const ballThumb = (c, style) => {
@@ -2636,27 +2584,6 @@ function buildQuickMenu() {
     (v) => quickSet({ appearance: { scoreboardScale: SB_SIZES[v] } }));
   slider('Brillo', 0.5, 1.5, () => cfg().visual.pitchBright ?? 1, (v) => quickSet({ visual: { pitchBright: v } }));
   slider('Contraste', 0.6, 1.6, () => cfg().visual.pitchContrast ?? 1, (v) => quickSet({ visual: { pitchContrast: v } }));
-
-  head('ESTADIO');
-  strip('Alrededores', QM_ENVS, () => cfg().visual.pitchEnv || 'none', (v) => quickSet({ visual: { pitchEnv: v } }), envThumb, 'sq');
-  {
-    const look = el('button', 'qm-act', 'Ver en grande');
-    look.type = 'button';
-    look.tabIndex = -1;
-    look.addEventListener('click', () => safe(openEnvPreview, doc, cfg().visual.pitchEnv));
-    row('Vista previa', look, () => {});
-  }
-  // Lo de adentro de los alrededores: sólo se ve con un escenario puesto.
-  when = () => !!(cfg().visual.pitchEnv && cfg().visual.pitchEnv !== 'none');
-  const vb = (k) => () => cfg().visual[k] !== false;
-  toggle('Alrededores con vida', vb('envAlive'), (v) => quickSet({ visual: { envAlive: v } }));
-  toggle('Recibimiento al salir', vb('envWelcome'), (v) => quickSet({ visual: { envWelcome: v } }));
-  toggle('Tifo del que gana', vb('envTifo'), (v) => quickSet({ visual: { envTifo: v } }));
-  toggle('Festejo de la tribuna', vb('envCheer'), (v) => quickSet({ visual: { envCheer: v } }));
-  toggle('Resultado en los LED', vb('envScoreLed'), (v) => quickSet({ visual: { envScoreLed: v } }));
-  toggle('Nombres en los trapos', vb('envNames'), (v) => quickSet({ visual: { envNames: v } }));
-  toggle('Fuegos al terminar', vb('envFireworks'), (v) => quickSet({ visual: { envFireworks: v } }));
-  when = null;
 
   head('FICHAS');
   slider('Tamaño', 0.6, 1.6, () => cfg().visual.discSize, (v) => quickSet({ visual: { discSize: v } }));
@@ -4473,7 +4400,7 @@ function togglePerfProbe(view) {
   try {
     on = {
       flat: flatOn(), sizes: !!visual.sizes, lines: !!visual.lines, discFx: !!visual.discFx, peerFx: !!peerFxOn,
-      score: visual.score || '', env: visual.env || '', ownRing: !!visual.ownRing, discOff: !!(win && win.__tvmDiscOff),
+      score: visual.score || '', ownRing: !!visual.ownRing, discOff: !!(win && win.__tvmDiscOff),
       vert: !!(win && win.__tvmVertOn), v3d: !!(win && win.__tvm3d), canvas: pitchCanvas ? `${pitchCanvas.width}x${pitchCanvas.height}` : '', dpr: win ? win.devicePixelRatio : 0
     };
   } catch (e) { /* sin datos */ }
@@ -8951,7 +8878,6 @@ function installTracking(view) {
     }
     // El destello ya sabe de qué color va, sin esperar al marcador del DOM.
     if (scored) noteGoalTeam(scored);
-    if (scored && visual.env && (state.config.visual || {}).envCheer !== false) safe(envGoal, view, scored);
     goalTextArmedUntil = Date.now() + 400;
     // Festejo propio (opcional). Si se dibujó, y el jugador lo pidió, reemplaza al destello del club.
     let customPlayed = false;
@@ -9309,7 +9235,7 @@ function skinPitch(ctx, w, h, stadium, floor3d) {
   const relief = ['sunken', 'raised'].includes(skin.relief) ? skin.relief : '';
   const veil = visual.weather ? lookfx.weatherVeil(visual.weather, visual.weatherAmount) : null;
   const tone = !surfOn && Math.abs(visual.contrast - 1) > 0.005;
-  if (!modeOn && !tex && !visual.crest && !visual.light && !pimg && !relief && !veil && !visual.bright && !tone && !visual.env) { return; }
+  if (!modeOn && !tex && !visual.crest && !visual.light && !pimg && !relief && !veil && !visual.bright && !tone) { return; }
 
   let field = modeOn ? pitchSkinColor() : null;
   let outside = modeOn ? pitchOutsideColor(field) : null;
@@ -9327,7 +9253,7 @@ function skinPitch(ctx, w, h, stadium, floor3d) {
   }
   // El brillo del menú de TL se suma al de la cancha (que sólo vale con color propio).
   brightness = surfOn ? 0 : Math.max(-0.6, Math.min(0.6, brightness + (visual.bright || 0)));
-  if (!field && !outside && !brightness && !stripes && !tex && !visual.crest && !visual.light && !pimg && !relief && !veil && !tone && !visual.env) return;
+  if (!field && !outside && !brightness && !stripes && !tex && !visual.crest && !visual.light && !pimg && !relief && !veil && !tone) return;
 
   /*
    * El contexto llega con la transformación de mundo puesta: es la que usó el
@@ -9413,23 +9339,6 @@ function skinPitch(ctx, w, h, stadium, floor3d) {
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
-  }
-
-  // Los alrededores: afuera de la cancha, guardados de una vez para toda la
-  // cancha (no dependen de la cámara) y pegados en cada armado del cache.
-  // En el piso de la vista 3D no van: la 3D arma sus propias tribunas, y pintadas
-  // planas en el piso quedaban como una alfombra debajo de ellas.
-  const eb = visual.env && !floor3d ? envBoundsFor(stadium, bounds) : null;
-  if (!floor3d) { env.bounds = eb; env.stadium = stadium; }
-  if (eb) {
-    ctx.save();
-    try {
-      paintEnvCached(ctx, world, eb, w, h);
-    } catch (err) {
-      log('error', `los alrededores no se pudieron dibujar: ${err.message}`, 'juego');
-    } finally {
-      ctx.restore();
-    }
   }
 
   if (visual.crest) {
@@ -9964,375 +9873,10 @@ function pitchSkinPrint() {
   const skin = (state.config.pitch && state.config.pitch.skin) || {};
   const field = pitchSkinColor();
   const vip = state.config.vip || {};
-  return `${skin.mode}|${field}|${pitchOutsideColor(field)}|${skin.strength}|${skin.brightness}|${skin.stripes}|${skin.cut}|${skin.imageAlpha}|${skin.relief}|${skin.reliefAmount}|${visual.weather}|${visual.weatherAmount}|${vip.pitchImage}|${JSON.stringify(vip.pitchCrop || null)}|${visual.pitchLine}|${flatGraphicsEnabled}|${visual.texture}|${visual.light}|${visual.crest}|${visual.crestOpacity}|${visual.crestSize}|${visual.lineColor}|${visual.lineGlow}|${visual.bright}|${visual.contrast}|${visual.env}|${visual.env ? `${visual.weather}/${visual.light}/${['envAlive', 'envTifo', 'envCheer', 'envScoreLed', 'envNames', 'envFireworks'].map((k) => (state.config.visual || {})[k] !== false ? 1 : 0).join('')}` : ''}`;
+  return `${skin.mode}|${field}|${pitchOutsideColor(field)}|${skin.strength}|${skin.brightness}|${skin.stripes}|${skin.cut}|${skin.imageAlpha}|${skin.relief}|${skin.reliefAmount}|${visual.weather}|${visual.weatherAmount}|${vip.pitchImage}|${JSON.stringify(vip.pitchCrop || null)}|${visual.pitchLine}|${flatGraphicsEnabled}|${visual.texture}|${visual.light}|${visual.crest}|${visual.crestOpacity}|${visual.crestSize}|${visual.lineColor}|${visual.lineGlow}|${visual.bright}|${visual.contrast}`;
 }
 
 /** Le tira el cache al estadio para que se vuelva a dibujar con el color nuevo. */
-/*
- * Estado de los alrededores que cambia el dibujo: el festejo (el LED dice ¡GOL!
- * y la gente del que metió levanta los brazos) y el espejo. Cada cambio rehace
- * el cache del estadio una vez; entre cambios no se dibuja nada.
- */
-const env = { cheer: null, hot: false, mirror: false, timer: 0, pre: 0, bmp: null, key: '', last: null, red: NaN, blue: NaN, scorer: '', names: [], match: null, fireworks: null, team: 'Red', regNormal: null, regHot: null, bounds: null, kits: null, kitsSig: '', fill: 1, startAt: -1e9 };
-
-/** Los alrededores se mueven: interruptor prendido y sin «Gráficos planos». */
-function envAliveOn() {
-  return !!visual.env && (state.config.visual || {}).envAlive !== false && !flatGraphicsEnabled && !envSlow.off;
-}
-
-/*
- * El seguro: si la capa viva tarda de más (promedio de más de 1,5 ms por cuadro
- * durante unos 3 segundos), en esta compu no da. Se apaga sola hasta reiniciar o
- * cambiar de escenario, y el fondo vuelve a quedar quieto (con todo dibujado).
- */
-const envSlow = { avg: 0, n: 0, off: false, scene: '' };
-function envSlowNote(ms) {
-  envSlow.avg = envSlow.avg * 0.97 + ms * 0.03;
-  if (++envSlow.n < 180 || envSlow.avg < 1.5) return;
-  envSlow.off = true;
-  log('info', `alrededores con vida: en esta compu tardan ${envSlow.avg.toFixed(2)} ms por cuadro; quedan quietos`, 'juego');
-  const view = gameWindow(gameDocument());
-  if (view) flushStadiumCache(view);
-}
-
-/** Lo que no cambia en el festejo: clima, noche (la «Luz» de noche) y fuegos del final. */
-function envLook() {
-  const c = state.config.visual || {};
-  return {
-    weather: visual.weather || '', night: visual.light === 'night',
-    fireworks: c.envFireworks === false ? null : env.fireworks,
-    fresa: false, joaquin: false, tifo: c.envTifo !== false, fresaTeam: env.team, alive: envAliveOn(), kits: env.kits, fill: env.fill
-  };
-}
-
-/** El resultado para los LED («ROJO 2 - 1 AZUL»), si hay partido. */
-function envScore() {
-  if ((state.config.visual || {}).envScoreLed === false) return '';
-  return Number.isFinite(env.red) && Number.isFinite(env.blue) ? `ROJO ${env.red} - ${env.blue} AZUL` : '';
-}
-
-/** Los nombres que se escriben en los trapos (ninguno si se apagó). */
-function envNamesShown() {
-  return (state.config.visual || {}).envNames === false ? [] : env.names;
-}
-
-/** Los de la sala que usan TL App (los otros primero), para los trapos. */
-function envNames() {
-  const out = [];
-  for (const nick of peers.keys()) if (nick && !out.includes(nick)) out.push(nick);
-  let me = '';
-  try { me = myNick() || ''; } catch { me = ''; }
-  if (me && !out.includes(me)) out.push(me);
-  return out.slice(0, 3);
-}
-
-/*
- * Los alrededores guardados como UNA imagen de toda la cancha, en coordenadas de
- * cancha: no dependen de dónde esté la cámara. En las canchas grandes la cámara
- * sigue la pelota y el cache se rearma al moverse; antes eso rearmaba también
- * los alrededores (10 a 30 ms cada vez) y ahora sólo se pegan. La resolución es
- * la del zoom, con un tope para que una cancha gigante no pida una imagen
- * enorme. El festejo tiene su propia imagen, que se suelta al terminar.
- */
-const ENV_MAX_PX = 3072;
-function envBitmap(doc, world, bounds, hot) {
-  const ext = pitchEnv.extent(bounds);
-  const zoom = Math.hypot(world.a, world.b) || 1;
-  const sc = Math.min(zoom, ENV_MAX_PX / (2 * ext.x), ENV_MAX_PX / (2 * ext.y));
-  const L = envLook();
-  const key = [visual.env, hot ? `hot${env.cheer}${env.scorer}` : 'calm', env.mirror, envScore(), envNamesShown().join(','), L.weather, L.night, L.fireworks, L.fresa, L.fresaTeam, L.alive, env.kitsSig, env.fill,
-    bounds.halfW, bounds.halfH, bounds.goalY, bounds.goalDepth, sc.toFixed(3)].join('|');
-  const slot = hot ? 'hotBmp' : 'bmp';
-  if (env[slot] && env[`${slot}Key`] === key) return env[slot];
-  const bmp = doc.createElement('canvas');
-  bmp.width = Math.ceil(2 * ext.x * sc);
-  bmp.height = Math.ceil(2 * ext.y * sc);
-  const g = bmp.getContext('2d');
-  g.setTransform(sc, 0, 0, sc, ext.x * sc, ext.y * sc);
-  const reg = pitchEnv.paintEnv(g, visual.env, bounds, hot
-    ? { cheer: env.cheer, hot: true, mirror: env.mirror, scorer: env.scorer, score: envScore(), names: envNamesShown(), ...L }
-    : { mirror: env.mirror, score: envScore(), names: envNamesShown(), ...L });
-  // Los bordes de la imagen se funden con lo de afuera (no se ve el recuadro).
-  safe(pitchEnv.feather, g, bounds);
-  if (hot) env.regHot = reg && typeof reg === 'object' ? reg : null;
-  else env.regNormal = reg && typeof reg === 'object' ? reg : null;
-  bmp.__ext = ext;
-  env[slot] = bmp;
-  env[`${slot}Key`] = key;
-  return bmp;
-}
-
-/** Pega los alrededores en el cache: el piso de fondo y la imagen guardada. */
-function paintEnvCached(ctx, world, bounds, w, h) {
-  const cv = ctx.canvas;
-  const doc = cv.ownerDocument || document;
-  env.last = { doc, world, bounds, cv };
-  const bmp = envBitmap(doc, world, bounds, env.hot);
-  const ext = bmp.__ext;
-  ctx.setTransform(world);
-  // Lo que quede más allá de la imagen (zoom alejado): el lugar sigue (ciudad,
-  // barrio, campo…). Va una vez con el cache, como antes el color liso.
-  const view = worldView(world, w || cv.width, h || cv.height);
-  ctx.save();
-  try { pitchEnv.paintFar(ctx, visual.env, bounds, view); } catch (e) {
-    ctx.beginPath(); ctx.rect(view.x, view.y, view.w, view.h); ctx.rect(-ext.x, -ext.y, 2 * ext.x, 2 * ext.y); ctx.clip('evenodd');
-    ctx.fillStyle = pitchEnv.groundColor(visual.env); ctx.fillRect(view.x, view.y, view.w, view.h);
-  }
-  ctx.restore();
-  ctx.drawImage(bmp, -ext.x, -ext.y, 2 * ext.x, 2 * ext.y);
-}
-
-/*
- * Gol: se rehace el cache con el festejo (el juego está parado). Al rato, todavía
- * en la pausa, se deja listo lo normal con el resultado nuevo; cuando termina el
- * festejo sólo se pega.
- */
-function envGoal(view, team) {
-  env.cheer = team;
-  env.hot = true;
-  env.scorer = '';
-  flushStadiumCache(view);
-  clearTimeout(env.timer);
-  clearTimeout(env.pre);
-  env.pre = setTimeout(() => {
-    env.names = envNames();
-    if (env.room && env.f) safe(envReadRoom, env.f, env.room);
-    const L = env.last;
-    if (L && visual.env) safe(() => envBitmap(L.doc, L.world, L.bounds, false));
-  }, 1500);
-  env.timer = setTimeout(() => { env.cheer = null; env.hot = false; env.scorer = ''; env.hotBmp = null; env.hotBmpKey = ''; flushStadiumCache(view); }, 3000);
-}
-
-/** El autor del gol llega un poco después: el LED del festejo lo escribe. */
-function envScorer(name) {
-  if (!env.hot || !visual.env || !name) return;
-  env.scorer = String(name);
-  const view = gameWindow(gameDocument());
-  if (view) flushStadiumCache(view);
-}
-
-/**
- * El resultado, una comparación por paso. Cambia en un gol (eso lo maneja el
- * festejo) o al empezar otro partido: ahí sí se rehace, con el juego arrancando.
- */
-/** Lo que sale de la sala para los alrededores: cuánta gente hay y las camisetas. */
-function envReadRoom(f, room) {
-  const players = (room && room[f.players]) || [];
-  // Con 2 la tribuna está a un tercio; con 12 o más, llena.
-  env.fill = Math.round(Math.max(0.3, Math.min(1, 0.22 + players.length * 0.065)) * 20) / 20;
-  env.kits = envKitSeen.hex.Red || envKitSeen.hex.Blue ? { Red: envKitSeen.hex.Red, Blue: envKitSeen.hex.Blue } : null;
-  env.kitsSig = envKitSeen.sig;
-}
-
-/** El equipo de uno (Fresa se sienta en ese banco); de afuera mirando, el rojo. */
-function envMyTeam(f, room) {
-  const me = myNick();
-  for (const p of (room && room[f.players]) || []) {
-    if (p && p[f.name] === me) { const t = teamNameOf(f, p); return t === 'Blue' ? 'Blue' : 'Red'; }
-  }
-  return 'Red';
-}
-
-function envTrackScore(view, f, match, room) {
-  const S = f.score;
-  if (!S) return;
-  const r = Number(match[S.red]), b = Number(match[S.blue]);
-  if (match !== env.match) {
-    env.match = match;
-    if (room) {
-      const t = safe(envMyTeam, f, room); if (t && t !== env.team) { env.team = t; env.red = NaN; }
-      const before = `${env.fill}|${env.kitsSig}`;
-      safe(envReadRoom, f, room);
-      if (`${env.fill}|${env.kitsSig}` !== before) env.red = NaN;
-    }
-    env.room = room; env.f = f;
-    // Partido que arranca de cero: la hinchada recibe a los equipos.
-    if (r + b === 0) env.startAt = performance.now();
-    // Otro partido: se apagan los fuegos del anterior.
-    if (env.fireworks) { env.fireworks = null; env.red = NaN; }
-  }
-  if (r === env.red && b === env.blue) {
-    // Las camisetas se conocen recién cuando el juego dibuja a los jugadores:
-    // si cambiaron en el arranque (antes del primer toque), se rehace una vez.
-    if (envKitSeen.sig !== env.kitsSig && real.clock < 4000 && !env.hot && room) {
-      safe(envReadRoom, f, room);
-      flushStadiumCache(view);
-    }
-    return;
-  }
-  env.red = r;
-  env.blue = b;
-  if (!env.hot) { env.names = envNames(); flushStadiumCache(view); }
-}
-
-/*
- * Las medidas de la cancha para los alrededores. El largo sale de los arcos y
- * el ancho de las líneas de banda (ver matchGeom); el «pasto» del estadio sólo
- * se usa si no hay nada mejor. Sin arcos (mapas de entrenamiento, de fútbol
- * libre) o con nombre de entrenamiento, no hay alrededores.
- */
-function envBoundsFor(stadium, bg) {
-  const geom = matchGeom(stadium);
-  if (!geom || !geom.goals || geom.training || geom.odd) return null;
-  const halfW = geom.halfW;
-  // La banda medida; si el mapa no marca las esquinas, el pasto declarado.
-  const halfH = geom.sideY || (bg && bg.halfH) || 0;
-  if (!(halfW > 0) || !(halfH > 0) || halfH > halfW * 1.2 || halfH < geom.goalY) return null;
-  return { halfW, halfH, corner: 0, goalY: geom.goalY, goalDepth: geom.goalDepth };
-}
-
-/** Lo que se ve de la cancha, en unidades: para no dibujar lo de afuera de la pantalla. */
-const envVis = { x0: 0, y0: 0, x1: 0, y1: 0 };
-/** Las opciones del estadio vivo: un solo objeto que se reusa en cada cuadro. */
-const envAliveOpts = {};
-function paintEnvAlive(ctx) {
-  const reg = env.hot ? env.regHot : env.regNormal;
-  if (!reg) return;
-  const cv = ctx.canvas;
-  // Lo que se ve de la cancha, sin armar matrices ni listas nuevas en cada
-  // cuadro (la basura de memoria es la que hace los microtirones).
-  const m = ctx.getTransform();
-  const det = m.a * m.d - m.b * m.c || 1;
-  const ia = m.d / det, ib = -m.b / det, ic = -m.c / det, id = m.a / det;
-  const ie = -(ia * m.e + ic * m.f), iff = -(ib * m.e + id * m.f);
-  const W = cv.width, H = cv.height;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (let k = 0; k < 4; k++) {
-    const px = k & 1 ? W : 0, py = k & 2 ? H : 0;
-    const x = ia * px + ic * py + ie, y = ib * px + id * py + iff;
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  envVis.x0 = x0; envVis.y0 = y0; envVis.x1 = x1; envVis.y1 = y1;
-  const L = envLook();
-  const t0 = performance.now();
-  const c = state.config.visual || {};
-  // La pelota (para que Joaquín ladre cuando sale cerca de los bancos) y el recibimiento.
-  const ball = t0 - liveBall.t < 500 ? liveBall : null;
-  const since = t0 - env.startAt;
-  const welcome = c.envWelcome !== false && since >= 0 && since < 4500 ? since / 4500 : 0;
-  const o = envAliveOpts;
-  o.cheer = env.cheer; o.hot = env.hot; o.mirror = env.mirror; o.weather = L.weather; o.night = L.night;
-  o.kits = L.kits; o.fireworks = L.fireworks; o.tifo = L.tifo; o.myTeam = L.fresaTeam; o.ball = ball; o.welcome = welcome;
-  pitchEnv.paintAlive(ctx, visual.env, env.bounds, t0, reg, o, envVis);
-  // El festejo del gol (papelitos, bengalas) dura 3 s: no cuenta como compu lenta.
-  if (!env.hot && !welcome) envSlowNote(performance.now() - t0);
-}
-
-/*
- * Vista previa de los estadios: un recuadro grande arriba del juego con el
- * escenario andando (gente, LED, Fresa y Joaquín), una pelota de mentira que
- * pasea y un gol de prueba cada tanto, para ver cómo reaccionan. Flechas para
- * recorrer los diez y «Elegir este» para ponerlo. Al cerrar, la cancha de
- * verdad se rehace (la vista previa usa los mismos dibujos guardados).
- */
-let envView = null;
-// Cuando termina de armarse lo de afuera, la cancha se vuelve a pegar (una vez).
-safe(() => pitchEnv.onFarReady(() => { if (visual.env) flushStadiumCache(envView); }));
-let envPreview = null;
-function openEnvPreview(doc, start) {
-  if (envPreview) return;
-  const list = QM_ENVS.filter(([k]) => k !== 'none');
-  let idx = Math.max(0, list.findIndex(([k]) => k === start));
-  const wrap = doc.createElement('div');
-  wrap.id = 'tvm-envprev';
-  wrap.innerHTML = `<style>
-    #tvm-envprev { position: fixed; inset: 0; z-index: 2147483000; background: rgba(6,8,12,.82); display: flex; align-items: center; justify-content: center; font: 600 14px system-ui, sans-serif; color: #fff; }
-    #tvm-envprev .card { background: #141821; border-radius: 18px; padding: 14px; box-shadow: 0 18px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 10px; width: min(92vw, 1000px); }
-    #tvm-envprev .top { display: flex; align-items: center; gap: 10px; }
-    #tvm-envprev .name { flex: 1; font-size: 17px; font-weight: 800; }
-    #tvm-envprev .n { opacity: .55; font-weight: 600; }
-    #tvm-envprev canvas { width: 100%; height: auto; border-radius: 12px; background: #000; display: block; }
-    #tvm-envprev button { border: 0; border-radius: 999px; padding: 7px 16px; font: 700 13px system-ui, sans-serif; cursor: pointer; background: rgba(255,255,255,.1); color: #fff; }
-    #tvm-envprev button:hover { background: rgba(255,255,255,.18); }
-    #tvm-envprev button.go { background: #e05252; }
-    #tvm-envprev button.go:hover { background: #ea6a6a; }
-    #tvm-envprev .hint { opacity: .5; font-size: 12px; font-weight: 500; }
-  </style><div class="card"><div class="top"><button class="prev" aria-label="Anterior">‹</button><span class="name"></span><span class="n"></span><button class="next" aria-label="Siguiente">›</button></div>
-  <canvas width="1000" height="560"></canvas>
-  <div class="top"><span class="hint">Flechas ← → para recorrer · Esc para cerrar · cada tanto hay un gol de prueba</span><span style="flex:1"></span><button class="close">Cerrar</button><button class="go">Elegir este</button></div></div>`;
-  (doc.body || doc.documentElement).append(wrap);
-  const cv = wrap.querySelector('canvas');
-  const g = cv.getContext('2d');
-  const B = { halfW: 370, halfH: 170, goalY: 64, goalDepth: 30 };
-  const s = cv.width / ((B.halfW + B.goalDepth + 300) * 2);
-  let built = null;
-  const c = () => state.config.visual || {};
-  const build = (id) => {
-    const bg = doc.createElement('canvas');
-    bg.width = cv.width; bg.height = cv.height;
-    const bx = bg.getContext('2d');
-    ownDraw++;
-    try {
-      bx.fillStyle = pitchEnv.groundColor(id); bx.fillRect(0, 0, bg.width, bg.height);
-      bx.setTransform(s, 0, 0, s, bg.width / 2, bg.height / 2);
-      const reg = pitchEnv.paintEnv(bx, id, B, {
-        alive: true, fill: 1, score: 'ROJO 2 - 1 AZUL', names: ['TL', 'APP'],
-        fresa: false, joaquin: false, fresaTeam: 'Red'
-      });
-      // La cancha: franjas, líneas y arcos.
-      for (let i = 0; i < 10; i++) { bx.fillStyle = i % 2 ? '#5f8a4c' : '#5a8447'; bx.fillRect(-B.halfW + i * (B.halfW / 5), -B.halfH, B.halfW / 5, B.halfH * 2); }
-      bx.strokeStyle = 'rgba(255,255,255,.8)'; bx.lineWidth = 3;
-      bx.strokeRect(-B.halfW, -B.halfH, B.halfW * 2, B.halfH * 2);
-      bx.beginPath(); bx.moveTo(0, -B.halfH); bx.lineTo(0, B.halfH); bx.stroke();
-      bx.beginPath(); bx.arc(0, 0, 70, 0, 7); bx.stroke();
-      for (const sx of [-1, 1]) { bx.strokeRect(sx < 0 ? -B.halfW - B.goalDepth : B.halfW, -B.goalY, B.goalDepth, B.goalY * 2); }
-      built = { id, bg, reg };
-    } finally { ownDraw--; }
-  };
-  const show = () => {
-    const [id, name] = list[idx];
-    wrap.querySelector('.name').textContent = name;
-    wrap.querySelector('.n').textContent = `${idx + 1} / ${list.length}`;
-    built = null;
-    try { build(id); } catch (e) { built = null; }
-  };
-  let raf = 0;
-  const t0 = performance.now();
-  const frame = (now) => {
-    raf = doc.defaultView.requestAnimationFrame(frame);
-    if (!built) return;
-    const t = now - t0;
-    ownDraw++;
-    try {
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.drawImage(built.bg, 0, 0);
-      g.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
-      // Una pelota que pasea por la cancha y, cada 14 s, un gol de prueba de cada lado.
-      const cyc = t % 14000, team = Math.floor(t / 14000) % 2 ? 'Blue' : 'Red';
-      const ball = { x: Math.sin(t / 1900) * B.halfW * 0.8, y: Math.sin(t / 1300) * B.halfH * 0.7 };
-      const hot = cyc > 11000;
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(ball.x, ball.y, 8, 0, 7); g.fill();
-      const vis = { x0: -cv.width / 2 / s, x1: cv.width / 2 / s, y0: -cv.height / 2 / s, y1: cv.height / 2 / s };
-      pitchEnv.paintAlive(g, built.id, B, t, built.reg, { hot, cheer: hot ? team : null, ball, myTeam: 'Red', tifo: c().envTifo !== false }, vis);
-    } catch (e) { /* adorno */ } finally { ownDraw--; }
-  };
-  const close = () => {
-    if (!envPreview) return;
-    doc.defaultView.cancelAnimationFrame(raf);
-    doc.removeEventListener('keydown', key, true);
-    wrap.remove();
-    envPreview = null;
-    // La cancha de verdad vuelve a armar lo suyo (la vista previa tocó el estado compartido).
-    env.bmp = null; env.bmpKey = ''; env.hotBmp = null; env.hotBmpKey = ''; env.last = null;
-    safe(flushStadiumCache, envView);
-  };
-  const step = (d) => { idx = (idx + d + list.length) % list.length; show(); };
-  const key = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); step(-1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); step(1); }
-  };
-  doc.addEventListener('keydown', key, true);
-  wrap.querySelector('.prev').addEventListener('click', () => step(-1));
-  wrap.querySelector('.next').addEventListener('click', () => step(1));
-  wrap.querySelector('.close').addEventListener('click', close);
-  wrap.querySelector('.go').addEventListener('click', () => { const id = list[idx][0]; close(); quickSet({ visual: { pitchEnv: id } }, 'Alrededores'); });
-  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
-  envPreview = { close };
-  show();
-  raf = doc.defaultView.requestAnimationFrame(frame);
-}
-
 function flushStadiumCache(view) {
   if (view && typeof view.__tvmStadiumFlush === 'function') view.__tvmStadiumFlush();
   if (view3dApi) view3dApi.refreshFloor();
@@ -10546,11 +10090,7 @@ function paintPitch(ctx, renderer, zoom) {
   const wantSelfTrail = visual.selfTrail && !replay;
   const wantWeather = !!visual.weather;
   const wantScore = !!visual.score;
-  const wantEnv = envAliveOn() && !!env.bounds && env.stadium === currentStadium;
-  if (!wantTrail && !wantTeams && !wantSelf && !wantTouch && !wantHeat && !wantSelfTrail && !wantWeather && !wantScore && !wantEnv) return;
-
-  // Los alrededores con vida: va primero, abajo de todo lo demás.
-  if (wantEnv) safe(paintEnvAlive, ctx);
+  if (!wantTrail && !wantTeams && !wantSelf && !wantTouch && !wantHeat && !wantSelfTrail && !wantWeather && !wantScore) return;
 
   // El velo plano va en el cache de la cancha (`skinPitch`): acá sólo lo que se mueve.
   if (wantWeather) lookfx.paintWeather(ctx, visual.weather, visual.weatherAmount, performance.now(), true);
@@ -11408,7 +10948,6 @@ function noteGoalNames(goal) {
   goalNames.assist = goal.assist || null;
   goalNames.own = !!goal.own;
   goalNames.at = Date.now();
-  if (!goalNames.own) safe(envScorer, goalNames.scorer);
   paintGoalNames();
   try { upgradeGoalFx(); } catch (e) { /* adorno */ }
 }
@@ -12050,8 +11589,6 @@ function onGameTick(view, room) {
   cardTick(tracker.card, f, room, advanced);
   // Con «Lado fijo» el juego espeja la cancha (cache incluido): los textos de
   // los alrededores se rehacen al revés cuando cambia. Es una comparación.
-  envView = view;
-  if (visual.env && !!view.__tvmMirror !== env.mirror) { env.mirror = !!view.__tvmMirror; flushStadiumCache(view); }
   if (tracker.clock - possAt >= 1000 || tracker.clock < possAt) { possAt = tracker.clock; safe(paintPossession, view.document, tracker.card); }
   if (minimap.on) safe(minimapTick, f, room, match);
 
@@ -12452,7 +11989,6 @@ function onRealStep(view, room) {
     real.match = match;
   }
   real.clock += STEP_MS;
-  if (visual.env) safe(envTrackScore, view, f, match, room);
 
   const at = ballPos(f, match);
   if (at) {
@@ -12554,19 +12090,8 @@ const msum = { goals: [], keys: new Set(), sec: NaN };
  * resumen. Una sola función para los dos finales posibles (la sala queda sin
  * partido, o arranca otro en el mismo instante), así ninguno se olvida de nada.
  */
-/** Terminó el partido: fuegos artificiales arriba de la hinchada del que ganó. */
-function envFinal(red, blue) {
-  if (!visual.env) return;
-  const r = Number(red), b = Number(blue);
-  if (!Number.isFinite(r) || !Number.isFinite(b)) return;
-  env.fireworks = r > b ? 'Red' : b > r ? 'Blue' : 'draw';
-  const view = gameWindow(gameDocument());
-  if (view) flushStadiumCache(view);
-}
-
 function closeMatch(f, room, nextStarted) {
   safe(sendHeatmap);
-  if (!nextStarted) safe(envFinal, lastScore.red, lastScore.blue);
   ipcRenderer.send('game:match-end', { red: lastScore.red, blue: lastScore.blue });
   // Si ya arrancó el siguiente, el resumen dura menos: tapa el marcador y el chat.
   safe(showSummary, f, room, nextStarted ? SUMMARY_QUICK_MS : SUMMARY_MS);
@@ -13491,9 +13016,6 @@ function syncCanvasHotFlags() {
   }
   visual.bright = clampNum(cfg.pitchBright, 0.5, 1.5, 1) - 1;
   visual.contrast = clampNum(cfg.pitchContrast, 0.6, 1.6, 1);
-  visual.env = pitchEnv.has(cfg.pitchEnv) ? cfg.pitchEnv : '';
-  if (visual.env !== envSlow.scene) { envSlow.scene = visual.env; envSlow.off = false; envSlow.avg = 0; envSlow.n = 0; }
-  if (!visual.env && (env.bmp || env.hotBmp)) { env.bmp = null; env.bmpKey = ''; env.hotBmp = null; env.hotBmpKey = ''; env.last = null; }
   visual.light = ['vignette', 'spot', 'corners', 'stadium', 'sunset', 'night', 'stripes', 'cinema'].includes(cfg.pitchLight) ? cfg.pitchLight : '';
   visual.ownRingColor = lookfx.safeColor(cfg.ownRingColor);
   visual.ownRingAlpha = clampNum(cfg.ownRingAlpha, 0.02, 1, 0.3);

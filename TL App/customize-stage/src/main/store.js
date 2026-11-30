@@ -9,7 +9,7 @@ const haxball = require('./haxball-settings');
 const FILE = 'config.json';
 
 const DEFAULTS = {
-  version: 33,
+  version: 34,
   general: {
     gameUrl: 'https://www.haxball.com/play',
     nickname: '',
@@ -511,19 +511,6 @@ const DEFAULTS = {
     /** Luz de la cancha: `none` · `vignette` · `spot` · `corners`. */
     pitchLight: 'none',
     /** Brillo y contraste de la cancha (1 = como viene). Van al cache del estadio: no cuestan nada por cuadro. */
-    /** Alrededores de la cancha: none | noche | barrio | led | f5 | playa | campo | azotea | cortada | colegio | estadio. En el cache del estadio. */
-    pitchEnv: 'none',
-    /** Lo de adentro de los alrededores: Fresa, festejo, resultado, nombres y fuegos. */
-    /** Que lo de los alrededores se mueva (se apaga solo con Gráficos planos). */
-    envAlive: true,
-    envFresa: true,
-    envJoaquin: true,
-    envWelcome: true,
-    envTifo: true,
-    envCheer: true,
-    envScoreLed: true,
-    envNames: true,
-    envFireworks: true,
     pitchBright: 1,
     pitchContrast: 1,
     /** Colores de los equipos sólo en tu pantalla: `room` = los de la sala, `mine` = los tuyos. */
@@ -973,7 +960,14 @@ function migrate(stored) {
     next.visual = { ...next.visual, texture: 'none' };
   }
 
-  next.version = 33;
+  // v34: se sacaron los estadios (alrededores de la cancha): se borran sus ajustes.
+  if (!(next.version >= 34) && next.visual) {
+    const v = { ...next.visual };
+    for (const k of ['pitchEnv', 'envAlive', 'envFresa', 'envJoaquin', 'envWelcome', 'envTifo', 'envCheer', 'envScoreLed', 'envNames', 'envFireworks']) delete v[k];
+    next.visual = v;
+  }
+
+  next.version = 34;
   return next;
 }
 

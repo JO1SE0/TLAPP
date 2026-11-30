@@ -2745,8 +2745,7 @@ const QUICK_KEYS = {
     discStyle: 'id', ballStyle: 'id', texture: 'id', pitchWeather: 'id',
     ballColor: 'color', ballOutline: 'color', crest: 'bool',
     pitchLight: ['none', 'vignette', 'spot', 'corners', 'stadium', 'sunset', 'night', 'stripes', 'cinema'],
-    pitchBright: [0.5, 1.5], pitchContrast: [0.6, 1.6], pitchEnv: ['none', 'noche', 'barrio', 'led', 'f5', 'playa', 'campo', 'azotea', 'cortada', 'colegio', 'estadio'],
-    envAlive: 'bool', envFresa: 'bool', envJoaquin: 'bool', envWelcome: 'bool', envTifo: 'bool', envCheer: 'bool', envScoreLed: 'bool', envNames: 'bool', envFireworks: 'bool'
+    pitchBright: [0.5, 1.5], pitchContrast: [0.6, 1.6]
   },
   appearance: { kickSfx: 'id', scoreboardScale: [0.7, 1.8], scoreboardPos: ['top', 'bottom'] }
 };
