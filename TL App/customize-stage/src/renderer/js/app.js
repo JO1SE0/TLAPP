@@ -594,7 +594,7 @@ const INTRO_ITEMS = [
   'Tu clave queda guardada: la próxima vez que abras la app entrás directo, sin volver a escribirla.',
   'Recién activada, la clave puede tardar unos minutos en quedar registrada. Si al principio no te deja entrar a una sala o crear una, cerrá la app y volvé a abrirla, o esperá unos 4 minutos.',
   'La clave es personal y queda atada a esta PC. Si la compartís, o alguien la usa en otra compu, se bloquea el acceso a los dos: a vos y al que la usó.',
-  'Si cambiás de PC o te quedó bloqueada, hablá con un admin del club para que te la vuelva a habilitar.'
+  'Si cambiás de PC o te quedó bloqueada, hablá con Miclo para que te la vuelva a habilitar.'
 ];
 function introSeen() {
   try {
