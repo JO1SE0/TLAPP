@@ -2734,6 +2734,24 @@ handle('cfg:reset', () => broadcastConfig(store.reset()));
  * opciones sin abrir el panel. Viene de la página del juego, así que sólo se
  * aceptan ESTAS claves y con valores de su tipo: nada más se puede tocar.
  */
+const MAP_PRESET_KEYS = { ballSize: [0.5, 2], discSize: [0.5, 2], ballLine: [0.3, 4], discLine: [0.3, 4], pitchLine: [0.3, 4] };
+/* Guarda (o borra, con values = null) el preset de una cancha. */
+listen('game:map-preset', (_e, payload) => {
+  const name = payload && typeof payload.name === 'string' ? payload.name.trim().slice(0, 80) : '';
+  if (!name) return;
+  const cur = { ...(store.get().mapPresets || {}) };
+  if (payload.values && typeof payload.values === 'object') {
+    const v = {};
+    for (const [k, [lo, hi]] of Object.entries(MAP_PRESET_KEYS)) {
+      const n = Number(payload.values[k]);
+      v[k] = Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : 1;
+    }
+    cur[name] = v;
+  } else {
+    delete cur[name];
+  }
+  broadcastConfig(store.set({ mapPresets: { __replace: cur } }));
+});
 const QUICK_KEYS = {
   perf: { view3d: 'bool', vertical: 'bool', flatGraphics: 'bool' },
   pitch: { mirror: ['off', 'red', 'blue'], ball3d: 'bool', clubKit: 'bool', clubGlow: 'bool', plainKits: 'bool', minimap: 'bool',
@@ -2745,7 +2763,8 @@ const QUICK_KEYS = {
     discStyle: 'id', ballStyle: 'id', texture: 'id', pitchWeather: 'id',
     ballColor: 'color', ballOutline: 'color', crest: 'bool',
     pitchLight: ['none', 'vignette', 'spot', 'corners', 'stadium', 'sunset', 'night', 'stripes', 'cinema'],
-    pitchBright: [0.5, 1.5], pitchContrast: [0.6, 1.6]
+    pitchBright: [0.5, 1.5], pitchContrast: [0.6, 1.6],
+    pitchLine: [0.3, 4], discLine: [0.3, 4], ballLine: [0.3, 4]
   },
   appearance: { kickSfx: 'id', scoreboardScale: [0.7, 1.8], scoreboardPos: ['top', 'bottom'] },
   avatar: { static: 'avatar', animated: 'bool' }

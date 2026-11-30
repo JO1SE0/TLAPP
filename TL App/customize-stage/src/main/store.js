@@ -579,6 +579,11 @@ const DEFAULTS = {
    * Looks guardados con nombre: un conjunto de ajustes visuales que se aplica
    * de un clic. `saved`: [{ name, data }].
    */
+  /**
+   * Presets por cancha: { nombreDelMapa: { ballSize, discSize, ballLine, discLine, pitchLine } }.
+   * Al entrar a una sala con ese mapa se usan esos tamaños y grosores en vez de los de siempre.
+   */
+  mapPresets: {},
   looks: {
     saved: []
   },

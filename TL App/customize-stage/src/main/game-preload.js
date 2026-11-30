@@ -2410,6 +2410,7 @@ function buildQuickMenu() {
     FICHAS: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
     PELOTA: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3.5v4.1M15.4 10.1l3.8-1.2M14.1 14.1l2.4 3.3M9.9 14.1l-2.4 3.3M8.6 10.1L4.8 8.9"/>',
     SONIDO: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+    MAPA: '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
     VOS: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.2-5.4 7.5-5.4s6.2 1.8 7.5 5.4"/>',
     PARTIDO: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>',
   };
@@ -2617,6 +2618,55 @@ function buildQuickMenu() {
     if (b) { b.click(); setTimeout(() => safe(refreshQuickMenu), 60); }
   });
   strip('Sonido de patada', QM_KICKS, () => cfg().appearance.kickSfx || 'default', (v) => quickSet({ appearance: { kickSfx: v } }));
+
+  head('MAPA');
+  {
+    // Preset de esta cancha: tamaños de ficha y pelota y grosor de las líneas.
+    const KEYS = ['discSize', 'ballSize', 'discLine', 'ballLine', 'pitchLine'];
+    const preset = () => { const all = cfg().mapPresets || {}; return currentMapName && all[currentMapName] ? all[currentMapName] : null; };
+    const cur = () => { const v = cfg().visual || {}; const o = {}; for (const k of KEYS) o[k] = Number(v[k]) || 1; return o; };
+    const getV = (k) => { const p = preset(); return p ? Number(p[k]) || 1 : Number(cfg().visual[k]) || 1; };
+    const setV = (k, v) => {
+      const p = preset();
+      if (p) ipcRenderer.send('game:map-preset', { name: currentMapName, values: { ...p, [k]: v } });
+      else quickSet({ visual: { [k]: v } });
+    };
+    const name = el('span', 'qm-val');
+    name.style.maxWidth = '170px'; name.style.overflow = 'hidden'; name.style.textOverflow = 'ellipsis'; name.style.whiteSpace = 'nowrap';
+    row('Esta cancha', name, () => { name.textContent = currentMapName || '—'; name.title = currentMapName || ''; });
+    const act = el('div', 'qm-av');
+    const save = el('button', 'qm-act', 'Guardar');
+    save.type = 'button'; save.tabIndex = -1;
+    const del = el('button', 'qm-act', 'Quitar');
+    del.type = 'button'; del.tabIndex = -1;
+    save.addEventListener('click', () => {
+      if (!currentMapName) { notify('Entrá a una sala para guardar el preset de su cancha', 'err'); return; }
+      ipcRenderer.send('game:map-preset', { name: currentMapName, values: preset() || cur() });
+      notify(`Preset guardado para «${currentMapName}»`, 'ok');
+    });
+    del.addEventListener('click', () => {
+      if (!currentMapName || !preset()) return;
+      ipcRenderer.send('game:map-preset', { name: currentMapName, values: null });
+      notify(`Preset quitado de «${currentMapName}»`, 'ok');
+    });
+    act.append(save, del);
+    row('Preset', act, () => {
+      const has = !!preset();
+      save.textContent = has ? 'Guardado ✓' : 'Guardar';
+      save.classList.toggle('on', has);
+      del.hidden = !has;
+      save.disabled = !currentMapName;
+      save.style.opacity = currentMapName ? '' : '.45';
+    });
+    slider('Ficha', 0.6, 1.6, () => getV('discSize'), (v) => setV('discSize', v));
+    slider('Pelota', 0.6, 1.8, () => getV('ballSize'), (v) => setV('ballSize', v));
+    slider('Línea de la ficha', 0.3, 3, () => getV('discLine'), (v) => setV('discLine', v));
+    slider('Línea de la pelota', 0.3, 3, () => getV('ballLine'), (v) => setV('ballLine', v));
+    slider('Líneas de la cancha', 0.3, 3, () => getV('pitchLine'), (v) => setV('pitchLine', v));
+    const hint = el('div', 'qm-hint', 'Con preset guardado, estos valores son sólo de esta cancha y se ponen solos al entrar.');
+    hint.style.cssText = 'font-size:11px;opacity:.6;padding:2px 2px 4px;line-height:1.35';
+    (pane || panel).append(hint);
+  }
 
   head('VOS');
   {
@@ -9024,7 +9074,7 @@ function installTracking(view) {
    */
   let skinBroken = false;
   view.__tvmSkin = (ctx, w, h, stadium, floor3d) => {
-    if (!floor3d && stadium !== currentStadium) { currentStadium = stadium; try { lookfx.resetTrail(); lookfx.resetMatchMark(); } catch (e) {} }
+    if (!floor3d && stadium !== currentStadium) { currentStadium = stadium; try { lookfx.resetTrail(); lookfx.resetMatchMark(); } catch (e) {} safe(noteMapChange, stadium, view); }
     if (skinBroken) return;
     ownDraw++;
     try {
@@ -13057,6 +13107,41 @@ const FONT_FAMILIES = {
   impact: 'Impact, "Arial Black", sans-serif'
 };
 
+/* ── Presets por cancha ──────────────────────────────────────────────────
+   El mapa se reconoce por su nombre (el texto del estadio de HaxBall). Se mira
+   una vez por estadio nuevo, no por cuadro. */
+let currentMapName = '';
+const mapNames = new WeakMap();
+function mapNameOfStadium(st) {
+  if (!st || typeof st !== 'object') return '';
+  if (mapNames.has(st)) return mapNames.get(st);
+  let name = '';
+  try {
+    for (const k of Object.keys(st)) {
+      const v = st[k];
+      if (typeof v === 'string' && v.trim() && v.length <= 80) { name = v.trim(); break; }
+    }
+  } catch (e) { name = ''; }
+  mapNames.set(st, name);
+  return name;
+}
+function mapPresetNow() {
+  const all = (state.config && state.config.mapPresets) || {};
+  return currentMapName && all[currentMapName] && typeof all[currentMapName] === 'object' ? all[currentMapName] : null;
+}
+/** Cambió el estadio: si cambia el preset que corresponde, se aplica y se rearma la cancha. */
+function noteMapChange(stadium, view) {
+  const name = mapNameOfStadium(stadium);
+  if (name === currentMapName) return;
+  const before = JSON.stringify(mapPresetNow());
+  currentMapName = name;
+  if (JSON.stringify(mapPresetNow()) !== before) {
+    syncCanvasHotFlags();
+    if (view) setTimeout(() => flushStadiumCache(view), 0);
+  }
+  if (qm && qm.panel && !qm.panel.hidden) safe(refreshQuickMenu);
+}
+
 function syncCanvasHotFlags() {
   syncTeamPick();
   flatGraphicsEnabled = !!(state.config && state.config.perf && state.config.perf.flatGraphics);
@@ -13068,6 +13153,17 @@ function syncCanvasHotFlags() {
   visual.discSize = clampNum(cfg.discSize, 0.5, 2, 1);
   visual.lines = visual.pitchLine !== 1 || visual.discLine !== 1 || visual.ballLine !== 1;
   visual.sizes = visual.ballSize !== 1 || visual.discSize !== 1;
+  // El preset de la cancha puesta (si tiene) manda sobre tamaños y grosores.
+  const mp = mapPresetNow();
+  if (mp) {
+    visual.pitchLine = clampNum(mp.pitchLine, 0.3, 4, 1);
+    visual.discLine = clampNum(mp.discLine, 0.3, 4, 1);
+    visual.ballLine = clampNum(mp.ballLine, 0.3, 4, 1);
+    visual.ballSize = clampNum(mp.ballSize, 0.5, 2, 1);
+    visual.discSize = clampNum(mp.discSize, 0.5, 2, 1);
+    visual.lines = visual.pitchLine !== 1 || visual.discLine !== 1 || visual.ballLine !== 1;
+    visual.sizes = visual.ballSize !== 1 || visual.discSize !== 1;
+  }
 
   visual.texture = lookfx.surfaceSpec(cfg.texture) ? cfg.texture : 'none';
   visual.crest = !!cfg.crest;
