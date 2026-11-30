@@ -60,6 +60,7 @@ window.SENT=[];
 const ipcRenderer={send:(c,p)=>{window.SENT.push([c,JSON.stringify(p)]);if(c==='game:quick-set'){for(const g in p)Object.assign(state.config[g],p[g]);refreshQuickMenu();}}};
 const assetUrl=()=>'';const safe=(f,...a)=>{try{return f(...a)}catch(e){console.error(e.message)}};
 function syncMinimap(){}
+const haxball={clampAvatar:(v)=>[...String(v||'')].slice(0,2).join(''),graphemes:(t)=>[...String(t||'')]};const notify=()=>{};
 let ownDraw=0;
 const lookfx={ballOverlay(g){g.fillStyle='#888';g.fill();}};
 const discArt={has:(s)=>s!=='default',paint(g){g.fillStyle='#246';g.fillRect(20,20,24,24);}};
@@ -130,7 +131,7 @@ module.exports = async function runGameChecks(check, browser) {
     // primero de la lista); nada se queda con el foco del teclado.
     await p.click('.tvm-qm-btn');
     const tabNames = await p.$$eval('#tvm-qm .qm-tab', (b) => b.map((x) => x.textContent));
-    const tabsOk = tabNames.join(',') === 'Vista,Fichas,Pelota,Sonido,Partido';
+    const tabsOk = tabNames.join(',') === 'Vista,Fichas,Pelota,Sonido,Vos,Partido';
     let clicked = 0;
     let oneVisible = true;
     for (let ti = 0; ti < tabNames.length; ti++) {
@@ -158,7 +159,7 @@ module.exports = async function runGameChecks(check, browser) {
         clicked++;
       }
     }
-    check('menú: cinco pestañas y un grupo a la vista por vez', tabsOk && oneVisible, `${tabNames.join(',')} · uno por vez: ${oneVisible}`);
+    check('menú: seis pestañas y un grupo a la vista por vez', tabsOk && oneVisible, `${tabNames.join(',')} · uno por vez: ${oneVisible}`);
     const sent = await p.evaluate(() => window.SENT.filter((x) => x[0] === 'game:quick-set').map((x) => x[1]));
     const rejected = sent.map(JSON.parse).filter((pt) => JSON.stringify(cleanQuickWrap(pt)) !== JSON.stringify(pt));
     function cleanQuickWrap(pt) { return cleanQuick(pt); }

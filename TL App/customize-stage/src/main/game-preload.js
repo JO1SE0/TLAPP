@@ -2322,6 +2322,15 @@ function quickCss(doc) {
     #tvm-qm .qm-strip.th .qm-it.on { background: transparent; box-shadow: inset 0 0 0 2px #ecd593; }
     #tvm-qm .qm-strip.th.sq .qm-it { border-radius: 10px; }
     #tvm-qm .qm-strip.th.sq .qm-it canvas { width: 46px; height: 46px; border-radius: 7px; }
+    #tvm-qm .qm-av { display: flex; align-items: center; gap: 6px; }
+    #tvm-qm .qm-inp { width: 64px; height: 26px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.3);
+      color: #fff; font: 700 14px inherit; text-align: center; outline: none; padding: 0 6px; }
+    #tvm-qm .qm-inp:focus { border-color: rgba(226,196,111,.8); }
+    #tvm-qm .qm-faces { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 210px; }
+    #tvm-qm .qm-faces b { min-width: 28px; height: 26px; padding: 0 5px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,.08); cursor: pointer; font: 700 13px inherit; }
+    #tvm-qm .qm-faces b:hover { background: rgba(255,255,255,.16); }
+    #tvm-qm .qm-faces b.on { background: rgba(226,196,111,.9); color: #1a1408; }
     #tvm-qm .qm-act { flex: none; border: 0; border-radius: 999px; padding: 4px 12px; font: 700 12px inherit; cursor: pointer; background: rgba(255,255,255,.1); color: #fff; }
     #tvm-qm .qm-act.on { background: #e05252; }
     html.tvm-noanim #tvm-qm .qm-panel { animation: none; }`;
@@ -2401,6 +2410,7 @@ function buildQuickMenu() {
     FICHAS: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
     PELOTA: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3.5v4.1M15.4 10.1l3.8-1.2M14.1 14.1l2.4 3.3M9.9 14.1l-2.4 3.3M8.6 10.1L4.8 8.9"/>',
     SONIDO: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+    VOS: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.2-5.4 7.5-5.4s6.2 1.8 7.5 5.4"/>',
     PARTIDO: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>',
   };
   let section = '';
@@ -2607,6 +2617,39 @@ function buildQuickMenu() {
     if (b) { b.click(); setTimeout(() => safe(refreshQuickMenu), 60); }
   });
   strip('Sonido de patada', QM_KICKS, () => cfg().appearance.kickSfx || 'default', (v) => quickSet({ appearance: { kickSfx: v } }));
+
+  head('VOS');
+  {
+    // Avatar fijo: se escribe (hasta 2 caracteres, como HaxBall) y se pone al toque.
+    const box = el('div', 'qm-av');
+    const inp = el('input', 'qm-inp');
+    inp.type = 'text';
+    inp.maxLength = 8;
+    inp.placeholder = '⚽';
+    inp.spellcheck = false;
+    const ok = el('button', 'qm-act', 'Poner');
+    ok.type = 'button';
+    ok.tabIndex = -1;
+    const put = (raw) => {
+      const face = haxball.clampAvatar(String(raw || '').trim());
+      if (raw && !face) { notify('Ese avatar no entra: hasta 2 letras o un emoji', 'err'); return; }
+      inp.value = face;
+      quickSet({ avatar: { static: face, animated: false } }, 'Avatar fijo');
+    };
+    // Lo que escribís acá es tuyo: ni el juego ni los atajos lo agarran.
+    for (const ev of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') { e.preventDefault(); put(inp.value); inp.blur(); } });
+    ok.addEventListener('click', () => put(inp.value));
+    box.append(inp, ok);
+    row('Avatar fijo', box, () => { if (doc.activeElement !== inp) inp.value = (cfg().avatar || {}).static || ''; });
+    // Los de un toque.
+    const QUICK_FACES = ['⚽', '🔥', '👑', '⭐', '😎', '🐐', '💀', 'TL', '10', '7'];
+    const faces = el('div', 'qm-faces');
+    const fbs = QUICK_FACES.map((f) => { const b = el('b', null, f); b.addEventListener('click', () => put(f)); faces.append(b); return [f, b]; });
+    row('Rápidos', faces, () => { const cur = (cfg().avatar || {}).static || ''; for (const [f, b] of fbs) b.classList.toggle('on', f === cur); });
+    when = () => haxball.graphemes((cfg().avatar || {}).frames || '').length >= 2;
+    toggle('Avatar animado', () => !!(cfg().avatar || {}).animated, (v) => quickSet({ avatar: { animated: v } }, 'Avatar animado'));
+    when = null;
+  }
 
   head('PARTIDO');
   const rec = el('button', 'qm-act', 'Grabar');

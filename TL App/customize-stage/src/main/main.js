@@ -2747,7 +2747,8 @@ const QUICK_KEYS = {
     pitchLight: ['none', 'vignette', 'spot', 'corners', 'stadium', 'sunset', 'night', 'stripes', 'cinema'],
     pitchBright: [0.5, 1.5], pitchContrast: [0.6, 1.6]
   },
-  appearance: { kickSfx: 'id', scoreboardScale: [0.7, 1.8], scoreboardPos: ['top', 'bottom'] }
+  appearance: { kickSfx: 'id', scoreboardScale: [0.7, 1.8], scoreboardPos: ['top', 'bottom'] },
+  avatar: { static: 'avatar', animated: 'bool' }
 };
 function cleanQuick(patch) {
   const out = {};
@@ -2760,6 +2761,7 @@ function cleanQuick(patch) {
       let ok;
       if (kind === 'bool') ok = typeof v === 'boolean';
       else if (kind === 'color') ok = v === '' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v));
+      else if (kind === 'avatar') ok = typeof v === 'string' && (v === '' || haxball.clampAvatar(v) === v);
       else if (kind === 'id') ok = typeof v === 'string' && /^[a-z0-9]{1,24}$/i.test(v);
       else if (Array.isArray(kind) && typeof kind[0] === 'number') ok = typeof v === 'number' && v >= kind[0] && v <= kind[1];
       else if (Array.isArray(kind)) ok = kind.includes(v);
