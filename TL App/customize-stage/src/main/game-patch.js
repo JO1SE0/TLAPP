@@ -358,6 +358,8 @@ var BURST_MS = 160;
 var flush = false, broken = false;
 /* Hacia dónde viene yendo la cámara (para armar el cache con más margen adelante). */
 var prevEx = 0, prevEy = 0, velX = 0, velY = 0;
+/* El cache quedó armado con el margen GRANDE de una ráfaga: hay que volver al normal. */
+var bigCache = false;
 
 /* Estadística, leíble desde afuera con window.__tvmStadiumStats. */
 var S = { hits: 0, misses: 0, why: {}, drawMs: 0, skinMs: 0, pintarMs: 0, on: false };
@@ -691,6 +693,10 @@ window.__tvmStadium = function (self, cvKey, camKey, zoom, topPad, botPad, lineW
     else if (fp !== lastPrint || lineW !== lastLineW) why = 'campos del estadio';
     else if (!covered) why = 'cámara';
     else if (!zoomOk && !burst) why = 'zoom';
+    /* Terminada la ráfaga, un cache armado con margen grande se rehace al tamaño
+       normal: si no, se quedaba enorme (la ráfaga también la disparan el chat, la
+       ventana y el arranque de la sala) y copiarlo en cada cuadro bajaba los FPS. */
+    else if (bigCache && !burst) why = 'zoom';
 
     if (why) { S.misses++; S.why[why] = (S.why[why] || 0) + 1; } else S.hits++;
 
@@ -712,7 +718,8 @@ window.__tvmStadium = function (self, cvKey, camKey, zoom, topPad, botPad, lineW
          arma con MUCHO margen: alejar el zoom destapa los bordes y, con el margen
          chico, se rearmaba en cada cuadro de la ráfaga — el tirón del zoom. Con
          esto se arma una vez, se estira mientras dura y se rehace al quedar quieto. */
-      if (burst) m = Math.max(PAD, 0.75 * Math.max(vw, vh)) / zoom;
+      bigCache = burst && Math.abs(zoom - cZoom) > 1e-3;
+      if (bigCache) m = Math.max(PAD, 0.75 * Math.max(vw, vh)) / zoom;
       var r0x = vx0 - m, r1x = vx1 + m, r0y = vy0 - m, r1y = vy1 + m;
       /* Con la cámara en movimiento, el margen se corre hacia adelante: el
          mismo tamaño de cache (la misma copia por cuadro) dura casi el doble
@@ -2000,7 +2007,7 @@ const KEEP = 4;
  * 30: las fichas de los jugadores se pegan como figuritas ya dibujadas.
  * 31: la patada propia avisa desde la simulación que se dibuja (sin ping).
  */
-const PATCH_VERSION = 33;
+const PATCH_VERSION = 34;
 
 /** El idioma es parte de la clave: el mismo bundle parchea distinto en cada uno. */
 function keyOf(url, lang) {
