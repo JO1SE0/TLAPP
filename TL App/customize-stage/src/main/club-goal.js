@@ -39,7 +39,7 @@
     /* Los rayos son un lienzo dibujado una sola vez (ver `raysCanvas`): antes era un
        degradé cónico de pantalla entera con máscara, que se rehacía en cada gol y
        obligaba a componer una capa enmascarada en cada cuadro (medido: lo más caro del festejo). */
-    '.cg-rays{position:absolute;left:50%;top:46%;width:80vmax;height:80vmax;margin:-40vmax 0 0 -40vmax;opacity:0;animation:cgRays 3.1s ease both;will-change:transform,opacity}',
+    '.cg-rays{position:absolute;left:50%;top:46%;width:64vmax;height:64vmax;margin:-32vmax 0 0 -32vmax;opacity:0;animation:cgRays 3.1s ease both;will-change:transform,opacity}',
     '@keyframes cgRays{0%{opacity:0;transform:rotate(0) scale(.6)}15%{opacity:1}80%{opacity:.8}100%{opacity:0;transform:rotate(40deg) scale(1.15)}}',
     '.cg-bar{position:absolute;top:calc(36% + 8.2vmin);height:.55vmin;width:30vw;opacity:0;background:linear-gradient(90deg,transparent,#e9d49a 55%,#f4f0df);animation:cgBar 3s cubic-bezier(.2,.8,.2,1) .15s both;will-change:transform,opacity;transform-origin:right center;right:calc(50% + 24vmin)}',
     '.cg-bar.r{right:auto;left:calc(50% + 24vmin);transform-origin:left center;background:linear-gradient(270deg,transparent,#e9d49a 55%,#f4f0df)}',
@@ -60,7 +60,7 @@
     '@keyframes cgCrest{0%{opacity:0;transform:translateY(3vmin) scale(.45)}13%{opacity:1;transform:translateY(-.6vmin) scale(1.1)}22%{transform:translateY(0) scale(1)}80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-2vmin) scale(1.04)}}',
     /* GOL */
     '.cg-word{position:absolute;left:0;right:0;top:36%;text-align:center;font:900 17vmin/1 ' + FONT + ';letter-spacing:.12em;text-indent:.12em;white-space:nowrap}',
-    '.cg-word span{position:relative;display:inline-block;opacity:0;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%),linear-gradient(180deg,#f4f0df 0%,#e9d49a 38%,#d0b878 62%,#8a6f3a 100%);background-size:320% 100%,100% 100%;background-position:160% 0,0 0;animation:cgLetter 3s cubic-bezier(.2,.8,.2,1) both,cgShine 1.1s ease both;will-change:transform,opacity}',
+    '.cg-word span{position:relative;display:inline-block;opacity:0;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%),linear-gradient(180deg,#f4f0df 0%,#e9d49a 38%,#d0b878 62%,#8a6f3a 100%);background-size:320% 100%,100% 100%;background-position:160% 0,0 0;animation:cgLetter 3s cubic-bezier(.2,.8,.2,1) both;will-change:transform,opacity}',
     '@keyframes cgLetter{0%{opacity:0;transform:translateY(6vmin) scale(.82)}16%{opacity:1;transform:translateY(-1vmin) scale(1.05)}24%{transform:translateY(0) scale(1)}80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-3.5vmin) scale(1.02)}}',
     '@keyframes cgShine{from{background-position:160% 0,0 0}to{background-position:-60% 0,0 0}}',
     /* nombre y asistencia */
@@ -245,10 +245,10 @@
       return true;
     }
 
-    box.append(el(doc, 'cg-flash'), raysCanvas(doc), el(doc, 'cg-frame'));
+    box.append(el(doc, 'cg-flash'), raysCanvas(doc));
     // Cintas: de tres tamaños, con vaivén.
     var i;
-    for (i = 0; i < 20; i++) {
+    for (i = 0; i < 12; i++) {
       var rb = el(doc, 'cg-rb');
       rb.style.left = rnd(2, 98).toFixed(1) + '%';
       rb.style.background = CONF[i % CONF.length];
@@ -265,7 +265,7 @@
     box.append(el(doc, 'cg-ring'), el(doc, 'cg-ring r2'), el(doc, 'cg-ring r3'));
 
     // Abanico de chispas desde el centro.
-    var n = 14;
+    var n = 10;
     for (i = 0; i < n; i++) {
       var sp = el(doc, 'cg-sp');
       var ang = (i / n) * Math.PI * 2 + (i % 2 ? 0.1 : -0.1);

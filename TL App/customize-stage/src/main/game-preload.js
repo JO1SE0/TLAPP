@@ -10936,27 +10936,31 @@ function noteGoalTeam(team) {
  */
 function goalPulse(doc, team) {
   if (!doc || !doc.body || (state.config.appearance && state.config.appearance.animations === false)) return;
+  /*
+   * (El destello del borde lo hace `goalEdgeFx`, con el color del equipo. Acá
+   * había otro de pantalla entera con sombra difuminada: se rasterizaba en el
+   * cuadro del gol —el tirón— y después quedaba como capa encima de la cancha
+   * para siempre. Tampoco van más los `offsetWidth`, que maquetaban todo.)
+   */
   if (!doc.getElementById('tvm-goalpulse-css')) {
     const st = doc.createElement('style');
     st.id = 'tvm-goalpulse-css';
     st.textContent = `
-      #tvm-goalpulse { position: fixed; inset: 0; z-index: 2147482500; pointer-events: none; opacity: 0;
-        box-shadow: inset 0 0 0 3px rgba(226,196,111,.95), inset 0 0 60px rgba(226,196,111,.5); }
-      #tvm-goalpulse.is-on { animation: tvmGoalEdge 1.6s ease-out forwards; }
-      @keyframes tvmGoalEdge { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
-      .tvm-sbpulse { animation: tvmSbPulse .9s cubic-bezier(.2,.8,.2,1); }
-      @keyframes tvmSbPulse { 20% { transform: scale(1.25); filter: drop-shadow(0 0 10px rgba(226,196,111,.75)); } 100% { transform: none; } }
+      .tvm-sbpulse { animation: tvmSbPulse .9s cubic-bezier(.2,.8,.2,1); transform-origin: center top; }
+      @keyframes tvmSbPulse { 20% { transform: scale(1.18); } 100% { transform: none; } }
       .tvm-scdrop { display: inline-block; animation: tvmScDrop .5s .12s cubic-bezier(.3,1.4,.5,1) both; }
       @keyframes tvmScDrop { 0% { transform: translateY(-10px); opacity: 0; } 100% { transform: none; opacity: 1; } }`;
     (doc.head || doc.documentElement).appendChild(st);
   }
-  let edge = doc.getElementById('tvm-goalpulse');
-  if (!edge) { edge = doc.createElement('div'); edge.id = 'tvm-goalpulse'; doc.body.appendChild(edge); }
-  edge.classList.remove('is-on'); void edge.offsetWidth; edge.classList.add('is-on');
+  const old = doc.getElementById('tvm-goalpulse');
+  if (old) old.remove();
   const board = doc.querySelector('.game-state-view .scoreboard') || doc.querySelector('[data-hook="red-score"]')?.parentElement;
-  if (board) { board.classList.remove('tvm-sbpulse'); void board.offsetWidth; board.classList.add('tvm-sbpulse'); board.style.transformOrigin = 'center top'; }
+  if (board) {
+    restartFx(board, 'tvm-sbpulse');
+    board.addEventListener('animationend', () => board.classList.remove('tvm-sbpulse'), { once: true });
+  }
   const num = doc.querySelector(`[data-hook="${team === 'Blue' ? 'blue' : 'red'}-score"]`);
-  if (num) { num.classList.remove('tvm-scdrop'); void num.offsetWidth; num.classList.add('tvm-scdrop'); }
+  if (num) restartFx(num, 'tvm-scdrop');
 }
 
 /**
