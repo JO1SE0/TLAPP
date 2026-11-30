@@ -9528,45 +9528,6 @@ function pitchImage(ctx) {
   pitchImg = img;
   return null;
 }
-/*
- * Las líneas de la cancha, sueltas. Esto corre sobre la cancha YA dibujada (con
- * líneas), así que antes de taparla con la imagen se copian los píxeles que se
- * apartan del color del césped —líneas, arcos, marcas del mapa— y se vuelven a
- * pegar encima. Se hace sólo sobre el rectángulo del campo y una vez por armado
- * de la cancha (el cache del estadio), nunca por cuadro.
- */
-function keepLines(ctx, world, bounds, w, h) {
-  const pts = [[-bounds.halfW, -bounds.halfH], [bounds.halfW, -bounds.halfH], [bounds.halfW, bounds.halfH], [-bounds.halfW, bounds.halfH]]
-    .map(([x, y]) => [world.a * x + world.c * y + world.e, world.b * x + world.d * y + world.f]);
-  const pad = 6;
-  const x0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[0]))) - pad);
-  const y0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[1]))) - pad);
-  const x1 = Math.min(w, Math.ceil(Math.max(...pts.map((p) => p[0]))) + pad);
-  const y1 = Math.min(h, Math.ceil(Math.max(...pts.map((p) => p[1]))) + pad);
-  const cw = x1 - x0;
-  const ch = y1 - y0;
-  if (cw <= 0 || ch <= 0 || cw * ch > 16e6) return null;
-  const data = ctx.getImageData(x0, y0, cw, ch);
-  const px = data.data;
-  // El color del césped: la mediana de una grilla de muestras.
-  const lums = [];
-  for (let gy = 1; gy < 16; gy++) for (let gx = 1; gx < 16; gx++) {
-    const i = ((Math.floor((ch * gy) / 16) * cw) + Math.floor((cw * gx) / 16)) * 4;
-    lums.push(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
-  }
-  lums.sort((a, b) => a - b);
-  const grass = lums[lums.length >> 1];
-  for (let i = 0; i < px.length; i += 4) {
-    const d = Math.abs(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2] - grass);
-    // Borde suave: lo que se aparta poco (franjas de fábrica) no es línea.
-    px[i + 3] = d <= 22 ? 0 : d >= 48 ? 255 : Math.round(((d - 22) / 26) * 255);
-  }
-  const doc = ctx.canvas.ownerDocument;
-  const off = doc.createElement('canvas');
-  off.width = cw; off.height = ch;
-  off.getContext('2d').putImageData(data, 0, 0);
-  return { canvas: off, x: x0, y: y0 };
-}
 
 /** La imagen cubre el rectángulo (como `cover`), con el zoom/posición/giro del editor. */
 function paintCover(ctx, img, x, y, W, H, c) {
