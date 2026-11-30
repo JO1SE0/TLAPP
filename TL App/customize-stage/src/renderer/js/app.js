@@ -446,7 +446,7 @@ function showNoticeIfReady() {
   const n = state.access && state.access.notice;
   if (!n || state.access.state === 'locked' || n.id === noticeSeen()) return;
   if (document.getElementById('welcome') || $('#startScreen') && !$('#startScreen').hidden && $('#startScreen').offsetParent) return;
-  if (state.stage === 'game' || $('#notice') || $('.cap')) return;
+  if (state.stage === 'game' || $('#notice') || $('#intro') || $('.cap')) return;
   const en = isEn();
   const box = document.createElement('div');
   box.id = 'notice';
@@ -547,7 +547,7 @@ function showNewsIfReady() {
   const n = window.TL_NEWS;
   if (!n || n.id === newsSeen()) return;
   if (state.access && state.access.state === 'locked') return;
-  if (document.getElementById('welcome') || $('#notice') || $('#news') || $('.cap') || state.stage === 'game') return;
+  if (document.getElementById('welcome') || $('#notice') || $('#news') || $('#intro') || $('.cap') || state.stage === 'game') return;
   if ($('#startScreen') && !$('#startScreen').hidden && $('#startScreen').offsetParent) return;
   const en = isEn();
   const lang = en ? 'en' : 'es';
@@ -585,6 +585,59 @@ function showNewsIfReady() {
   setTimeout(() => btn.focus(), 50);
 }
 setInterval(showNewsIfReady, 3000);
+
+/*
+ * Introducción para quien usa la app por primera vez (una sola vez por PC).
+ * Los que ya la venían usando (vieron alguna novedad o ya tienen la marca) no la ven.
+ */
+const INTRO_ITEMS = [
+  'Tu clave queda guardada: la próxima vez que abras la app entrás directo, sin volver a escribirla.',
+  'Recién activada, la clave puede tardar unos minutos en quedar registrada. Si al principio no te deja entrar a una sala o crear una, cerrá la app y volvé a abrirla, o esperá unos 4 minutos.',
+  'La clave es personal y queda atada a esta PC. Si la compartís, o alguien la usa en otra compu, se bloquea el acceso a los dos: a vos y al que la usó.',
+  'Si cambiás de PC o te quedó bloqueada, hablá con un admin del club para que te la vuelva a habilitar.'
+];
+function introSeen() {
+  try {
+    if (localStorage.getItem('tl_intro_seen')) return true;
+    // Ya la venía usando: no es la primera vez.
+    if (localStorage.getItem('tl_news_seen')) { localStorage.setItem('tl_intro_seen', '1'); return true; }
+  } catch (e) { return true; }
+  return false;
+}
+function showIntroIfReady() {
+  if (introSeen()) return;
+  if (!state.access || state.access.state !== 'ok') return;
+  if (document.getElementById('welcome') || $('#notice') || $('#news') || $('#intro') || $('.cap') || state.stage === 'game') return;
+  if ($('#startScreen') && !$('#startScreen').hidden && $('#startScreen').offsetParent) return;
+  const box = document.createElement('div');
+  box.id = 'intro';
+  box.className = 'gate notice';
+  const card = document.createElement('div');
+  card.className = 'gate__card';
+  const img = document.createElement('img');
+  img.src = '../../assets/toda-la-lecce.png';
+  img.alt = '';
+  img.className = 'gate__crest';
+  const h = document.createElement('h2');
+  h.className = 'gate__title';
+  h.textContent = 'Bienvenido a TL App';
+  const ul = document.createElement('ul');
+  ul.className = 'news__list';
+  for (const line of INTRO_ITEMS) { const li = document.createElement('li'); li.textContent = line; ul.append(li); }
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'gate__btn';
+  btn.textContent = 'Entendido';
+  btn.addEventListener('click', () => {
+    try { localStorage.setItem('tl_intro_seen', '1'); } catch (e) { /* sin almacenamiento */ }
+    box.remove();
+  });
+  card.append(img, h, ul, btn);
+  box.append(card);
+  document.body.append(box);
+  setTimeout(() => btn.focus(), 50);
+}
+setInterval(showIntroIfReady, 2000);
 
 window.addEventListener('tl:welcome-done', () => setTimeout(showNoticeIfReady, 400));
 // También cuando se cierra la pantalla de apodo: una consulta barata cada tanto, que sale enseguida si no hay nada.
