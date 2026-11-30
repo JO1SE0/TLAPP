@@ -2687,8 +2687,36 @@ function buildQuickMenu() {
       quickSet({ avatar: { static: face, animated: false } }, 'Avatar fijo');
     };
     // Lo que escribís acá es tuyo: ni el juego ni los atajos lo agarran.
-    for (const ev of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') { e.preventDefault(); put(inp.value); inp.blur(); } });
+    for (const ev of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ev, (e) => {
+      e.stopPropagation();
+      if (ev !== 'keydown') return;
+      if (e.key === 'Enter') { e.preventDefault(); put(inp.value); inp.blur(); return; }
+      // Si el juego ya frenó la tecla antes de llegar acá, se escribe a mano.
+      if (!e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const at = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+      const to = inp.selectionEnd == null ? at : inp.selectionEnd;
+      if (e.key === 'Backspace') {
+        const from = at === to ? Math.max(0, at - 1) : at;
+        inp.value = inp.value.slice(0, from) + inp.value.slice(to);
+        inp.setSelectionRange(from, from);
+      } else if (e.key === 'Delete') {
+        inp.value = inp.value.slice(0, at) + inp.value.slice(at === to ? at + 1 : to);
+        inp.setSelectionRange(at, at);
+      } else if (e.key.length === 1 && inp.value.length - (to - at) < inp.maxLength) {
+        inp.value = inp.value.slice(0, at) + e.key + inp.value.slice(to);
+        inp.setSelectionRange(at + 1, at + 1);
+      }
+    });
     ok.addEventListener('click', () => put(inp.value));
+    /* HaxBall le devuelve el foco al juego en cada clic: el campo se quedaba sin
+       foco y no se podía escribir. Se agarra el foco a la fuerza y, si se lo
+       sacan enseguida de haber tocado el campo, se lo vuelve a dar. */
+    let grabbedAt = 0;
+    const grab = (e) => { e.stopPropagation(); grabbedAt = Date.now(); setTimeout(() => { try { inp.focus(); } catch (err) { /* sin foco */ } }, 0); };
+    inp.addEventListener('mousedown', grab);
+    inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+    inp.addEventListener('click', grab);
+    inp.addEventListener('blur', () => { if (Date.now() - grabbedAt < 300) setTimeout(() => { try { inp.focus(); } catch (err) { /* sin foco */ } }, 0); });
     box.append(inp, ok);
     row('Avatar fijo', box, () => { if (doc.activeElement !== inp) inp.value = (cfg().avatar || {}).static || ''; });
     // Los de un toque.
