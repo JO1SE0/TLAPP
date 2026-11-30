@@ -6479,7 +6479,9 @@ function notePeerPattern(obj, prop) {
   const rec = discObjs.get(nick);
   if (rec && rec.obj === obj) rec.sig = peerSig(nick);
   const pat = obj[prop];
-  if (pat && PEER_OVERLAY.has(style)) { peerPatStyle.set(pat, style); peerPatSet.add(pat); }
+  // (Los efectos de los demás ya van en su textura: no hace falta marcar el patrón
+  // ni sacarlo del atajo «figurita», que es lo que costaba en cada cuadro.)
+  void pat; void style;
 }
 
 /** Llegó la sala de nuevo: a las fichas cuyo estilo cambió se les pide rearmarse. */
@@ -6488,7 +6490,7 @@ function syncPeerDiscs() {
     if (peerSig(nick) !== rec.sig) rec.obj.__tvmRedo = 1;
   }
   let fx = false;
-  if (peerFxWanted()) for (const p of peers.values()) if (p && p.cosmetics && PEER_OVERLAY.has(p.cosmetics.disc)) { fx = true; break; }
+  // Los efectos de los demás van en su textura: nunca hace falta el dibujo por cuadro.
   if (fx !== peerFxOn) { peerFxOn = fx; safe(syncProtoHooks); }
 }
 
@@ -13797,11 +13799,21 @@ function installCanvasHooks(doc) {
       const glow = clubGlowFor(texNick);
       // Y su foto, como la tuya en tu ficha: en lugar del texto del avatar.
       const img = peerAvatarImg(texNick);
+      // Su efecto de encima (burbuja, vidrio, neón…) también va EN su textura,
+      // que se arma una vez: verlo no cuesta nada por cuadro.
+      const ov = PEER_OVERLAY.has(st) ? st : '';
       if (img) {
         ownDraw++;
         try { this.drawImage(img, 0, 0, 64, 64); } finally { ownDraw--; }
+        if (ov) safe(bakePeerOverlay, this, ov);
         if (glow) safe(paintClubGlow, this);
         return undefined;
+      }
+      if (ov) {
+        if (glow) safe(paintClubGlow, this);
+        const out = nArgs > 3 ? originalFillText.call(this, text, x, y, maxW) : originalFillText.call(this, text, x, y);
+        safe(bakePeerOverlay, this, ov);
+        return out;
       }
       if (glow) safe(paintClubGlow, this);
     }
@@ -13811,6 +13823,19 @@ function installCanvasHooks(doc) {
     }
     return nArgs > 3 ? originalFillText.call(this, text, x, y, maxW) : originalFillText.call(this, text, x, y);
   };
+
+  /** El efecto de ficha de otro, pintado una vez en su textura de 64×64. */
+  function bakePeerOverlay(ctx, style) {
+    ownDraw++;
+    try {
+      ctx.save();
+      // Algunos estilos rellenan el trazado del disco: se arma el círculo de la textura.
+      ctx.beginPath();
+      ctx.arc(32, 32, 32, 0, Math.PI * 2);
+      lookfx.discOverlay(ctx, style, 32, 32, 32, origStroke);
+      ctx.restore();
+    } finally { ownDraw--; }
+  }
 
   // El cartel de gol también puede llevar contorno: se saca igual que el relleno.
   const originalStrokeText = proto.strokeText;

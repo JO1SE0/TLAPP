@@ -650,7 +650,7 @@ const DEFAULTS = {
     clubKit: true,
     /** Aro dorado en las fichas de los del club (sólo en tu pantalla). */
     clubGlow: false,
-    /** Ver los efectos de ficha de los demás de TL App (burbuja, vidrio, neón…): se dibujan en cada cuadro, por eso arranca apagado. */
+    /** Ver los efectos de ficha de los demás de TL App (burbuja, vidrio, neón…). Van pintados en su textura: no cuestan por cuadro. */
     peerFx: false,
     /** Camisetas lisas: cada equipo en su color, sin las camisetas de la sala (sólo en tu pantalla). */
     plainKits: false,
