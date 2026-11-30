@@ -2754,7 +2754,7 @@ listen('game:map-preset', (_e, payload) => {
 });
 const QUICK_KEYS = {
   perf: { view3d: 'bool', vertical: 'bool', flatGraphics: 'bool' },
-  pitch: { mirror: ['off', 'red', 'blue'], ball3d: 'bool', clubKit: 'bool', clubGlow: 'bool', plainKits: 'bool', minimap: 'bool',
+  pitch: { mirror: ['off', 'red', 'blue'], ball3d: 'bool', clubKit: 'bool', clubGlow: 'bool', peerFx: 'bool', plainKits: 'bool', minimap: 'bool',
     miniSize: [0.6, 1.6], miniCorner: ['br', 'bl', 'tl'], miniOpacity: [0.3, 1], miniStyle: ['grass', 'dark', 'lines'],
     miniFade: 'bool', miniClub: 'bool', miniBigMe: 'bool', miniBigBall: 'bool', matchSummary: 'bool', matchFull: 'bool',
     possessionBar: 'bool' },

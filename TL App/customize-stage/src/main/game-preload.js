@@ -2602,6 +2602,7 @@ function buildQuickMenu() {
   swatches('Contorno', QM_OUTLINES, () => cfg().visual.discOutline, (v) => quickSet({ visual: { discOutline: v } }));
   toggle('Sombras suaves', () => cfg().visual.softShadows, (v) => quickSet({ visual: { softShadows: v } }));
   toggle('Club resaltado', () => cfg().pitch.clubGlow, (v) => quickSet({ pitch: { clubGlow: v } }));
+  toggle('Efectos de ficha de los demás', () => !!cfg().pitch.peerFx, (v) => quickSet({ pitch: { peerFx: v } }));
   toggle('Camiseta del club', () => cfg().pitch.clubKit !== false, (v) => quickSet({ pitch: { clubKit: v } }));
   toggle('Camisetas lisas', () => cfg().pitch.plainKits, (v) => quickSet({ pitch: { plainKits: v } }));
 
@@ -6399,10 +6400,15 @@ const discObjs = new Map();
 /** El nick de la ficha cuya textura está armando el juego ahora (lo consume el `fillText`). */
 let textureNick = null;
 
+/** ¿Se dibujan los efectos de ficha de los demás? (cuestan en cada cuadro: apagado de entrada). */
+function peerFxWanted() { return !!(state.config && state.config.pitch && state.config.pitch.peerFx); }
 function peerDiscOf(nick) {
   const p = nick ? peers.get(nick) : null;
   const d = p && p.cosmetics ? p.cosmetics.disc : '';
-  return typeof d === 'string' && (PEER_OVERLAY.has(d) || discArt.has(d)) ? d : '';
+  if (typeof d !== 'string') return '';
+  // Las formas van en la textura (gratis); los efectos de encima sólo si los querés ver.
+  if (discArt.has(d)) return d;
+  return PEER_OVERLAY.has(d) && peerFxWanted() ? d : '';
 }
 
 /*
@@ -6482,7 +6488,7 @@ function syncPeerDiscs() {
     if (peerSig(nick) !== rec.sig) rec.obj.__tvmRedo = 1;
   }
   let fx = false;
-  for (const p of peers.values()) if (p && p.cosmetics && PEER_OVERLAY.has(p.cosmetics.disc)) { fx = true; break; }
+  if (peerFxWanted()) for (const p of peers.values()) if (p && p.cosmetics && PEER_OVERLAY.has(p.cosmetics.disc)) { fx = true; break; }
   if (fx !== peerFxOn) { peerFxOn = fx; safe(syncProtoHooks); }
 }
 
