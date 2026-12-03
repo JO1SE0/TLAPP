@@ -10018,6 +10018,16 @@ function applyViews(view) {
     try { view3dApi.dispose(); } catch (e) { /* ya estaba desarmada */ }
     view3dApi = null;
     view3dView = null;
+    /*
+     * Volviendo a 2D, los nombres de las fichas quedaban en blanco: mientras
+     * dibuja la 3D, el juego no pasa por la parte del cuadro que escribe los
+     * nombres, y lo que quedó pendiente ahí no se volvía a hacer. Se le borra a
+     * cada ficha el nombre anotado para que el juego los reescriba en el próximo
+     * cuadro 2D (una sola vez, nada por cuadro). Y otra vez un rato después, por
+     * los que entran justo en el cambio.
+     */
+    safe(refreshNameTextures);
+    setTimeout(() => safe(refreshNameTextures), 400);
   }
   // «Vista vertical» con la 3D prendida es la cámara Vertical de la 3D (detrás de tu arco).
   if (view3dApi) view3dApi.setCam(perf.vertical ? 'vertical' : perf.view3dCam);
