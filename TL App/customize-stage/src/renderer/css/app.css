@@ -9298,3 +9298,9 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 #app[data-view="replays"] .page[data-page="replays"] .pagehead { border-top: 0; border-radius: 0 0 24px 24px; padding-top: 30px; }
 #app[data-view="replays"] .page[data-page="replays"] :is(.pagehead, .searchbar, .sortselect, .replay, .chips > .chip) { background-color: var(--bg-1); }
 #app[data-view="replays"] .page[data-page="replays"] .replaytools { padding: 8px 12px; border-radius: 18px; background: var(--bg-1); border: 1px solid var(--line); }
+
+/* Replays en la barra de abajo de la lista (ya no está en el riel): resaltado en dorado y con una rayita que lo separa del resto. */
+.rpanel__foot .ghostbtn--replays { color: var(--accent); }
+.rpanel__foot .ghostbtn--replays svg { stroke: var(--accent); }
+.rpanel__foot-div { width: 1px; height: 18px; background: var(--line); margin: 0 4px; align-self: center; }
+.railitem[data-view="play"][hidden], .railitem[data-view="replays"][hidden] { display: none !important; }

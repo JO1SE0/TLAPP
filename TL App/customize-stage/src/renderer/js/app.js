@@ -4036,6 +4036,8 @@ paintRoomModes();
 // la pestaña de la barra de navegación. El listener quedó colgado apuntando a un
 // id que no existe, y eso tiraba TODO el renderer (ver la red de seguridad del
 // arranque, al principio de este archivo).
+// Replays, ahora en la barra de abajo de la lista de salas.
+$('#actReplays').addEventListener('click', () => setView('replays'));
 $('#actChangeNick').addEventListener('click', () => {
   goToSection('aspecto', 'jugador');
   $('#nickname').focus();

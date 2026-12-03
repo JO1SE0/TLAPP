@@ -310,10 +310,14 @@
       <div class="railedge" id="railEdge" aria-hidden="true"><i></i></div>
 
       <nav class="rail" id="rail">
-        <button class="railitem is-active" data-view="play">
+        <!-- «Salas» y «Replays» ya no van en el riel: la lista de salas es la pantalla
+             de inicio (adentro de una sala, el menú de arriba tiene «Salas») y Replays
+             está en la barra de abajo de la lista. Quedan ocultos porque el código
+             los usa para marcar la vista activa. -->
+        <button class="railitem is-active" data-view="play" hidden>
           <svg data-icon viewBox="0 0 24 24"><path d="M8.7 5.9v12.2l10-6.1z"/></svg><span data-i18n="nav.play">Salas</span>
         </button>
-        <button class="railitem" data-view="replays">
+        <button class="railitem" data-view="replays" hidden>
           <svg data-icon viewBox="0 0 24 24"><path d="m15 10 4.5-2.25A1 1 0 0 1 21 8.62v6.76a1 1 0 0 1-1.5.88L15 14M5 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/></svg><span data-i18n="nav.replays">Replays</span>
         </button>
         <!-- Tarjeta de perfil: foto con anillo de nivel, nombre, barra de XP y números.
@@ -610,6 +614,11 @@
 
             <footer class="rpanel__foot">
               <div class="rpanel__foot-sec">
+                <button class="ghostbtn ghostbtn--replays" id="actReplays" type="button">
+                  <svg data-icon viewBox="0 0 24 24"><path d="m15 10 4.5-2.25A1 1 0 0 1 21 8.62v6.76a1 1 0 0 1-1.5.88L15 14M5 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/></svg>
+                  <span data-i18n="nav.replays">Replays</span>
+                </button>
+                <span class="rpanel__foot-div" aria-hidden="true"></span>
                 <button class="ghostbtn" id="actChangeNick">
                   <svg data-icon viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20c0-3.4 3.2-5.6 7.2-5.6s7.2 2.2 7.2 5.6"/></svg>
                   <span data-i18n="rooms.changeNick">Cambiar nombre</span>
