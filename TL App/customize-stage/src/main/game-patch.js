@@ -360,6 +360,8 @@ var flush = false, broken = false;
 var prevEx = 0, prevEy = 0, velX = 0, velY = 0;
 /* El cache quedó armado con el margen GRANDE de una ráfaga: hay que volver al normal. */
 var bigCache = false;
+/* Último cambio de TAMAÑO del lienzo (F11, chat, ventana): distinto del zoom. */
+var lastResizeAt = -1e9;
 
 /* Estadística, leíble desde afuera con window.__tvmStadiumStats. */
 var S = { hits: 0, misses: 0, why: {}, drawMs: 0, skinMs: 0, pintarMs: 0, on: false };
@@ -670,6 +672,7 @@ window.__tvmStadium = function (self, cvKey, camKey, zoom, topPad, botPad, lineW
        CADA cuadro de la ráfaga (cancha + colores + texturas + lecturas a la
        placa), que es el tirón que se sentía al mover el chat. */
     if (vw !== frameW || vh !== frameH || Math.abs(zoom - frameZoom) > 1e-3) {
+      if (vw !== frameW || vh !== frameH) lastResizeAt = now;
       lastSizeChange = now; frameW = vw; frameH = vh; frameZoom = zoom;
     }
     var burst = now - lastSizeChange < BURST_MS;
@@ -718,7 +721,11 @@ window.__tvmStadium = function (self, cvKey, camKey, zoom, topPad, botPad, lineW
          arma con MUCHO margen: alejar el zoom destapa los bordes y, con el margen
          chico, se rearmaba en cada cuadro de la ráfaga — el tirón del zoom. Con
          esto se arma una vez, se estira mientras dura y se rehace al quedar quieto. */
-      bigCache = burst && Math.abs(zoom - cZoom) > 1e-3;
+      /* Margen grande SÓLO para la rueda del zoom. Con F11 (o el chat, o la
+         ventana) el lienzo cambia de tamaño y el zoom con él: armar ahí un cache
+         gigante pedía mucha memoria de video justo en el cambio de pantalla, el
+         momento en que algunas placas ya se caen. */
+      bigCache = burst && Math.abs(zoom - cZoom) > 1e-3 && now - lastResizeAt > BURST_MS;
       if (bigCache) m = Math.max(PAD, 0.75 * Math.max(vw, vh)) / zoom;
       var r0x = vx0 - m, r1x = vx1 + m, r0y = vy0 - m, r1y = vy1 + m;
       /* Con la cámara en movimiento, el margen se corre hacia adelante: el
@@ -2007,7 +2014,7 @@ const KEEP = 4;
  * 30: las fichas de los jugadores se pegan como figuritas ya dibujadas.
  * 31: la patada propia avisa desde la simulación que se dibuja (sin ping).
  */
-const PATCH_VERSION = 34;
+const PATCH_VERSION = 35;
 
 /** El idioma es parte de la clave: el mismo bundle parchea distinto en cada uno. */
 function keyOf(url, lang) {

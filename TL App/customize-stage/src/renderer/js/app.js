@@ -11446,6 +11446,9 @@ function onGameView(kind) {
     if (kind === 'room' || kind === 'game') autoJoinDone();
     else if (kind === 'password') { autoJoinDone(); toast(t('rooms.autoJoinPassword'), ''); }
     else if (kind === 'disconnected' || kind === 'roomlist') autoJoinRetry();
+    // El captcha (o un aviso del juego) espera a que lo resuelvas: el tope de 15 s
+    // te sacaba de la sala en pleno captcha. Se sigue esperando sin apuro.
+    else if (kind === 'dialog') clearTimeout(autoJoinWatch);
   }
   pushPresence();
   /*
