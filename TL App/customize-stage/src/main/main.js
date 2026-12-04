@@ -1787,6 +1787,8 @@ function createWindow() {
   // esto una ventana nueva heredaría el «estás en pantalla completa» de la que
   // se cerró (en macOS se recrea al volver al dock).
   mainWindow.on('closed', () => {
+    // La ventana de transmisión no sobrevive a la app.
+    try { if (streamWin && !streamWin.isDestroyed()) streamWin.close(); } catch { /* ya estaba */ }
     mainWindow = null;
     windowFullscreen = false;
     emitWindowState = () => {};
@@ -1993,6 +1995,8 @@ function gameConfig(config) {
  * Hoy el único `<webview>` que hay es el del juego. Aun así se lo reconoce por su PARTICIÓN y no por descarte: «todo lo que
  * hay es el juego» es exactamente la suposición que ya se rompió una vez.
  */
+/** La ventana de transmisión del modo streamer (si está abierta). */
+let streamWin = null;
 app.on('web-contents-created', (_e, contents) => {
   contents.on('will-attach-webview', (_event, webPreferences, params) => {
     if (access.isLocked()) { _event.preventDefault(); return; }
@@ -2008,6 +2012,8 @@ app.on('web-contents-created', (_e, contents) => {
     // re-estilizarlo y escribir su configuración.
     webPreferences.contextIsolation = false;
     webPreferences.sandbox = false;
+    // La ventana de transmisión se abre desde el juego y comparte su proceso.
+    webPreferences.nativeWindowOpen = true;
     // La página en sí nunca recibe Node; `require` queda sólo en el preload.
     webPreferences.nodeIntegration = false;
     webPreferences.nodeIntegrationInSubFrames = false;
@@ -2095,9 +2101,32 @@ app.on('web-contents-created', (_e, contents) => {
      */
     contents.on('will-prevent-unload', (event) => event.preventDefault());
 
-    contents.setWindowOpenHandler(({ url }) => {
+    contents.setWindowOpenHandler(({ url, frameName }) => {
+      /* La ventana de transmisión del modo streamer: vacía (la arma el juego) y
+         en el mismo proceso, así copiar la cancha es casi gratis. */
+      if (frameName === 'tvm-stream' && (!url || url === 'about:blank')) {
+        return {
+          action: 'allow',
+          overrideBrowserWindowOptions: {
+            title: 'TL App — Transmisión', backgroundColor: '#000000', autoHideMenuBar: true,
+            width: 1280, height: 720, minWidth: 320, minHeight: 180, show: true,
+            webPreferences: { backgroundThrottling: false }
+          }
+        };
+      }
       if (/^https?:/.test(url)) shell.openExternal(url);
       return { action: 'deny' };
+    });
+    contents.on('did-create-window', (win, details) => {
+      if (!details || details.frameName !== 'tvm-stream') return;
+      // Una sola: si quedó una vieja (de otra sala), se cierra.
+      if (streamWin && !streamWin.isDestroyed() && streamWin !== win) { try { streamWin.close(); } catch { /* ya estaba */ } }
+      streamWin = win;
+      try { win.setMenu(null); } catch { /* sin menú */ }
+      win.on('page-title-updated', (e) => e.preventDefault());
+      win.setTitle('TL App — Transmisión');
+      win.webContents.on('will-navigate', (e) => e.preventDefault());
+      win.on('closed', () => { if (streamWin === win) streamWin = null; });
     });
   }
 });
@@ -2767,7 +2796,8 @@ const QUICK_KEYS = {
     pitchLine: [0.3, 4], discLine: [0.3, 4], ballLine: [0.3, 4]
   },
   appearance: { kickSfx: 'id', scoreboardScale: [0.7, 1.8], scoreboardPos: ['top', 'bottom'] },
-  avatar: { static: 'avatar', animated: 'bool' }
+  avatar: { static: 'avatar', animated: 'bool' },
+  stream: { on: 'bool', fps: [30, 60], quality: [480, 1080], zoom: [1, 2], score: 'bool', crest: 'bool', brb: 'bool', pause: 'bool', chat: 'bool' }
 };
 function cleanQuick(patch) {
   const out = {};

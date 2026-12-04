@@ -1953,6 +1953,7 @@ function watchViews(doc) {
     const kind = currentView(doc);
     if (kind !== state.view) {
       state.view = kind;
+      safe(syncStreamer);
       refreshFrameBudget();
       ipcRenderer.send('game:view', kind);
       syncFpsMeter();
@@ -2410,6 +2411,7 @@ function buildQuickMenu() {
     FICHAS: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
     PELOTA: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3.5v4.1M15.4 10.1l3.8-1.2M14.1 14.1l2.4 3.3M9.9 14.1l-2.4 3.3M8.6 10.1L4.8 8.9"/>',
     SONIDO: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+    STREAM: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3"/><circle cx="12" cy="11" r="2.2"/>',
     MAPA: '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
     VOS: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.2-5.4 7.5-5.4s6.2 1.8 7.5 5.4"/>',
     PARTIDO: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>',
@@ -2667,6 +2669,24 @@ function buildQuickMenu() {
     const hint = el('div', 'qm-hint', 'Con preset guardado, estos valores son sólo de esta cancha y se ponen solos al entrar.');
     hint.style.cssText = 'font-size:11px;opacity:.6;padding:2px 2px 4px;line-height:1.35';
     (pane || panel).append(hint);
+  }
+
+  head('STREAM');
+  {
+    const sc = () => cfg().stream || {};
+    const setS = (patch, label) => quickSet({ stream: patch }, label);
+    toggle('Ventana de transmisión', () => !!sc().on, (v) => setS({ on: v }, 'Modo streamer'));
+    const hint = el('div', 'qm-hint', 'Compartí en Discord la ventana «TL App — Transmisión». Tu juego sigue sin límite de FPS.');
+    hint.style.cssText = 'font-size:11px;opacity:.6;padding:2px 2px 6px;line-height:1.35';
+    (pane || panel).append(hint);
+    seg('Cuadros', [[30, '30'], [60, '60']], () => (Number(sc().fps) >= 60 ? 60 : 30), (v) => setS({ fps: v }));
+    seg('Calidad', [[480, '480p'], [720, '720p'], [1080, '1080p']], () => Number(sc().quality) || 720, (v) => setS({ quality: v }));
+    slider('Zoom de la transmisión', 1, 2, () => Number(sc().zoom) || 1, (v) => setS({ zoom: v }));
+    toggle('Marcador estilo TV', () => sc().score !== false, (v) => setS({ score: v }));
+    toggle('Escudo en la esquina', () => sc().crest !== false, (v) => setS({ crest: v }));
+    toggle('Pantalla «Ya vuelvo»', () => sc().brb !== false, (v) => setS({ brb: v }));
+    toggle('Aviso de pausa', () => sc().pause !== false, (v) => setS({ pause: v }));
+    toggle('Chat del juego', () => !!sc().chat, (v) => setS({ chat: v }));
   }
 
   head('VOS');
@@ -12104,6 +12124,7 @@ function paintPossession(doc, card) {
 }
 
 function onRealStep(view, room) {
+  streamer.lastStep = view.performance.now();
   const f = tracker.fields || view.__tvmF;
   if (!f || !f.game || !f.players) return;
 
@@ -13113,6 +13134,151 @@ const FONT_FAMILIES = {
   round: '"Comic Sans MS", "Comic Neue", cursive',
   impact: 'Impact, "Arial Black", sans-serif'
 };
+
+/* ── Modo streamer ───────────────────────────────────────────────────────
+ * Una ventana aparte («TL App — Transmisión») que muestra SÓLO la cancha. Se
+ * abre desde el juego (mismo proceso: ver `nativeWindowOpen` en main.js), así
+ * que copiar la cancha es un `drawImage` de placa a placa, sin leer píxeles.
+ * Se copia a 30 o 60 cuadros por segundo; tu juego sigue sin límite. Lo que se
+ * ve ahí nunca incluye menús, chat privado, link ni contraseña.
+ */
+const streamer = { win: null, timer: 0, fps: 0, lastStep: 0, lastHud: 0, sig: '' };
+const STREAM_SIZE = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080] };
+function streamCfg() {
+  const s = (state.config && state.config.stream) || {};
+  const q = STREAM_SIZE[s.quality] ? Number(s.quality) : 720;
+  return {
+    on: !!s.on, fps: Number(s.fps) >= 60 ? 60 : 30, q, zoom: clampNum(s.zoom, 1, 2, 1),
+    score: s.score !== false, crest: s.crest !== false, brb: s.brb !== false, pause: s.pause !== false, chat: !!s.chat
+  };
+}
+function streamOpen() {
+  const w = streamer.win;
+  try { return !!(w && !w.closed && w.document); } catch (e) { return false; }
+}
+function stopStreamer(close) {
+  if (streamer.timer) { try { clearInterval(streamer.timer); } catch (e) { /* sin timer */ } }
+  streamer.timer = 0; streamer.fps = 0;
+  if (close && streamOpen()) { try { streamer.win.close(); } catch (e) { /* ya estaba */ } }
+  if (close) streamer.win = null;
+}
+/** La ventana (la misma de antes si existe: Discord no corta) con su interfaz armada. */
+function ensureStreamWindow(c) {
+  const doc = gameDocument();
+  const v = doc && doc.defaultView;
+  if (!v) return false;
+  if (!streamOpen()) {
+    const [w, h] = STREAM_SIZE[c.q];
+    // Con el nombre, una ventana ya abierta (de la sala anterior) se reusa.
+    let win = null;
+    try { win = v.open('', 'tvm-stream', `width=${w},height=${h}`); } catch (e) { win = null; }
+    if (!win) return false;
+    streamer.win = win;
+  }
+  const sd = streamer.win.document;
+  if (!sd.getElementById('tvm-s')) {
+    sd.title = 'TL App — Transmisión';
+    sd.head.innerHTML = `<style>
+      html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,'Segoe UI',sans-serif;color:#fff}
+      #tvm-s{position:fixed;inset:0}
+      #tvm-s canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+      #sb{position:absolute;left:50%;top:2.2vh;transform:translateX(-50%);display:flex;border-radius:8px;overflow:hidden;font-weight:800;font-size:2.6vh;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+      #sb span{padding:.5vh 1.4vh;font-variant-numeric:tabular-nums}
+      #sb .r{background:#c0392b}#sb .s{background:#111}#sb .b{background:#2b5fc0}#sb .t{background:#000;color:#e2c46f}
+      #wm{position:absolute;right:2vh;bottom:2vh;height:8vh;opacity:.85}
+      #chat{position:absolute;left:2vh;bottom:2vh;max-width:40%;font-size:2vh;line-height:1.35;text-shadow:0 1px 3px #000}
+      #chat div{background:rgba(0,0,0,.45);padding:.2vh .8vh;border-radius:4px;margin-top:.4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;background:radial-gradient(ellipse at center,#14203d,#070b16)}
+      #card img{height:18vh}#card b{font-size:5vh}#card span{font-size:2.4vh;color:#9aa6c2}
+    </style>`;
+    sd.body.innerHTML = `<div id="tvm-s"><canvas></canvas><div id="sb"><span class="r">0</span><span class="s">–</span><span class="b">0</span><span class="t">00:00</span></div><img id="wm" alt=""><div id="chat"></div><div id="card"><img alt=""><b>Ya vuelvo</b><span></span></div></div>`;
+    try { sd.getElementById('wm').src = assetUrl('crest'); sd.querySelector('#card img').src = assetUrl('crest'); } catch (e) { /* sin escudo */ }
+  }
+  const cv = sd.querySelector('#tvm-s canvas');
+  const [w, h] = STREAM_SIZE[c.q];
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return true;
+}
+/** El lienzo que se ve de la cancha (el del juego, o el de la 3D si está prendida). */
+function streamSource(doc) {
+  let best = null, area = 0;
+  for (const cv of doc.querySelectorAll('.game-view canvas')) {
+    if (!cv.width || !cv.height || cv.style.visibility === 'hidden' || !cv.offsetParent) continue;
+    const a = cv.width * cv.height;
+    if (a > area) { area = a; best = cv; }
+  }
+  return best;
+}
+function streamTick() {
+  if (!streamOpen()) { stopStreamer(false); return; }
+  const c = streamCfg();
+  const doc = gameDocument();
+  const sd = streamer.win.document;
+  const out = sd.querySelector('#tvm-s canvas');
+  if (!doc || !out) return;
+  const now = doc.defaultView.performance.now();
+  const inMatch = state.view === 'game' || state.view === 'replay';
+  const src = inMatch ? streamSource(doc) : null;
+  const paused = state.view === 'game' && now - streamer.lastStep > 700;
+  const card = sd.getElementById('card');
+  let cardText = '';
+  if (!src && c.brb) cardText = 'Ya vuelvo';
+  else if (src && paused && c.pause) cardText = 'Partido en pausa';
+  if (cardText) {
+    if (card.style.display !== 'flex') card.style.display = 'flex';
+    const b = card.querySelector('b');
+    if (b.textContent !== cardText) b.textContent = cardText;
+  } else if (card.style.display !== 'none') card.style.display = 'none';
+  if (src && !cardText) {
+    // Recorte al centro (zoom de transmisión) y «cubrir» el 16:9 sin deformar.
+    const g = out.getContext('2d');
+    const W = out.width, H = out.height;
+    let sw = src.width / c.zoom, sh = src.height / c.zoom;
+    if (sw / sh > W / H) sw = sh * (W / H); else sh = sw / (W / H);
+    g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, W, H);
+  }
+  // Marcador, chat y escudo: dos veces por segundo alcanza.
+  if (now - streamer.lastHud > 500) {
+    streamer.lastHud = now;
+    const sb = sd.getElementById('sb');
+    const showSb = c.score && !!src;
+    sb.style.display = showSb ? 'flex' : 'none';
+    if (showSb) {
+      const r = doc.querySelector('[data-hook="red-score"]'), bl = doc.querySelector('[data-hook="blue-score"]');
+      const s = sb.children;
+      const rt = r ? r.textContent : '0', bt = bl ? bl.textContent : '0', tt = matchClock(doc) || '';
+      if (s[0].textContent !== rt) s[0].textContent = rt;
+      if (s[2].textContent !== bt) s[2].textContent = bt;
+      if (s[3].textContent !== tt) s[3].textContent = tt;
+    }
+    sd.getElementById('wm').style.display = c.crest && !cardText ? '' : 'none';
+    const chat = sd.getElementById('chat');
+    if (c.chat && src) {
+      // Sólo el chat público de la sala (los privados nunca pasan por acá).
+      const lines = [...doc.querySelectorAll('.log-contents > p')].slice(-5).map((p) => p.textContent || '');
+      const sig = lines.join('\n');
+      if (sig !== streamer.sig) {
+        streamer.sig = sig;
+        chat.textContent = '';
+        for (const t of lines) { const d = sd.createElement('div'); d.textContent = t; chat.append(d); }
+      }
+      chat.style.display = '';
+    } else chat.style.display = 'none';
+  }
+}
+/** Prende, apaga o reajusta la transmisión según la config. */
+function syncStreamer() {
+  const c = streamCfg();
+  if (!c.on) { if (streamer.win || streamer.timer) stopStreamer(true); return; }
+  if (!ensureStreamWindow(c)) return;
+  if (streamer.timer && streamer.fps === c.fps) return;
+  stopStreamer(false);
+  const doc = gameDocument();
+  const v = doc && doc.defaultView;
+  if (!v) return;
+  streamer.fps = c.fps;
+  streamer.timer = v.setInterval(() => safe(streamTick), Math.round(1000 / c.fps));
+}
 
 /* ── Presets por cancha ──────────────────────────────────────────────────
    El mapa se reconoce por su nombre (el texto del estadio de HaxBall). Se mira
@@ -15992,6 +16158,7 @@ function boot() {
      */
     const beforeSkin = pitchSkinPrint();
     state.config = config;
+    safe(syncStreamer);
     applyCameraZoom();
     syncCanvasHotFlags();
     refreshFrameBudget();

@@ -131,7 +131,7 @@ module.exports = async function runGameChecks(check, browser) {
     // primero de la lista); nada se queda con el foco del teclado.
     await p.click('.tvm-qm-btn');
     const tabNames = await p.$$eval('#tvm-qm .qm-tab', (b) => b.map((x) => x.textContent));
-    const tabsOk = tabNames.join(',') === 'Vista,Fichas,Pelota,Sonido,Mapa,Vos,Partido';
+    const tabsOk = tabNames.join(',') === 'Vista,Fichas,Pelota,Sonido,Mapa,Stream,Vos,Partido';
     let clicked = 0;
     let oneVisible = true;
     for (let ti = 0; ti < tabNames.length; ti++) {
@@ -159,7 +159,7 @@ module.exports = async function runGameChecks(check, browser) {
         clicked++;
       }
     }
-    check('menú: siete pestañas y un grupo a la vista por vez', tabsOk && oneVisible, `${tabNames.join(',')} · uno por vez: ${oneVisible}`);
+    check('menú: ocho pestañas y un grupo a la vista por vez', tabsOk && oneVisible, `${tabNames.join(',')} · uno por vez: ${oneVisible}`);
     const sent = await p.evaluate(() => window.SENT.filter((x) => x[0] === 'game:quick-set').map((x) => x[1]));
     const rejected = sent.map(JSON.parse).filter((pt) => JSON.stringify(cleanQuickWrap(pt)) !== JSON.stringify(pt));
     function cleanQuickWrap(pt) { return cleanQuick(pt); }
