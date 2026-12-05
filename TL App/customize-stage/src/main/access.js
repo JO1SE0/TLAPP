@@ -507,7 +507,7 @@ const getVoiceIce = () => voiceIce.map((x) => ({ ...x }));
 /** Copia de lo que rige hoy (para el panel del admin). */
 const getEffective = () => JSON.parse(JSON.stringify({
   enabled: eff.enabled, users: eff.users, notices: eff.notices, minVersion: eff.minVersion, minMessage: eff.minMessage,
-  seq: eff.seq, source: eff.source, captains: eff.captains, removed: eff.removed, forceUpdate: eff.forceUpdate, history: eff.history
+  seq: eff.seq, source: eff.source, captains: eff.captains, removed: eff.removed, forceUpdate: eff.forceUpdate, history: eff.history, hooks: eff.hooks || {}
 }));
 const isCaptain = () => !!status.captain;
 const canReports = () => !!status.reports;
