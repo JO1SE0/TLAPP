@@ -112,7 +112,14 @@ function recordFatal(kind, err) {
   try {
     send('game:log', { level: 'error', message: `${kind}: ${err && err.message ? err.message : err}`, source: 'cliente', at: Date.now() });
   } catch { /* la ventana puede no existir */ }
-  try { diag.error('bug', `Error del programa (${kind}): ${err && err.message ? err.message : err}`); } catch { /* sin datos */ }
+  // Al admin sólo le llega lo que es una falla de verdad: los avisos de rutina
+  // («no se envió: sin sala») no, y los de red van como problema de conexión.
+  try {
+    const k = String(kind), m = err && err.message ? err.message : String(err);
+    if (/no se envió|se murió/.test(k)) { /* rutina, o ya avisado por su lado */ } else if (/sin atajar/.test(k)) diag.error('bug', `Error del programa: ${m}`);
+    else if (/fetch|network|timeout|ECONN|ENOTFOUND|HTTP \d|abort/i.test(m)) diag.error('net', `Sin conexión con ${k.replace(/\s*\(.*$/, '')}`);
+    else diag.error('bug', `${k}: ${m}`);
+  } catch { /* sin datos */ }
 }
 
 process.on('uncaughtException', (err) => recordFatal('excepción sin atajar', err));

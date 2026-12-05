@@ -1,7 +1,7 @@
 {
   "name": "TVM-client",
   "productName": "TL App",
-  "version": "1.0.41",
+  "version": "1.0.61",
   "description": "TL App — cliente de escritorio de HaxBall del equipo Toda la Lecce",
   "main": "src/main/main.js",
   "author": "TL App",
