@@ -108,6 +108,7 @@ const PANEL_TABS = {
     { id: 'controles', group: 'tabg.game', label: 'tab.controls', hint: 'tab.controlsHint', secs: ['teclas'] },
     { id: 'cliente', group: 'tabg.game', label: 'tab.client', hint: 'tab.clientHint', secs: ['cliente'] },
     { id: 'sonido', group: 'tabg.game', label: 'tab.sound', hint: 'tab.soundHint', secs: ['mezclador', 'audio', 'voz', 'sonidos'] },
+    { id: 'streamer', group: 'tabg.game', label: 'tab.streamer', hint: 'tab.streamerHint', secs: ['streamer'] },
     { id: 'cuentas', group: 'tabg.game', label: 'tab.accounts', hint: 'tab.accountsHint', secs: ['identidades', 'discord'] },
     { id: 'sistema', group: 'tabg.game', label: 'tab.system', hint: 'tab.systemHint', secs: ['actualizaciones', 'config'] }
   ]
@@ -127,7 +128,7 @@ const MODAL_SECS = {
 
   // Lo de Rendimiento se muda a Configuración; las líneas y tamaños, a la cancha.
   if (perfPage) {
-    for (const id of ['perfil', 'respuesta', 'graficos', 'vista3d', 'graficosav', 'red', 'teclas', 'latencia', 'sistemaperf']) {
+    for (const id of ['perfil', 'respuesta', 'graficos', 'vista3d', 'streamer', 'graficosav', 'red', 'teclas', 'latencia', 'sistemaperf']) {
       const sec = $(`[data-sec="${id}"]`, perfPage);
       if (sec) settingsPage.append(sec);
     }
@@ -4696,6 +4697,7 @@ function renderPerf() {
   renderPerfPresets();
   renderLowEnd();
   renderView3d();
+  renderStream();
 }
 
 /*
@@ -4705,6 +4707,53 @@ function renderPerf() {
  * apagada, el juego que se sirve y el preload son exactamente los de siempre
  * (ver view-3d-patch.js). La perspectiva sí se cambia en vivo.
  */
+/** Sección «Modo streamer» de Ajustes. Lo mismo que la pestaña Stream del menú de la sala, más completo. */
+function renderStream() {
+  const host = $('#streamBox');
+  if (!host || typeof settingRow !== 'function') return;
+  const st = () => state.config.stream || {};
+  const save = async (patch) => { await patchConfig({ stream: patch }); renderStream(); };
+  host.replaceChildren();
+  const sub = (text) => { const h = document.createElement('h3'); h.className = 'subhead'; h.textContent = text; host.append(h); };
+  const flat = (items, fn) => { const d = document.createElement('div'); d.className = 'rows__flat'; buildSwitches(d, items, fn); host.append(d); };
+  const textRow = (label, description, key, max, placeholder, fallback) => {
+    const input = document.createElement('input');
+    input.type = 'text'; input.maxLength = max; input.placeholder = placeholder || ''; input.spellcheck = false;
+    input.value = st()[key] || '';
+    input.addEventListener('change', () => {
+      const v = input.value.replace(/[\u0000-\u001f]/g, '').trim();
+      save({ [key]: v || fallback || '' });
+    });
+    host.append(settingRow({ label, description, control: input }));
+  };
+
+  flat([{ key: 'on', label: 'Ventana de transmisión',
+    description: 'Se abre sola al entrar a una sala (o al toque si ya estás en una). Apagala y se cierra.',
+    hint: 'Si la minimizás, Windows deja de dibujarla y en Discord se ve negro. Tapada atrás del juego sí anda.',
+    value: () => !!st().on }], (_i, v) => save({ on: v }));
+
+  sub('Imagen');
+  host.append(selectRow({ label: 'Cuadros por segundo', description: 'De la transmisión, no de tu juego.', options: [[30, '30'], [60, '60']], value: Number(st().fps) >= 60 ? 60 : 30, onChange: (v) => save({ fps: Number(v) }) }));
+  host.append(selectRow({ label: 'Calidad', description: 'Sin Nitro, Discord manda como mucho 720p a 30.', options: [[480, '480p'], [720, '720p'], [1080, '1080p']], value: Number(st().quality) || 720, onChange: (v) => save({ quality: Number(v) }) }));
+  host.append(rangeRow({ label: 'Zoom (acercar)', description: 'Sólo acerca: copia lo que ves vos. Para mostrar más cancha, alejá tu propio zoom.', min: 1, max: 2, step: 0.05, value: Number(st().zoom) || 1, format: (v) => `${Math.round(v * 100)}%`, onChange: (v) => save({ zoom: v }) }));
+
+  sub('Marcador y escudo');
+  flat([{ key: 'score', label: 'Marcador estilo TV', description: 'Goles y tiempo arriba al medio.', value: () => st().score !== false },
+    { key: 'crest', label: 'Escudo en la esquina', description: 'Marca de agua abajo a la derecha.', value: () => st().crest !== false }], (i, v) => save({ [i.key]: v }));
+  textRow('Nombre del rojo', 'Opcional. Vacío = sólo los goles.', 'red', 20, 'TL');
+  textRow('Nombre del azul', 'Opcional.', 'blue', 20, 'AVH');
+
+  sub('Pantalla de espera');
+  flat([{ key: 'brb', label: 'Mostrar pantalla de espera', description: 'Cuando no estás en una sala o partido. Apagada, la transmisión queda en negro.', value: () => st().brb !== false }], (_i, v) => save({ brb: v }));
+  if (st().brb !== false) {
+    textRow('Título', 'El texto grande.', 'brbTitle', 40, 'Ya vuelvo', 'Ya vuelvo');
+    textRow('Texto abajo', 'Opcional: la próxima fecha, tu red social, lo que quieras.', 'brbText', 60, 'Hoy 22 h: TL vs AVH');
+    host.append(selectRow({ label: 'Fondo', options: [['club', 'Club (azul)'], ['negro', 'Negro'], ['cancha', 'Cancha (verde)'], ['noche', 'Noche (violeta)']], value: st().brbBg || 'club', onChange: (v) => save({ brbBg: v }) }));
+    flat([{ key: 'brbCrest', label: 'Escudo grande', value: () => st().brbCrest !== false },
+      { key: 'brbClock', label: 'Mostrar la hora', value: () => !!st().brbClock }], (i, v) => save({ [i.key]: v }));
+  }
+}
+
 function renderView3d() {
   const host = $('#view3dBox');
   if (!host || typeof settingRow !== 'function') return;
@@ -12193,8 +12242,12 @@ async function boot() {
   applyDiscord();
   splashStep('splash.ready');
 
+  let lastStreamSig = '';
   tvm.config.onChange((next) => {
     applyConfig(next);
+    // Si se tocó el modo streamer desde el menú de la sala, la sección de Ajustes se pone al día.
+    const sig = JSON.stringify(next && next.stream || {});
+    if (sig !== lastStreamSig) { lastStreamSig = sig; try { if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#streamBox')) return; renderStream(); } catch (e) { /* sin sección */ } }
   });
   tvm.game.onSettingsChanged((patch) => {
     const groups = new Set(state.schema.game.filter(s => Object.hasOwnProperty.call(patch, s.id)).map(s => s.group));
