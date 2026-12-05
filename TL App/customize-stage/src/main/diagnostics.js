@@ -64,6 +64,7 @@ const pending = [];
 let started = false;
 let configOf = () => ({});
 let flushTimer = null;
+let sessionStart = 0;
 
 const pad = (n) => String(n).padStart(2, '0');
 function dayKey(t) { const d = new Date(t == null ? Date.now() : t); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`; }
@@ -127,11 +128,19 @@ function codeOf(cat, title) { return crypto.createHash('sha1').update(`${cat}|${
  * Un error. `cat`: crash · fail · bug · net. `title`: qué pasó, en una línea.
  * `doing`: qué estaba haciendo (si no se dice, se usa la pantalla en la que estaba).
  */
+const codeCache = new Map();
 function error(cat, title, doing) {
   if (!CATS[cat] || !title) return;
   const d = today();
+  // Un error que se repite (por ejemplo, uno por cuadro) no se vuelve a procesar entero: sólo se cuenta.
+  const raw = `${cat}|${title}`;
+  let code = codeCache.get(raw);
   const t = clip(title, 140);
-  const code = codeOf(cat, t);
+  if (!code) {
+    code = codeOf(cat, t);
+    if (codeCache.size > 200) codeCache.clear();
+    codeCache.set(raw, code);
+  }
   let e = d.e[code];
   if (!e) {
     if (Object.keys(d.e).length >= MAX_ERRS) return;
@@ -184,8 +193,8 @@ function fps(value) {
 function setView(kind) {
   tickMinutes();
   view = String(kind || '');
-  const s = readJson('diag-session.json');
-  if (s && s.open) writeJson('diag-session.json', { ...s, view });
+  // Sin leer el disco: lo que hay que escribir ya se sabe, y se escribe sin frenar nada.
+  if (sessionStart) fs.writeFile(file('diag-session.json'), JSON.stringify({ open: true, t: sessionStart, v: version, view }), () => {});
 }
 function tickMinutes() {
   const now = Date.now();
@@ -268,7 +277,8 @@ function init(opts) {
     const from = prev.v;
     whenReady((m) => post('versiones', `⬆️ **${m.name}** actualizó de v${from} a v${version}`));
   }
-  writeJson('diag-session.json', { open: true, t: Date.now(), v: version, view: '' });
+  sessionStart = Date.now();
+  writeJson('diag-session.json', { open: true, t: sessionStart, v: version, view: '' });
 
   try {
     const { app } = require('electron');

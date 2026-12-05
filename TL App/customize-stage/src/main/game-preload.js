@@ -13203,7 +13203,7 @@ const FONT_FAMILIES = {
  * Por cuadro sólo hay un `drawImage`. Marcador y pantalla de espera se miran
  * dos veces por segundo, y sólo se toca el DOM si algo cambió.
  */
-const streamer = { win: null, timer: 0, fps: 0, lastHud: 0, sig: '', warned: false };
+const streamer = { win: null, timer: 0, fps: 0, lastHud: 0, sig: '', warned: false, out: null, g: null, src: null, srcAt: 0, cfg: null, cfgAt: 0 };
 const STREAM_SIZE = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080] };
 const STREAM_BG = {
   club: 'radial-gradient(ellipse at center,#14203d,#070b16)',
@@ -13230,6 +13230,7 @@ function stopStreamer(close) {
   streamer.timer = 0; streamer.fps = 0;
   if (close && streamOpen()) { try { streamer.win.close(); } catch (e) { /* ya estaba */ } }
   if (close) streamer.win = null;
+  streamer.out = null; streamer.g = null; streamer.src = null;
 }
 /** La ventana (la misma de antes si existe: Discord no corta) con su interfaz armada. */
 function ensureStreamWindow(c) {
@@ -13294,23 +13295,40 @@ function streamSource(doc) {
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 const setShow = (el, on, how) => { const d = on ? (how || '') : 'none'; if (el && el.style.display !== d) el.style.display = d; };
 function streamTick() {
-  if (!streamOpen()) { stopStreamer(false); return; }
+  /*
+   * Esto corre 30 o 60 veces por segundo, en el proceso del juego: lo único que
+   * hace por cuadro es UN drawImage. El lienzo de salida, su contexto, el lienzo
+   * de la cancha y la config quedan guardados y se revisan una vez por segundo
+   * (buscar el lienzo con `offsetParent` obliga a recalcular el diseño: por
+   * cuadro sería un costo de verdad).
+   */
+  const t = performance.now();
+  if (!streamer.out || t - streamer.cfgAt > 1000) {
+    if (!streamOpen()) { stopStreamer(false); return; }
+    streamer.cfgAt = t;
+    streamer.cfg = streamCfg();
+    const out = streamer.win.document.querySelector('#tvm-s canvas');
+    if (out !== streamer.out) { streamer.out = out; streamer.g = out ? out.getContext('2d', { alpha: false }) : null; }
+  }
+  const c = streamer.cfg;
+  const out = streamer.out;
+  const g = streamer.g;
+  if (!out || !g) return;
   const doc = gameDocument();
-  const sd = streamer.win.document;
-  const out = sd.querySelector('#tvm-s canvas');
-  if (!doc || !out) return;
-  const c = streamCfg();
+  if (!doc) return;
   const inMatch = state.view === 'game' || state.view === 'replay';
-  const src = inMatch ? streamSource(doc) : null;
+  if (!inMatch) streamer.src = null;
+  else if (!streamer.src || !streamer.src.isConnected || t - streamer.srcAt > 1000) { streamer.srcAt = t; streamer.src = streamSource(doc); }
+  const src = streamer.src;
   const waiting = !src && c.brb;
-  if (src) {
+  if (src && src.width && src.height) {
     // Recorte al centro (zoom de transmisión) y «cubrir» el 16:9 sin deformar.
-    const g = out.getContext('2d');
     const W = out.width, H = out.height;
     let sw = src.width / c.zoom, sh = src.height / c.zoom;
     if (sw / sh > W / H) sw = sh * (W / H); else sh = sw / (W / H);
     g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, W, H);
   }
+  const sd = streamer.win.document;
   const now = Date.now();
   if (now - streamer.lastHud < 500) return;
   streamer.lastHud = now;
@@ -13345,7 +13363,7 @@ function streamTick() {
     setText(s[5], matchClock(doc) || '');
   }
   setShow(sd.getElementById('wm'), c.crest && !!src);
-  if (!src && !waiting) { const g = out.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, out.width, out.height); }
+  if (!src && !waiting) { g.fillStyle = '#000'; g.fillRect(0, 0, out.width, out.height); }
 }
 /** Prende, apaga o reajusta la transmisión según la config. */
 function syncStreamer() {
