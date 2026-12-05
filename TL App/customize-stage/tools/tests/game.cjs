@@ -60,7 +60,7 @@ window.SENT=[];
 const ipcRenderer={send:(c,p)=>{window.SENT.push([c,JSON.stringify(p)]);if(c==='game:quick-set'){for(const g in p)Object.assign(state.config[g],p[g]);refreshQuickMenu();}}};
 const assetUrl=()=>'';const safe=(f,...a)=>{try{return f(...a)}catch(e){console.error(e.message)}};
 function syncMinimap(){}
-const haxball={clampAvatar:(v)=>[...String(v||'')].slice(0,2).join(''),graphemes:(t)=>[...String(t||'')]};const notify=()=>{};let currentMapName='Futsal x4';
+const haxball={clampAvatar:(v)=>[...String(v||'')].slice(0,2).join(''),graphemes:(t)=>[...String(t||'')]};const notify=()=>{};let currentMapName='Futsal x4';const log=()=>{};const streamCfg=()=>({on:false,fps:30,q:720});const ensureStreamWindow=()=>false;const streamer={};
 let ownDraw=0;
 const lookfx={ballOverlay(g){g.fillStyle='#888';g.fill();}};
 const discArt={has:(s)=>s!=='default',paint(g){g.fillStyle='#246';g.fillRect(20,20,24,24);}};
