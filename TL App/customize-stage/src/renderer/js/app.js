@@ -4728,7 +4728,7 @@ function renderStream() {
   };
 
   flat([{ key: 'on', label: 'Ventana de transmisión',
-    description: 'Se abre sola al entrar a una sala (o al toque si ya estás en una). Apagala y se cierra.',
+    description: 'Se abre sola al entrar a una sala (o al toque si ya estás en una). Si no aparece, en la sala abrí el menú → Stream → «Abrir ventana».',
     hint: 'Si la minimizás, Windows deja de dibujarla y en Discord se ve negro. Tapada atrás del juego sí anda.',
     value: () => !!st().on }], (_i, v) => save({ on: v }));
 

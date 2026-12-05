@@ -2675,7 +2675,16 @@ function buildQuickMenu() {
   {
     const sc = () => cfg().stream || {};
     const setS = (patch, label) => quickSet({ stream: patch }, label);
-    toggle('Ventana de transmisión', () => !!sc().on, (v) => setS({ on: v }, 'Modo streamer'));
+    /* Abrir la ventana DENTRO del clic: así cuenta como algo que pidió la persona y
+       ningún bloqueador de ventanas la frena. Después la config la sostiene. */
+    const openNow = () => { try { const c = streamCfg(); c.on = true; if (ensureStreamWindow(c)) { try { streamer.win.focus(); } catch (e) { /* sin foco */ } } } catch (e) { log('error', `modo streamer: ${e && e.message}`, 'Modo streamer'); } };
+    toggle('Ventana de transmisión', () => !!sc().on, (v) => { if (v) openNow(); setS({ on: v }, 'Modo streamer'); });
+    {
+      const b = el('button', 'qm-act', 'Abrir ventana');
+      b.type = 'button'; b.tabIndex = -1;
+      b.addEventListener('click', () => { openNow(); if (!sc().on) setS({ on: true }, 'Modo streamer'); });
+      row('Si no aparece', b, () => {});
+    }
     const hint = el('div', 'qm-hint', 'Compartí en Discord la ventana «TL App — Transmisión». Tu juego sigue sin límite de FPS.');
     hint.style.cssText = 'font-size:11px;opacity:.6;padding:2px 2px 6px;line-height:1.35';
     (pane || panel).append(hint);
@@ -13194,7 +13203,7 @@ const FONT_FAMILIES = {
  * Por cuadro sólo hay un `drawImage`. Marcador y pantalla de espera se miran
  * dos veces por segundo, y sólo se toca el DOM si algo cambió.
  */
-const streamer = { win: null, timer: 0, fps: 0, lastHud: 0, sig: '' };
+const streamer = { win: null, timer: 0, fps: 0, lastHud: 0, sig: '', warned: false };
 const STREAM_SIZE = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080] };
 const STREAM_BG = {
   club: 'radial-gradient(ellipse at center,#14203d,#070b16)',
@@ -13231,8 +13240,21 @@ function ensureStreamWindow(c) {
     const [w, h] = STREAM_SIZE[c.q];
     // Con el nombre, una ventana ya abierta (de la sala anterior) se reusa.
     let win = null;
-    try { win = v.open('', 'tvm-stream', `width=${w},height=${h}`); } catch (e) { win = null; }
-    if (!win) return false;
+    let why = '';
+    // Primero desde la página de arriba del webview (no se recrea con cada sala); si no, desde el juego.
+    for (const host of [window, v]) {
+      try { win = host.open('', 'tvm-stream', `width=${w},height=${h}`); } catch (e) { why = e && e.message ? e.message : String(e); win = null; }
+      if (win) break;
+    }
+    if (!win) {
+      if (!streamer.warned) {
+        streamer.warned = true;
+        log('error', `modo streamer: no se pudo abrir la ventana${why ? ` (${why})` : ' (el pedido fue rechazado)'}`, 'Modo streamer');
+        notify('No se pudo abrir la ventana de transmisión. Probá con «Abrir ventana» en la pestaña Stream.', 'err');
+      }
+      return false;
+    }
+    streamer.warned = false;
     streamer.win = win;
   }
   const sd = streamer.win.document;
