@@ -2006,6 +2006,17 @@ function gameConfig(config) {
  */
 /** La ventana de transmisión del modo streamer (si está abierta). */
 let streamWin = null;
+/** Dónde la dejaste la última vez, si todavía cae dentro de alguna pantalla. */
+function streamBounds() {
+  try {
+    const b = store.get().streamWin;
+    if (!b || !(b.width >= 320 && b.height >= 180)) return {};
+    const d = screen.getDisplayMatching(b);
+    const a = d && d.workArea;
+    if (!a || b.x + b.width < a.x + 40 || b.x > a.x + a.width - 40 || b.y < a.y - 20 || b.y > a.y + a.height - 40) return { width: b.width, height: b.height };
+    return { x: b.x, y: b.y, width: b.width, height: b.height };
+  } catch { return {}; }
+}
 app.on('web-contents-created', (_e, contents) => {
   // Una ventana colgada (no responde): cuenta como crasheo para el admin.
   contents.on('unresponsive', () => { try { diag.error('crash', 'La app se colgó y dejó de responder'); } catch { /* sin datos */ } });
@@ -2120,7 +2131,7 @@ app.on('web-contents-created', (_e, contents) => {
           action: 'allow',
           overrideBrowserWindowOptions: {
             title: 'TL App — Transmisión', backgroundColor: '#000000', autoHideMenuBar: true,
-            width: 1280, height: 720, minWidth: 320, minHeight: 180, show: true,
+            width: 1280, height: 720, ...streamBounds(), minWidth: 320, minHeight: 180, show: true,
             webPreferences: { backgroundThrottling: false }
           }
         };
@@ -2138,6 +2149,11 @@ app.on('web-contents-created', (_e, contents) => {
       win.setTitle('TL App — Transmisión');
       win.webContents.on('will-navigate', (e) => e.preventDefault());
       win.on('closed', () => { if (streamWin === win) streamWin = null; });
+      // Se acuerda de dónde la dejaste: se guarda medio segundo después de soltarla.
+      let t = null;
+      const remember = () => { clearTimeout(t); t = setTimeout(() => { try { if (!win.isDestroyed() && !win.isMinimized()) store.set({ streamWin: win.getBounds() }); } catch { /* sin guardar */ } }, 500); };
+      win.on('moved', remember);
+      win.on('resized', remember);
     });
   }
 });
@@ -2817,7 +2833,7 @@ const QUICK_KEYS = {
   },
   appearance: { kickSfx: 'id', scoreboardScale: [0.7, 1.8], scoreboardPos: ['top', 'bottom'] },
   avatar: { static: 'avatar', animated: 'bool' },
-  stream: { on: 'bool', fps: [30, 60], quality: [480, 1080], zoom: [1, 2], score: 'bool', crest: 'bool', brb: 'bool', pause: 'bool', chat: 'bool' }
+  stream: { on: 'bool', fps: [30, 60], quality: [480, 1080], zoom: [1, 2], score: 'bool', red: 'text20', blue: 'text20', crest: 'bool', brb: 'bool', brbTitle: 'text40', brbText: 'text60', brbBg: ['club', 'negro', 'cancha', 'noche'], brbCrest: 'bool', brbClock: 'bool' }
 };
 function cleanQuick(patch) {
   const out = {};
@@ -2831,6 +2847,7 @@ function cleanQuick(patch) {
       if (kind === 'bool') ok = typeof v === 'boolean';
       else if (kind === 'color') ok = v === '' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v));
       else if (kind === 'avatar') ok = typeof v === 'string' && (v === '' || haxball.clampAvatar(v) === v);
+      else if (typeof kind === 'string' && kind.startsWith('text')) ok = typeof v === 'string' && v.length <= Number(kind.slice(4)) && !/[\u0000-\u001f]/.test(v);
       else if (kind === 'id') ok = typeof v === 'string' && /^[a-z0-9]{1,24}$/i.test(v);
       else if (Array.isArray(kind) && typeof kind[0] === 'number') ok = typeof v === 'number' && v >= kind[0] && v <= kind[1];
       else if (Array.isArray(kind)) ok = kind.includes(v);

@@ -589,7 +589,9 @@ const DEFAULTS = {
    * copiada a `fps` cuadros por segundo. Tu juego sigue sin límite. Se comparte
    * esa ventana en Discord.
    */
-  stream: { on: false, fps: 30, quality: 720, zoom: 1, score: true, crest: true, brb: true, pause: true, chat: false },
+  stream: { on: false, fps: 30, quality: 720, zoom: 1, score: true, red: '', blue: '', crest: true, brb: true, brbTitle: 'Ya vuelvo', brbText: '', brbBg: 'club', brbCrest: true, brbClock: false },
+  /** Dónde quedó la ventana de transmisión (la guarda main.js). */
+  streamWin: null,
   looks: {
     saved: []
   },

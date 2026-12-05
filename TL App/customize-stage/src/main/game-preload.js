@@ -2681,12 +2681,45 @@ function buildQuickMenu() {
     (pane || panel).append(hint);
     seg('Cuadros', [[30, '30'], [60, '60']], () => (Number(sc().fps) >= 60 ? 60 : 30), (v) => setS({ fps: v }));
     seg('Calidad', [[480, '480p'], [720, '720p'], [1080, '1080p']], () => Number(sc().quality) || 720, (v) => setS({ quality: v }));
-    slider('Zoom de la transmisión', 1, 2, () => Number(sc().zoom) || 1, (v) => setS({ zoom: v }));
+    slider('Zoom (acercar)', 1, 2, () => Number(sc().zoom) || 1, (v) => setS({ zoom: v }));
+    /* Texto propio. El juego se come las teclas: mismo truco que el avatar de «Vos».
+       Se guarda al apretar Enter o al salir del campo, no en cada letra. */
+    const text = (label, max, get, put, ph) => {
+      const inp = el('input', 'qm-inp');
+      inp.type = 'text'; inp.maxLength = max; inp.placeholder = ph || ''; inp.spellcheck = false;
+      inp.style.width = '150px';
+      const save = () => { const v = inp.value.replace(/[\u0000-\u001f]/g, '').trim(); if (v !== String(get() || '')) put(v); };
+      for (const ev of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ev, (e) => {
+        e.stopPropagation();
+        if (ev !== 'keydown') return;
+        if (e.key === 'Enter') { e.preventDefault(); inp.blur(); return; }
+        if (!e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+        const at = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+        const to = inp.selectionEnd == null ? at : inp.selectionEnd;
+        if (e.key === 'Backspace') { const from = at === to ? Math.max(0, at - 1) : at; inp.value = inp.value.slice(0, from) + inp.value.slice(to); inp.setSelectionRange(from, from); }
+        else if (e.key === 'Delete') { inp.value = inp.value.slice(0, at) + inp.value.slice(at === to ? at + 1 : to); inp.setSelectionRange(at, at); }
+        else if (e.key.length === 1 && inp.value.length - (to - at) < max) { inp.value = inp.value.slice(0, at) + e.key + inp.value.slice(to); inp.setSelectionRange(at + 1, at + 1); }
+      });
+      let grabbedAt = 0;
+      const grab = (e) => { e.stopPropagation(); grabbedAt = Date.now(); setTimeout(() => { try { inp.focus(); } catch (err) { /* sin foco */ } }, 0); };
+      inp.addEventListener('mousedown', grab);
+      inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+      inp.addEventListener('click', grab);
+      inp.addEventListener('blur', () => { if (Date.now() - grabbedAt < 300) { setTimeout(() => { try { inp.focus(); } catch (err) { /* sin foco */ } }, 0); return; } save(); });
+      row(label, inp, () => { if (doc.activeElement !== inp) inp.value = String(get() || ''); });
+    };
     toggle('Marcador estilo TV', () => sc().score !== false, (v) => setS({ score: v }));
+    text('Nombre rojo', 20, () => sc().red, (v) => setS({ red: v }), 'Opcional');
+    text('Nombre azul', 20, () => sc().blue, (v) => setS({ blue: v }), 'Opcional');
     toggle('Escudo en la esquina', () => sc().crest !== false, (v) => setS({ crest: v }));
-    toggle('Pantalla «Ya vuelvo»', () => sc().brb !== false, (v) => setS({ brb: v }));
-    toggle('Aviso de pausa', () => sc().pause !== false, (v) => setS({ pause: v }));
-    toggle('Chat del juego', () => !!sc().chat, (v) => setS({ chat: v }));
+    toggle('Pantalla de espera', () => sc().brb !== false, (v) => setS({ brb: v }));
+    when = () => sc().brb !== false;
+    text('Título', 40, () => sc().brbTitle || 'Ya vuelvo', (v) => setS({ brbTitle: v || 'Ya vuelvo' }), 'Ya vuelvo');
+    text('Texto abajo', 60, () => sc().brbText, (v) => setS({ brbText: v }), 'Opcional');
+    seg('Fondo', [['club', 'Club'], ['negro', 'Negro'], ['cancha', 'Cancha'], ['noche', 'Noche']], () => sc().brbBg || 'club', (v) => setS({ brbBg: v }));
+    toggle('Escudo grande', () => sc().brbCrest !== false, (v) => setS({ brbCrest: v }));
+    toggle('Mostrar la hora', () => !!sc().brbClock, (v) => setS({ brbClock: v }));
+    when = null;
   }
 
   head('VOS');
@@ -12141,7 +12174,6 @@ function paintPossession(doc, card) {
 }
 
 function onRealStep(view, room) {
-  streamer.lastStep = view.performance.now();
   const f = tracker.fields || view.__tvmF;
   if (!f || !f.game || !f.players) return;
 
@@ -13157,16 +13189,27 @@ const FONT_FAMILIES = {
  * abre desde el juego (mismo proceso: ver `nativeWindowOpen` en main.js), así
  * que copiar la cancha es un `drawImage` de placa a placa, sin leer píxeles.
  * Se copia a 30 o 60 cuadros por segundo; tu juego sigue sin límite. Lo que se
- * ve ahí nunca incluye menús, chat privado, link ni contraseña.
+ * ve ahí nunca incluye menús, chat, link ni contraseña. No tiene sonido.
+ *
+ * Por cuadro sólo hay un `drawImage`. Marcador y pantalla de espera se miran
+ * dos veces por segundo, y sólo se toca el DOM si algo cambió.
  */
-const streamer = { win: null, timer: 0, fps: 0, lastStep: 0, lastHud: 0, sig: '' };
+const streamer = { win: null, timer: 0, fps: 0, lastHud: 0, sig: '' };
 const STREAM_SIZE = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080] };
+const STREAM_BG = {
+  club: 'radial-gradient(ellipse at center,#14203d,#070b16)',
+  negro: '#000',
+  cancha: 'radial-gradient(ellipse at center,#2f6d45,#123222)',
+  noche: 'radial-gradient(ellipse at center,#2a1747,#0a0614)'
+};
+const sText = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').slice(0, n);
 function streamCfg() {
   const s = (state.config && state.config.stream) || {};
-  const q = STREAM_SIZE[s.quality] ? Number(s.quality) : 720;
   return {
-    on: !!s.on, fps: Number(s.fps) >= 60 ? 60 : 30, q, zoom: clampNum(s.zoom, 1, 2, 1),
-    score: s.score !== false, crest: s.crest !== false, brb: s.brb !== false, pause: s.pause !== false, chat: !!s.chat
+    on: !!s.on, fps: Number(s.fps) >= 60 ? 60 : 30, q: STREAM_SIZE[s.quality] ? Number(s.quality) : 720, zoom: clampNum(s.zoom, 1, 2, 1),
+    score: s.score !== false, red: sText(s.red, 20), blue: sText(s.blue, 20), crest: s.crest !== false,
+    brb: s.brb !== false, brbTitle: sText(s.brbTitle, 40) || 'Ya vuelvo', brbText: sText(s.brbText, 60),
+    brbBg: STREAM_BG[s.brbBg] ? s.brbBg : 'club', brbCrest: s.brbCrest !== false, brbClock: !!s.brbClock
   };
 }
 function streamOpen() {
@@ -13200,16 +13243,16 @@ function ensureStreamWindow(c) {
       #tvm-s{position:fixed;inset:0}
       #tvm-s canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
       #sb{position:absolute;left:50%;top:2.2vh;transform:translateX(-50%);display:flex;border-radius:8px;overflow:hidden;font-weight:800;font-size:2.6vh;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-      #sb span{padding:.5vh 1.4vh;font-variant-numeric:tabular-nums}
+      #sb span{padding:.5vh 1.4vh;font-variant-numeric:tabular-nums;white-space:nowrap}
       #sb .r{background:#c0392b}#sb .s{background:#111}#sb .b{background:#2b5fc0}#sb .t{background:#000;color:#e2c46f}
+      #sb .n{font-weight:700;font-size:2.2vh;display:flex;align-items:center}
       #wm{position:absolute;right:2vh;bottom:2vh;height:8vh;opacity:.85}
-      #chat{position:absolute;left:2vh;bottom:2vh;max-width:40%;font-size:2vh;line-height:1.35;text-shadow:0 1px 3px #000}
-      #chat div{background:rgba(0,0,0,.45);padding:.2vh .8vh;border-radius:4px;margin-top:.4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      #card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;background:radial-gradient(ellipse at center,#14203d,#070b16)}
-      #card img{height:18vh}#card b{font-size:5vh}#card span{font-size:2.4vh;color:#9aa6c2}
+      #card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;text-align:center;padding:0 6vw}
+      #card img{height:18vh}#card b{font-size:6vh;line-height:1.1}#card span{font-size:2.6vh;color:rgba(255,255,255,.72)}#card i{font-style:normal;font-size:3.4vh;color:#e2c46f;font-variant-numeric:tabular-nums}
     </style>`;
-    sd.body.innerHTML = `<div id="tvm-s"><canvas></canvas><div id="sb"><span class="r">0</span><span class="s">–</span><span class="b">0</span><span class="t">00:00</span></div><img id="wm" alt=""><div id="chat"></div><div id="card"><img alt=""><b>Ya vuelvo</b><span></span></div></div>`;
+    sd.body.innerHTML = `<div id="tvm-s"><canvas></canvas><div id="sb"><span class="r n"></span><span class="r">0</span><span class="s">–</span><span class="b">0</span><span class="b n"></span><span class="t">00:00</span></div><img id="wm" alt=""><div id="card"><img alt=""><b></b><span></span><i></i></div></div>`;
     try { sd.getElementById('wm').src = assetUrl('crest'); sd.querySelector('#card img').src = assetUrl('crest'); } catch (e) { /* sin escudo */ }
+    streamer.sig = '';
   }
   const cv = sd.querySelector('#tvm-s canvas');
   const [w, h] = STREAM_SIZE[c.q];
@@ -13226,27 +13269,19 @@ function streamSource(doc) {
   }
   return best;
 }
+const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+const setShow = (el, on, how) => { const d = on ? (how || '') : 'none'; if (el && el.style.display !== d) el.style.display = d; };
 function streamTick() {
   if (!streamOpen()) { stopStreamer(false); return; }
-  const c = streamCfg();
   const doc = gameDocument();
   const sd = streamer.win.document;
   const out = sd.querySelector('#tvm-s canvas');
   if (!doc || !out) return;
-  const now = doc.defaultView.performance.now();
+  const c = streamCfg();
   const inMatch = state.view === 'game' || state.view === 'replay';
   const src = inMatch ? streamSource(doc) : null;
-  const paused = state.view === 'game' && now - streamer.lastStep > 700;
-  const card = sd.getElementById('card');
-  let cardText = '';
-  if (!src && c.brb) cardText = 'Ya vuelvo';
-  else if (src && paused && c.pause) cardText = 'Partido en pausa';
-  if (cardText) {
-    if (card.style.display !== 'flex') card.style.display = 'flex';
-    const b = card.querySelector('b');
-    if (b.textContent !== cardText) b.textContent = cardText;
-  } else if (card.style.display !== 'none') card.style.display = 'none';
-  if (src && !cardText) {
+  const waiting = !src && c.brb;
+  if (src) {
     // Recorte al centro (zoom de transmisión) y «cubrir» el 16:9 sin deformar.
     const g = out.getContext('2d');
     const W = out.width, H = out.height;
@@ -13254,34 +13289,41 @@ function streamTick() {
     if (sw / sh > W / H) sw = sh * (W / H); else sh = sw / (W / H);
     g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, W, H);
   }
-  // Marcador, chat y escudo: dos veces por segundo alcanza.
-  if (now - streamer.lastHud > 500) {
-    streamer.lastHud = now;
-    const sb = sd.getElementById('sb');
-    const showSb = c.score && !!src;
-    sb.style.display = showSb ? 'flex' : 'none';
-    if (showSb) {
-      const r = doc.querySelector('[data-hook="red-score"]'), bl = doc.querySelector('[data-hook="blue-score"]');
-      const s = sb.children;
-      const rt = r ? r.textContent : '0', bt = bl ? bl.textContent : '0', tt = matchClock(doc) || '';
-      if (s[0].textContent !== rt) s[0].textContent = rt;
-      if (s[2].textContent !== bt) s[2].textContent = bt;
-      if (s[3].textContent !== tt) s[3].textContent = tt;
+  const now = Date.now();
+  if (now - streamer.lastHud < 500) return;
+  streamer.lastHud = now;
+  // Pantalla de espera.
+  const card = sd.getElementById('card');
+  setShow(card, waiting, 'flex');
+  if (waiting) {
+    const sig = `${c.brbTitle}|${c.brbText}|${c.brbBg}|${c.brbCrest}`;
+    if (sig !== streamer.sig) {
+      streamer.sig = sig;
+      card.style.background = STREAM_BG[c.brbBg];
+      setText(card.querySelector('b'), c.brbTitle);
+      setText(card.querySelector('span'), c.brbText);
+      setShow(card.querySelector('span'), !!c.brbText);
+      setShow(card.querySelector('img'), c.brbCrest);
     }
-    sd.getElementById('wm').style.display = c.crest && !cardText ? '' : 'none';
-    const chat = sd.getElementById('chat');
-    if (c.chat && src) {
-      // Sólo el chat público de la sala (los privados nunca pasan por acá).
-      const lines = [...doc.querySelectorAll('.log-contents > p')].slice(-5).map((p) => p.textContent || '');
-      const sig = lines.join('\n');
-      if (sig !== streamer.sig) {
-        streamer.sig = sig;
-        chat.textContent = '';
-        for (const t of lines) { const d = sd.createElement('div'); d.textContent = t; chat.append(d); }
-      }
-      chat.style.display = '';
-    } else chat.style.display = 'none';
+    const clock = card.querySelector('i');
+    setShow(clock, c.brbClock);
+    if (c.brbClock) { const d = new Date(); setText(clock, `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); }
   }
+  // Marcador.
+  const sb = sd.getElementById('sb');
+  const showSb = c.score && !!src;
+  setShow(sb, showSb, 'flex');
+  if (showSb) {
+    const r = doc.querySelector('[data-hook="red-score"]'), bl = doc.querySelector('[data-hook="blue-score"]');
+    const s = sb.children;
+    setText(s[0], c.red); setShow(s[0], !!c.red, 'flex');
+    setText(s[1], r ? r.textContent : '0');
+    setText(s[3], bl ? bl.textContent : '0');
+    setText(s[4], c.blue); setShow(s[4], !!c.blue, 'flex');
+    setText(s[5], matchClock(doc) || '');
+  }
+  setShow(sd.getElementById('wm'), c.crest && !!src);
+  if (!src && !waiting) { const g = out.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, out.width, out.height); }
 }
 /** Prende, apaga o reajusta la transmisión según la config. */
 function syncStreamer() {
