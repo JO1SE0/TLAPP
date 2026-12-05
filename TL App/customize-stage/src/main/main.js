@@ -21,6 +21,7 @@ const flags = require('./flags');
 const discord = require('./discord');
 const updater = require('./updater');
 const access = require('./access');
+const diag = require('./diagnostics');
 const panel = require('./panel');
 const presence = require('./presence');
 const voiceMod = require('./voice');
@@ -111,6 +112,7 @@ function recordFatal(kind, err) {
   try {
     send('game:log', { level: 'error', message: `${kind}: ${err && err.message ? err.message : err}`, source: 'cliente', at: Date.now() });
   } catch { /* la ventana puede no existir */ }
+  try { diag.error('bug', `Error del programa (${kind}): ${err && err.message ? err.message : err}`); } catch { /* sin datos */ }
 }
 
 process.on('uncaughtException', (err) => recordFatal('excepción sin atajar', err));
@@ -1998,6 +2000,8 @@ function gameConfig(config) {
 /** La ventana de transmisión del modo streamer (si está abierta). */
 let streamWin = null;
 app.on('web-contents-created', (_e, contents) => {
+  // Una ventana colgada (no responde): cuenta como crasheo para el admin.
+  contents.on('unresponsive', () => { try { diag.error('crash', 'La app se colgó y dejó de responder'); } catch { /* sin datos */ } });
   contents.on('will-attach-webview', (_event, webPreferences, params) => {
     if (access.isLocked()) { _event.preventDefault(); return; }
     try {
@@ -2307,6 +2311,9 @@ app.on('render-process-gone', (_event, contents, details) => {
   const esJuego = gameTabs.has(contents);
   const kind = esInterfaz ? 'interfaz' : esJuego ? 'juego' : 'otro';
   logToApp('error', `se murió el proceso de ${kind}: ${details.reason} (código ${details.exitCode})`);
+  if (details.reason !== 'clean-exit' && details.reason !== 'killed') {
+    try { diag.error('crash', `Se cayó ${esJuego ? 'el juego' : esInterfaz ? 'la interfaz' : 'una ventana'} (${details.reason})`); } catch { /* sin datos */ }
+  }
 
   /*
    * La interfaz también se repone: antes quedaba la ventana en blanco (o se
@@ -2343,6 +2350,10 @@ app.on('render-process-gone', (_event, contents, details) => {
 app.on('child-process-gone', (_event, details) => {
   if (details.reason === 'clean-exit') return;
   logToApp('error', `se murió un proceso de Chromium (${details.type}): ${details.reason}`);
+  try {
+    if (String(details.type).toLowerCase() === 'gpu') diag.error('crash', `Se cayó el proceso de video (${details.reason})`);
+    else diag.error('bug', `Se cayó un proceso interno: ${details.type} (${details.reason})`);
+  } catch { /* sin datos */ }
 });
 
 /* ------------------------------------------------------------------ *
@@ -2374,6 +2385,7 @@ if (!app.requestSingleInstanceLock()) {
     // Se pregunta ya, en paralelo con el resto del arranque: para cuando la
     // interfaz vaya a montar el juego, el veredicto suele estar listo.
     firstProbe = probeHaxball().catch(() => ({ down: false, reason: '' }));
+    try { diag.init({ userDataDir: app.getPath('userData'), version: app.getVersion(), config: () => store.get() }); } catch { /* sin datos */ }
     accessReady = access.init(app.getPath('userData'), (st) => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('access:changed', st);
       try { require('./kick').sync(); } catch { /* sin red */ }
@@ -2414,6 +2426,7 @@ if (!app.requestSingleInstanceLock()) {
   // Último resguardo: si el sistema cierra la app, la config ya está en disco
   // porque cada `set` la escribe, pero esto cubre un cierre en el medio.
   app.on('before-quit', () => {
+    try { diag.shutdown(); } catch { /* nada */ }
     store.save();
     replays.stopWatching();
     powerPlan.restoreNow();
@@ -3078,6 +3091,7 @@ handle('replay:reel', (_e, goals) => {
  * mete al <input type="file"> del propio reproductor de HaxBall.
  */
 handle('replays:play', (_e, file) => {
+  diag.use('Replays');
   if (!gameContents || gameContents.isDestroyed()) throw new Error('El juego todavía no cargó.');
   const replay = replays.read(file);
   sendToGame('game:play-replay', replay);
@@ -3296,6 +3310,7 @@ async function pushClubStats(force) {
   } catch { /* sin red o sin permiso en la carpeta stats: se reintenta después */ }
 }
 handle('club:stats', async () => {
+  diag.use('Informes');
   // Los socios también ven el ranking (del plantel: ellos no suman, ver pushClubStats y readStats).
   await pushClubStats(false);
   try {
@@ -3323,6 +3338,7 @@ const hostSession = hostRoom.create({
 });
 handle('host:state', () => ({ ...hostSession.state(), allowed: access.canHost() }));
 handle('host:start', async (_e, opts) => {
+  diag.use('Hostear sala');
   if (!access.canHost()) throw new Error('No tenés permiso para hostear. Pedíselo al admin.');
   const o = { ...(opts || {}) };
   if (o.mode === 'interno') o.customPath = '';
@@ -3398,6 +3414,10 @@ handle('admin:pending', async () => {
 });
 handle('admin:do', async (_e, action) => {
   const res = await admin.run(action);
+  if (action && action.type === 'setHooks') {
+    const set = Object.entries(action.hooks || {}).filter(([, v]) => typeof v === 'string' && v.trim() && v.trim() !== '-').map(([k]) => k);
+    res.hooksOk = await diag.testHooks(set).catch(() => []);
+  }
   const { alerts, attempts, trials } = await adminSnapshot();
   return { ...res, members: liveRoster || [], alerts, attempts, trials, undo: admin.undoInfo() };
 });
@@ -3666,6 +3686,7 @@ handle('voice:config', async () => ({
   ready: !!(presence.cleanUrl(access.presenceUrl()) && access.getKey())
 }));
 handle('voice:join', async (_e, which) => {
+  diag.use('Voz');
   const want = which === 'room' ? 'room' : 'club';
   const ch = want === 'room' ? voiceRoomChannel() : 'club';
   if (!ch) throw new Error('sin-sala');
@@ -4240,7 +4261,21 @@ listen('game:viewport', (_e, layout) => {
   gameViewportLayout = { enabled: !!(layout && layout.enabled), width, height };
   sendToGames('game:viewport', gameViewportLayout);
 });
+/* Datos para el admin (ver diagnostics.js). */
+listen('diag:fps', (_e, v) => diag.fps(v));
+listen('diag:use', (_e, f) => diag.use(String(f || '').slice(0, 40)));
+listen('diag:bug', (_e, text) => diag.error('bug', String(text || '').slice(0, 140)));
+listen('diag:fail', (_e, what, text) => diag.error('fail', `${String(what || '').slice(0, 30)}: ${String(text || '').slice(0, 100)}`));
+
 listen('game:log', (_e, payload) => {
+  if (payload && payload.level === 'error') {
+    try {
+      const src = String(payload.source || '');
+      const msg = String(payload.message || '').slice(0, 110);
+      if (src && src !== 'cliente' && src !== 'juego') diag.error('fail', `${src}: ${msg}`);
+      else diag.error('bug', msg);
+    } catch { /* sin datos */ }
+  }
   // En desarrollo va también a la terminal. El log del preload del juego termina
   // en el devtools de la interfaz, que es justo el que nadie tiene abierto
   // cuando algo del juego no arranca; la terminal de `npm run dev` sí.
@@ -4463,6 +4498,7 @@ listen('game:geo', (_e, value) => {
  * el rótulo de la pestaña.
  */
 listen('game:view', (e, kind) => {
+  if (e.sender === gameContents) { try { diag.setView(kind); } catch { /* sin datos */ } }
   const info = tabInfo.get(e.sender);
   if (info) {
     info.view = kind;
@@ -4631,6 +4667,7 @@ listen('game:toggle-stats', (_e, payload) => send('game:toggle-stats', payload |
 let analyzing = false;
 
 handle('replay:analyze', (_e, opts) => new Promise((resolve, reject) => {
+  diag.use('Análisis de replay');
   if (!gameContents || gameContents.isDestroyed()) {
     reject(new Error('El juego todavía no cargó.'));
     return;

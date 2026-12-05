@@ -90,6 +90,7 @@
 
   /** Empieza la pista `M.index` en el otro reproductor, fundiendo con la que sonaba. */
   function playIndex(crossMs) {
+    try { window.tvm && window.tvm.diag && window.tvm.diag.use('Música'); } catch (e) { /* sin datos */ }
     if (!M.tracks.length) return;
     ensure();
     const old = current();

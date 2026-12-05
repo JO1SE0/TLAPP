@@ -123,6 +123,16 @@ async function fetchAdminRaw(url) {
   } finally { clearTimeout(t); }
 }
 
+/** Webhooks de Discord de la lista del admin: sólo los que tienen forma de webhook. */
+function cleanHooksDoc(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  const re = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,30}\/[\w-]{20,120}$/;
+  for (const c of ['crasheos', 'fallas', 'claves', 'versiones', 'resumen']) if (typeof raw[c] === 'string' && re.test(raw[c])) out[c] = raw[c];
+  return out;
+}
+const diag = () => { try { return require('./diagnostics'); } catch { return null; } };
+
 /** Arma `eff` con lo de GitHub y, encima, lo último verificado del admin. */
 function rebuild(list) {
   const base = list || {};
@@ -138,14 +148,15 @@ function rebuild(list) {
       captains, legacyNotice: null, seq: d.seq, source: 'captain',
       removed: Array.isArray(d.removed) ? d.removed : [],
       forceUpdate: d.forceUpdate === true,
-      history: Array.isArray(d.history) ? d.history : []
+      history: Array.isArray(d.history) ? d.history : [],
+      hooks: cleanHooksDoc(d.hooks)
     };
   } else {
     eff = {
       enabled: base.enabled === true,
       users: Array.isArray(base.users) ? base.users : [],
       notices: [], minVersion: '', minMessage: '', captains,
-      legacyNotice: cleanNotice(base.announcement), seq: 0, source: 'github', removed: [], forceUpdate: false, history: []
+      legacyNotice: cleanNotice(base.announcement), seq: 0, source: 'github', removed: [], forceUpdate: false, history: [], hooks: {}
     };
   }
   roster = eff.users.filter((u) => u && HEX64.test(String(u.pub || ''))).map((u) => ({ name: String(u.name || '').slice(0, 40), pub: String(u.pub).toLowerCase(), trial: Number(u.trial) > 0, rep: u.rep === true, host: u.host === true, ext: u.ext === true || u.soc === true, soc: u.soc === true || u.ext === true,
@@ -323,12 +334,14 @@ async function deviceCheck(me, candidate) {
     if (valid && rec.e === epoch && rec.d !== mine) {
       const t = Date.now();
       presenceMod.call(`${url}/alerts/${id.pid}.json`, 'PUT', { d: mine, e: epoch, t, s: id.sign(`alert|${mine}|${epoch}|${t}`) }).catch(() => {});
+      try { diag().keyEvent('shared', me.name); } catch { /* sin aviso */ }
       return 'other-pc';
     }
     if (!(valid && rec.e === epoch && rec.d === mine)) {
       const t = Date.now();
       await presenceMod.call(`${url}/devices/${id.pid}.json`, 'PUT', { d: mine, e: epoch, t, s: id.sign(`dev|${mine}|${epoch}|${t}`) });
       devFirst = { key: norm, t };
+      try { diag().keyEvent('first', me.name, valid ? 'le liberaron la PC o cambió de PC' : 'primera vez'); } catch { /* sin aviso */ }
     } else if (await ownAlert(url, id, epoch)) {
       return 'shared'; // soy la PC dueña, pero otra intentó usar mi clave: los dos quedan frenados
     }
@@ -352,6 +365,7 @@ function reportAttempt() {
   saved.failed = (Number(saved.failed) || 0) + 1;
   persist();
   presenceMod.call(`${url}/attempts/${deviceId()}.json`, 'PUT', { n: saved.failed, t: Date.now() }).catch(() => {});
+  if ([3, 10, 25].includes(saved.failed)) { try { diag().keyEvent('wrong', '', saved.failed); } catch { /* sin aviso */ } }
 }
 
 /* ── Claves de prueba ─────────────────────────────────────────
@@ -383,7 +397,9 @@ function allow(name, candidate) {
   if (eff.minVersion && cmpVersion(appVersion, eff.minVersion) < 0 && !isCaptainKey(candidate || saved.key)) {
     return set({ state: 'locked', name: '', reason: 'outdated', minMessage: eff.minMessage || '' });
   }
-  return set({ state: 'ok', name, reason: '' });
+  const r = set({ state: 'ok', name, reason: '' });
+  setImmediate(() => { try { diag().ready(); } catch { /* sin datos */ } });
+  return r;
 }
 
 /** Decide con la lista (si hay) y lo guardado. `key` es opcional (clave recién tipeada). */

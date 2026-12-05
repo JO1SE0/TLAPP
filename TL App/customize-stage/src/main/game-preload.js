@@ -3401,6 +3401,7 @@ const boardState = { open: false, root: null };
 const BOARD_COLORS = ['#ff5a5f', '#4dabff', '#ffffff', '#ffd23f', '#3ddc97'];
 
 function toggleBoard() {
+  if (!boardState.open) { try { ipcRenderer.send('diag:use', 'Pizarra'); } catch (e) { /* sin datos */ } }
   if (boardState.open) return closeBoard();
   const doc = gameDocument();
   if (!doc) return;
@@ -10210,6 +10211,7 @@ function paintPitch(ctx, renderer, zoom) {
    * el sacudón tiene que andar aunque todas las ayudas estén apagadas.
    */
   if (ctx.canvas) pitchCanvas = ctx.canvas;
+  diagFrames++;
   if (!pitchAlphaLogged && ctx.getContextAttributes) {
     pitchAlphaLogged = true;
     try { log('info', `cancha ${ctx.getContextAttributes().alpha ? 'con' : 'sin'} transparencia (${ctx.canvas.width}×${ctx.canvas.height})`, 'juego'); } catch (e) { /* sin dato */ }
@@ -11031,6 +11033,21 @@ function paintHeat(ctx, doc) {
 
 /** El canvas del juego. Lo deja `paintPitch`, que lo tiene en la mano. */
 let pitchCanvas = null;
+
+/*
+ * FPS para el admin (ver diagnostics.js). Sumar 1 por cuadro es lo único que
+ * toca el dibujo; el promedio sale una vez por minuto y sólo estando en cancha.
+ */
+let diagFrames = 0;
+let diagSince = 0;
+setInterval(() => {
+  const now = Date.now();
+  if (state.view === 'game' && diagSince && diagFrames > 0) {
+    try { ipcRenderer.send('diag:fps', Math.round(diagFrames * 1000 / (now - diagSince))); } catch (e) { /* sin datos */ }
+  }
+  diagFrames = 0;
+  diagSince = now;
+}, 60000);
 let flashEl = null;
 let fxStyled = false;
 

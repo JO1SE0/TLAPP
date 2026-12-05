@@ -63,6 +63,12 @@ function on(channel, cb) {
 }
 
 contextBridge.exposeInMainWorld('tvm', {
+  /** Datos para el admin: errores y funciones usadas (ver diagnostics.js). */
+  diag: {
+    use: (feature) => ipcRenderer.send('diag:use', String(feature || '')),
+    bug: (text) => ipcRenderer.send('diag:bug', String(text || '')),
+    fail: (what, text) => ipcRenderer.send('diag:fail', String(what || ''), String(text || ''))
+  },
   /** Suelta memoria que la interfaz ya no usa (imágenes y recursos sin uso). No toca lo que se ve. */
   trimMemory: () => { try { webFrame.clearCache(); } catch (e) { /* nada */ } },
   app: {

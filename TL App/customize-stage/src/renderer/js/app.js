@@ -752,6 +752,7 @@ window.addEventListener('error', (event) => {
   const where = event.filename ? ` (${String(event.filename).split('/').pop()}:${event.lineno})` : '';
   const text = `${booted ? 'Error' : 'Error al arrancar'}: ${detail}${where}`;
   console.error('[TL App] el renderer falló:', event.error || event.message);
+  try { window.tvm && window.tvm.diag && window.tvm.diag.bug(text); } catch (e) { /* sin datos */ }
 
   const status = document.querySelector('#splashStatus');
   if (status) status.textContent = text;
@@ -3744,6 +3745,7 @@ function toggleAutoJoin() {
   autoJoinMisses = 0;
   syncJoinButton();
   toast(t('rooms.autoJoinOn', { name: room ? room.name.slice(0, 24) : '' }), 'ok');
+  try { tvm.diag.use('Auto-join'); } catch (e) { /* sin datos */ }
   autoJoinFails = 0;
   stopAutoJoinPoll();
   loadRooms();
@@ -3789,7 +3791,11 @@ function checkAutoJoin() {
   autoJoinArmed = token;
   // Si queda colgado conectando (la sala no contesta), se suelta y se sigue esperando.
   clearTimeout(autoJoinWatch);
-  autoJoinWatch = setTimeout(() => { if (autoJoinArmed === token) autoJoinRetry(); }, 15000);
+  autoJoinWatch = setTimeout(() => {
+    if (autoJoinArmed !== token) return;
+    try { tvm.diag.fail('Auto-join', 'quedó colgado conectando a la sala más de 15 segundos'); } catch (e) { /* sin datos */ }
+    autoJoinRetry();
+  }, 15000);
   doJoin(token).then((ok) => { if (!ok) autoJoinRetry(); }, () => autoJoinRetry());
 }
 

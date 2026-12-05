@@ -54,6 +54,7 @@ function describe(action, extra) {
       return { text: `${to ? `Mensaje a ${to}` : action.urgent ? 'Aviso URGENTE' : 'Aviso'}: ${cleanText(action.title || action.text, 50)}${when}`, who: to };
     }
     case 'removeNotice': return { text: 'Borró un aviso', who: '' };
+    case 'setHooks': return { text: 'Cambió los avisos a Discord', who: '' };
     case 'kick': return { text: `${action.mode === 'app' ? `Le cerró la app a ${n}` : `Sacó a ${n} de la sala`}${cleanText(action.why, 120) ? ` («${cleanText(action.why, 120)}»)` : ''}`, who: n };
     default: return { text: String(action.type || 'Acción'), who: '' };
   }
@@ -62,7 +63,7 @@ function describe(action, extra) {
 /** Para deshacer: lo último que se hizo, mientras la app siga abierta (15 min). */
 let undoSnap = null;
 const UNDO_MS = 15 * 60 * 1000;
-const SNAP_KEYS = ['enabled', 'users', 'removed', 'notices', 'minVersion', 'minMessage', 'forceUpdate', 'history'];
+const SNAP_KEYS = ['enabled', 'users', 'removed', 'notices', 'minVersion', 'minMessage', 'forceUpdate', 'history', 'hooks'];
 const snapshotOf = (cur) => JSON.parse(JSON.stringify(SNAP_KEYS.reduce((o, k) => { o[k] = cur[k]; return o; }, {})));
 const undoInfo = () => (undoSnap && Date.now() - undoSnap.at < UNDO_MS ? { label: undoSnap.label, at: undoSnap.at } : null);
 
@@ -76,7 +77,8 @@ function applyAction(cur, action, myPub) {
     minVersion: cur.minVersion || '',
     minMessage: cur.minMessage || '',
     forceUpdate: cur.source === 'captain' ? cur.forceUpdate === true : false,
-    history: (cur.history || []).slice(-199)
+    history: (cur.history || []).slice(-199),
+    hooks: { ...(cur.hooks || {}) }
   };
   let extra = null;
   switch (action && action.type) {
@@ -204,6 +206,9 @@ function applyAction(cur, action, myPub) {
     }
     case 'removeNotice':
       doc.notices = doc.notices.filter((n) => String(n.id) !== String(action.id));
+      break;
+    case 'setHooks':
+      doc.hooks = require('./diagnostics').cleanHooks(action.hooks, doc.hooks);
       break;
     case 'setForceUpdate':
       doc.forceUpdate = action.value === true;

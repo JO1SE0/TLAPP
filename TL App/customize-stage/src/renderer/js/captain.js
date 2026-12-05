@@ -611,6 +611,34 @@
       if (r) flash(ver ? `Versión mínima: v${ver}` : 'Sin versión mínima.');
     });
     root.append(form);
+
+    sec('Avisos a Discord', '📣');
+    root.append(el('p', 'cap__muted', 'Pegá el link del webhook de cada canal. Vacío = queda el que está; un guion (-) lo quita. Al guardar, cada canal recibe un mensaje de prueba.'));
+    const hooks = doc.hooks || {};
+    const hf = el('form', 'cap__form');
+    hf.style.flexDirection = 'column'; hf.style.alignItems = 'stretch';
+    const inputs = {};
+    for (const c of ['crasheos', 'fallas', 'claves', 'versiones', 'resumen']) {
+      const row = el('label', 'cap__lbl', `#${c} ${hooks[c] ? '· conectado ✓' : '· sin conectar'}`);
+      const i = el('input', 'cap__input'); i.type = 'password'; i.autocomplete = 'off'; i.spellcheck = false;
+      i.placeholder = hooks[c] ? 'Conectado (pegá otro para cambiarlo)' : 'https://discord.com/api/webhooks/…';
+      inputs[c] = i; row.append(i); hf.append(row);
+    }
+    const hgo = el('button', 'cap__btn', 'Guardar y probar'); hgo.type = 'submit'; hgo.disabled = busy;
+    hf.append(hgo);
+    hf.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const out = {};
+      for (const [c, i] of Object.entries(inputs)) if (i.value.trim()) out[c] = i.value.trim();
+      if (!Object.keys(out).length) { flash('Pegá al menos un link.', true); return; }
+      const r = await act({ type: 'setHooks', hooks: out });
+      if (r) {
+        const ok = r.hooksOk || [];
+        const bad = Object.keys(out).filter((c) => out[c] !== '-' && !ok.includes(c));
+        flash(bad.length ? `Guardado, pero no llegó la prueba a: ${bad.map((c) => '#' + c).join(', ')}. Revisá esos links.` : 'Guardado. Fijate el mensaje de prueba en cada canal.', bad.length > 0);
+      }
+    });
+    root.append(hf);
   }
 
   /* ── armado ───────────────────────────────────────────── */
