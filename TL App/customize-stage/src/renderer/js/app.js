@@ -87,7 +87,8 @@ const TAB_ICONS = {
   cliente: 'M4 5h16v14H4zM4 9.5h16M7 7.2h.01M9.6 7.2h.01',
   sonido: 'M4 9.6v4.8h3.4L12 18.4V5.6L7.4 9.6zM15.4 9.2a4 4 0 0 1 0 5.6M17.9 6.7a7.5 7.5 0 0 1 0 10.6',
   cuentas: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 20c0-3.5 3-6 7-6s7 2.5 7 6',
-  sistema: 'M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5'
+  sistema: 'M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5',
+  streamer: 'M3.5 5.5h17v11h-17zM9 20h6M12 16.5V20M12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.6 8.2a6 6 0 0 0 0 5.6M16.4 8.2a6 6 0 0 1 0 5.6'
 };
 
 const PANEL_TABS = {
@@ -4714,7 +4715,8 @@ function renderStream() {
   const st = () => state.config.stream || {};
   const save = async (patch) => { await patchConfig({ stream: patch }); renderStream(); };
   host.replaceChildren();
-  const sub = (text) => { const h = document.createElement('h3'); h.className = 'subhead'; h.textContent = text; host.append(h); };
+  // El cuerpo de la sección es una grilla de dos columnas: el título de cada grupo ocupa la fila entera.
+  const sub = (text) => { const h = document.createElement('h3'); h.className = 'subhead'; h.style.gridColumn = '1 / -1'; h.style.margin = '8px 0 0'; h.textContent = text; host.append(h); };
   const flat = (items, fn) => { const d = document.createElement('div'); d.className = 'rows__flat'; buildSwitches(d, items, fn); host.append(d); };
   const textRow = (label, description, key, max, placeholder, fallback) => {
     const input = document.createElement('input');
