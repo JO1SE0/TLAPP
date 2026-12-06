@@ -63,6 +63,50 @@
   const dock = el('div', 'p2dock');
   list.classList.add('p2dock__list');
   dock.append(list);
+  // Índice de la pestaña: las secciones que hay a la derecha, para ir directo.
+  // Reemplaza la fila de pastillas que estaba arriba de las opciones.
+  const idx = el('div', 'p2idx');
+  const idxHead = el('div', 'p2idx__head');
+  const idxH = el('div', 'p2low__h');
+  const idxOpen = el('button', 'p2idx__fold'); idxOpen.type = 'button';
+  const idxClose = el('button', 'p2idx__fold'); idxClose.type = 'button';
+  idxHead.append(idxH, idxOpen, idxClose);
+  const idxList = el('div', 'p2idx__list');
+  idx.append(idxHead, idxList);
+  const tabSecs = () => {
+    const page = typeof navPage === 'function' ? navPage(state.view) : null;
+    if (!page) return [];
+    const cur = typeof currentTab === 'function' ? currentTab(state.view) : '';
+    return [...page.querySelectorAll('.page__inner > .sec[data-tab]')].filter((sec) => sec.dataset.tab === cur && !sec.dataset.modal && !sec.hidden);
+  };
+  idxOpen.addEventListener('click', () => { for (const sec of tabSecs()) setSecOpen(sec, true, true); });
+  idxClose.addEventListener('click', () => { for (const sec of tabSecs()) setSecOpen(sec, false, true); });
+  const pages = card.querySelector('.panel__pages');
+  const paintIndex = () => {
+    const secs = panel.classList.contains('is-searching') ? [] : tabSecs();
+    idx.hidden = secs.length < 2;
+    idxList.replaceChildren(...secs.map((sec) => {
+      const b = el('button', 'p2idx__i');
+      b.type = 'button';
+      b.textContent = typeof secTitle === 'function' ? secTitle(sec) : clean(sec.querySelector('.sec__title'));
+      if (sec.classList.contains('has-changed')) b.classList.add('has-changed');
+      b.addEventListener('click', () => { setSecOpen(sec, true, true); sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      return b;
+    }));
+    spy();
+  };
+  // Marca en el índice la sección que estás viendo (sólo al scrollear, una vez por cuadro).
+  let spyQueued = false;
+  const spy = () => {
+    spyQueued = false;
+    const items = idxList.children;
+    if (!items.length) return;
+    const secs = tabSecs();
+    const top = (pages ? pages.getBoundingClientRect().top : 0) + 40;
+    let on = 0;
+    secs.forEach((sec, i) => { if (sec.getBoundingClientRect().top <= top) on = i; });
+    for (let i = 0; i < items.length; i++) items[i].classList.toggle('is-on', i === on);
+  };
   const favs = document.getElementById('favList');
   const low = el('div', 'p2low');
   const info = el('div', 'p2low__col p2info');
@@ -79,7 +123,7 @@
   chg.append(chgHead, chgList, chgNone);
   low.append(info, chg);
   if (pv) left.append(pv);
-  left.append(dock);
+  left.append(dock, idx);
   if (favs) left.append(favs);
   left.append(low);
   body.prepend(left);
@@ -95,6 +139,9 @@
     infoH.textContent = e ? 'What it does' : 'Qué hace';
     chgH.textContent = e ? 'What you changed' : 'Lo que cambiaste';
     chgNone.textContent = e ? 'Everything is as it came.' : 'Todo está como vino de fábrica.';
+    idxH.textContent = e ? 'In this tab' : 'En esta pestaña';
+    idxOpen.textContent = e ? 'Open all' : 'Abrir todo';
+    idxClose.textContent = e ? 'Close all' : 'Cerrar todo';
     panel.style.setProperty('--p2-on', JSON.stringify(e ? 'On' : 'Activado'));
     panel.style.setProperty('--p2-off', JSON.stringify(e ? 'Off' : 'Apagado'));
     if (!hovered) idleInfo();
@@ -112,8 +159,9 @@
     return c.textContent.replace(/\s+/g, ' ').trim();
   };
   let hovered = null;
-  const pages = card.querySelector('.panel__pages');
+  let lastTab = '';
   if (pages) {
+    pages.addEventListener('scroll', () => { if (!spyQueued) { spyQueued = true; requestAnimationFrame(spy); } }, { capture: true, passive: true });
     pages.addEventListener('mouseover', (e) => {
       if (panel.dataset.nav !== 'on') return;
       const row = e.target.closest && e.target.closest('.row');
@@ -167,6 +215,13 @@
     chgList.replaceChildren(...chips);
     chgNone.hidden = chips.length > 0;
     paintRanges(page);
+    paintIndex();
+    // Cambiaste de pestaña: «Qué hace» vuelve a su texto de espera (no queda lo de la otra).
+    const tabKey = state.view + ':' + (typeof currentTab === 'function' ? currentTab(state.view) : '');
+    if (tabKey !== lastTab) { lastTab = tabKey; hovered = null; idleInfo(); }
+    // Columnas del dock: hasta 6 en una fila; si son más, dos filas parejas y centradas.
+    const n = list.querySelectorAll(':scope > .pnav__tab').length;
+    list.style.setProperty('--p2-cols', String(n <= 6 ? Math.max(1, n) : Math.ceil(n / 2)));
   };
 
   // Barras: marcas abajo y el número en una burbujita encima de la bolita.

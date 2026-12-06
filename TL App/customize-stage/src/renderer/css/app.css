@@ -9348,7 +9348,7 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 .p2bg__floor > i.c::before { left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; }
 .p2bg__floor > i.l::before { left: 6%; top: 34%; width: 7%; height: 32%; }
 .p2bg__floor > i.r::before { right: 6%; top: 34%; width: 7%; height: 32%; }
-.p2bg__fog { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(3 7 19 / 92%) 0%, rgb(3 7 19 / 40%) 55%, rgb(3 7 19 / 62%) 100%); }
+.p2bg__fog { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(3 7 19 / 94%) 0%, rgb(3 7 19 / 55%) 55%, rgb(3 7 19 / 70%) 100%); }
 
 /* ── Vidrio oscuro (sin desenfoque real: ver arriba) ── */
 #app .panel.v2[data-nav="on"] .p2bar,
@@ -9356,8 +9356,9 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 #app .panel.v2[data-nav="on"] .p2dock,
 #app .panel.v2[data-nav="on"] .p2low,
 #app .panel.v2[data-nav="on"] .p2left #favList,
+#app .panel.v2[data-nav="on"] .p2idx,
 #app .panel.v2[data-nav="on"] .panel__pages {
-  background: linear-gradient(160deg, rgb(26 48 92 / 72%), rgb(11 24 50 / 70%) 45%, rgb(6 13 30 / 80%));
+  background: linear-gradient(160deg, rgb(24 45 88 / 92%), rgb(11 24 50 / 92%) 45%, rgb(6 13 30 / 94%));
   border: 1px solid rgb(255 255 255 / 9%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 20px 50px -12px rgb(0 0 0 / 60%);
   border-radius: 22px;
@@ -9385,22 +9386,47 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 
 /* Con vista previa (Cancha, Fichas) la columna crece: la cancha es lo principal. */
 .panel.v2.has-pv .p2left { flex-basis: clamp(380px, 52%, 900px); }
-#app .panel.v2[data-nav="on"] .tabbar { background: linear-gradient(rgb(13 27 56) 78%, rgb(13 27 56 / 0%)); box-shadow: none; border: 0; }
+/* El índice de secciones vive a la izquierda (.p2idx): la fila de arriba sobra. */
+#app .panel.v2[data-nav="on"] .tabbar { display: none !important; }
+#app .panel.v2[data-nav="on"] .p2idx { flex: none; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+#app .panel.v2[data-nav="on"] .p2idx[hidden] { display: none; }
+.p2idx__head { display: flex; align-items: center; gap: 6px; }
+.p2idx__head .p2low__h { flex: 1; }
+.p2idx__fold { border: 0; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 11.5px; font-weight: 650; cursor: pointer;
+  color: var(--text-dim); background: rgb(255 255 255 / 6%); }
+.p2idx__fold:hover { color: var(--text); background: rgb(255 255 255 / 10%); }
+.p2idx__list { display: flex; flex-wrap: wrap; gap: 6px; }
+.p2idx__i { position: relative; border: 0; border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer;
+  color: var(--text); background: rgb(0 0 0 / 25%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%); text-align: left; }
+.p2idx__i:hover { background: rgb(var(--accent-rgb) / 20%); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 45%); }
+.p2idx__i.has-changed::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; vertical-align: middle; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 6px rgb(var(--accent-rgb) / 80%); }
+/* Sin vista previa sobra alto: el índice va como lista, un renglón por sección. */
+#app .panel.v2[data-nav="on"]:not(.has-pv) .p2idx__list { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+#app .panel.v2[data-nav="on"]:not(.has-pv) .p2idx__i { border-radius: 12px; padding: 10px 14px; font-size: 13.5px; }
 /* La vista previa deja de flotar: va arriba de la columna, grande. */
 #app .panel.v2[data-nav="on"] #pv { position: static !important; inset: auto !important; transform: none !important;
   width: auto !important; max-width: none; margin: 0; padding: 12px; flex: none; }
 #app .panel.v2[data-nav="on"] #pv[hidden] { display: none; }
 #app .panel.v2[data-nav="on"] #pv canvas { border-radius: 14px; }
 /* En «Fichas» van tres vistas: la cancha de abajo se achica para que entre todo. */
-#app .panel.v2[data-nav="on"] #pv.has-solo #pvCanvas { max-height: 30vh; object-fit: contain; }
-#app .panel.v2[data-nav="on"] .p2left { overflow-y: auto; scrollbar-width: none; }
+/* La vista previa nunca empuja afuera al dock ni a «Qué hace»: tope de alto y se centra. */
+/* La vista previa ocupa el alto que sobra después del dock, el índice y «Qué hace». */
+#app .panel.v2[data-nav="on"] #pv:not([hidden]) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 180px; }
+#app .panel.v2[data-nav="on"] #pv .pv__head { flex: none; }
+#app .panel.v2[data-nav="on"] #pvCanvas { flex: 1 1 0; min-height: 0; width: 100%; height: 0; object-fit: contain; }
+#app .panel.v2[data-nav="on"] #pv.has-solo .pv__solo { flex: 1 1 0; min-height: 0; margin-bottom: 8px; }
+#app .panel.v2[data-nav="on"] #pv.has-solo .pv__solo figure { min-height: 0; height: 100%; margin: 0; }
+#app .panel.v2[data-nav="on"] #pv.has-solo .pv__solo canvas { width: 100%; height: 100%; object-fit: contain; }
+.panel.v2.has-pv .p2low { flex: none !important; height: 150px; }
+
 
 /* Dock de pestañas: bolitas con su nombre. */
 #app .panel.v2[data-nav="on"] .p2dock { flex: none; padding: 8px; }
-#app .panel.v2[data-nav="on"] .p2dock__list { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 4px; overflow: visible; padding: 0; margin: 0; }
+#app .panel.v2[data-nav="on"] .p2dock__list { display: flex !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; gap: 4px; overflow: visible; padding: 0; margin: 0; }
 #app .panel.v2[data-nav="on"]:not(.is-searching) .p2dock .pnav__group { display: none; }
 #app .panel.v2[data-nav="on"] .p2dock .pnav__group { flex: 1 0 100%; margin: 6px 6px 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--text-faint); }
-#app .panel.v2[data-nav="on"] .p2dock .pnav__tab { min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab { flex: 0 0 calc((100% - (var(--p2-cols, 4) - 1) * 4px) / var(--p2-cols, 4)); min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   padding: 8px 4px 7px; border: 0 !important; outline: 0; border-radius: 16px; background: transparent; text-align: center; }
 #app .panel.v2[data-nav="on"] .p2dock .pnav__tab:hover { background: rgb(255 255 255 / 5%); }
 #app .panel.v2[data-nav="on"] .p2dock .pnav__tab.is-on { background: rgb(255 255 255 / 7%); }
@@ -9470,8 +9496,12 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 
 /* Interruptor = botón de encendido, con «Activado/Apagado» al lado. */
 #app .panel.v2[data-nav="on"] .row--tog .row__ctl { display: flex; align-items: center; gap: 10px; }
-#app .panel.v2[data-nav="on"] .row--tog .row__ctl::before { content: var(--p2-off, "Apagado"); font-size: 12px; font-weight: 650; color: var(--text-faint); }
-#app .panel.v2[data-nav="on"] .row--tog.is-on .row__ctl::before { content: var(--p2-on, "Activado"); color: var(--accent-text, var(--accent)); }
+/* «Activado/Apagado» va pegado a la izquierda de cada botón de encendido, esté en la fila que esté. */
+#app .panel.v2[data-nav="on"] .switch::before { content: var(--p2-off, "Apagado"); position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  width: auto; height: auto; background: none; border: 0; box-shadow: none; white-space: nowrap; pointer-events: none;
+  font-size: 12px; font-weight: 650; color: var(--text-faint); }
+#app .panel.v2[data-nav="on"] .switch.is-on::before { content: var(--p2-on, "Activado"); color: var(--accent-text, var(--accent)); }
+
 #app .panel.v2[data-nav="on"] .switch { position: relative; flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%;
   background: rgb(255 255 255 / 8%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%); }
 #app .panel.v2[data-nav="on"] .switch::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 0;
@@ -9498,7 +9528,49 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 
 /* Ventana angosta: la columna de la izquierda se achica y el dock muestra sólo las bolitas. */
 @media (max-width: 1180px) {
-  .panel.v2.has-pv .p2left { flex-basis: 44%; }
+  .panel.v2.has-pv .p2left { flex-basis: 52%; }
   #app .panel.v2[data-nav="on"] .p2low { grid-template-columns: 1fr; }
   .p2low__col + .p2low__col { border-left: 0; border-top: 1px solid rgb(255 255 255 / 7%); }
 }
+/* v2 · colores como bolitas que brillan (Cristal 5). */
+#app .panel.v2[data-nav="on"] .swatches { gap: 10px; }
+#app .panel.v2[data-nav="on"] .swatch { width: 30px; height: 30px; border-radius: 50%; border: 0;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 35%); }
+#app .panel.v2[data-nav="on"] .swatch.is-on { transform: scale(1.12); box-shadow: 0 0 0 3px rgb(255 255 255 / 90%), 0 0 16px rgb(var(--accent-rgb) / 70%); }
+/* v2 · filas que ocupan el ancho (grillas, tarjetas): misma sangría que las demás. */
+#app .panel.v2[data-nav="on"] .row--block { margin: 0; padding: 12px 12px; }
+#app .panel.v2[data-nav="on"] .row--block > .row__text { margin-bottom: 4px; }
+/* v2 · índice: la sección que estás viendo queda marcada. */
+.p2idx__i.is-on { background: rgb(var(--accent-rgb) / 18%); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 55%); }
+#app .panel.v2[data-nav="on"]:not(.has-pv) .p2idx__i.is-on { box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px rgb(var(--accent-rgb) / 35%); }
+#app .panel.v2[data-nav="on"] .pcard__row .row__ctl { min-width: 0; }
+#app .panel.v2[data-nav="on"] .pcard__row .row__ctl input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* v2 · En «Fichas» las dos vistas de cerca son lo principal: la cancha ancha sobra ahí. */
+#app .panel.v2[data-nav="on"] #pv.has-solo #pvCanvas { display: none; }
+#app .panel.v2[data-nav="on"] #pv.has-solo .pv__solo { margin-bottom: 0; }
+#app .panel.v2[data-nav="on"] #pv.has-solo .pv__solo figure { position: relative; overflow: hidden; border-radius: 14px; }
+#app .panel.v2[data-nav="on"] #pv.has-solo .pv__solo canvas { object-fit: cover; border-radius: 14px; }
+.p2chg__head { flex-wrap: wrap; row-gap: 6px; }
+.p2low__h, #app .panel.v2[data-nav="on"] .p2chg__head #onlyChanged { white-space: nowrap; }
+
+/* v2 · Con vista previa, el índice va en una sola fila (se desliza de costado) para dejarle alto a la cancha. */
+#app .panel.v2[data-nav="on"].has-pv .p2idx__list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#app .panel.v2[data-nav="on"].has-pv .p2idx__list::-webkit-scrollbar { display: none; }
+#app .panel.v2[data-nav="on"].has-pv .p2idx__i { flex: none; white-space: nowrap; }
+/* Ventana baja: la vista previa manda; el índice se va (están las secciones a la derecha). */
+@media (max-height: 820px) {
+  #app .panel.v2[data-nav="on"].has-pv .p2idx { display: none; }
+  .panel.v2.has-pv .p2low { height: 128px; }
+}
+
+/* v2 · Todas las filas iguales: sin tarjetitas sueltas adentro de la sección, una línea fina entre fila y fila. */
+#app .panel.v2[data-nav="on"] .row.grp { background: transparent !important; border-radius: 12px !important; margin-top: 0 !important; }
+#app .panel.v2[data-nav="on"] .row.grp:hover { background: rgb(255 255 255 / 4%) !important; }
+#app .panel.v2[data-nav="on"] .sec__body > .row + .row,
+#app .panel.v2[data-nav="on"] .rows > .row + .row { box-shadow: 0 -1px 0 rgb(255 255 255 / 6%); }
+#app .panel.v2[data-nav="on"] .row.is-changed { box-shadow: inset 3px 0 0 var(--accent) !important; }
+#app .panel.v2[data-nav="on"] .row:not(.row--block):not(.row--text) { padding-left: 12px; padding-right: 12px; margin-left: 0; margin-right: 0; }
+#app .panel.v2[data-nav="on"] .subhead { margin: 14px 12px 4px; }
+
+#app .panel.v2[data-nav="on"] .row--block { background: transparent !important; }
+#app .panel.v2[data-nav="on"] .switch { margin-left: 74px; }
