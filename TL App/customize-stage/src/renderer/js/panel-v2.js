@@ -214,6 +214,8 @@
     }
     chgList.replaceChildren(...chips);
     chgNone.hidden = chips.length > 0;
+    const only = document.getElementById('onlyChanged');
+    if (only) only.hidden = !chips.length && !panel.classList.contains('only-changed');
     paintRanges(page);
     paintIndex();
     // Cambiaste de pestaña: «Qué hace» vuelve a su texto de espera (no queda lo de la otra).
