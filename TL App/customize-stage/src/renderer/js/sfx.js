@@ -183,6 +183,99 @@
     }, 30);
   }, true);
 
+  /*
+   * ═══ Barras: un «clic» por cada marca ═══
+   *
+   * Al arrastrar una barra suena un toquecito cada vez que pasa por una de sus
+   * 10 marcas, como una perilla con muescas. La nota sube con el valor (escala
+   * pentatónica, así nunca desafina), se corre de izquierda a derecha en los
+   * parlantes según dónde está y tiene un eco cortito que la envuelve. En las
+   * puntas suena un golpe más grave, de tope. El timbre sigue el estilo de
+   * sonidos elegido. Es una nota por marca (máximo una cada 28 ms): no cuesta nada.
+   */
+  const DETENT = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+  const TIMBRE = {
+    modern: { type: 'triangle', cut: 5200, dur: 0.06 },
+    soft: { type: 'sine', cut: 2400, dur: 0.09 },
+    arcade: { type: 'square', cut: 3800, dur: 0.035 },
+    lofi: { type: 'triangle', cut: 1500, dur: 0.08 },
+    wood: { type: 'sine', cut: 3200, dur: 0.07 },
+    bubble: { type: 'sine', cut: 4000, dur: 0.05 }
+  };
+  let room = null;
+  function roomIn() {
+    const a = ctx();
+    if (!a) return null;
+    if (room) return room;
+    try {
+      // Eco de ida y vuelta entre parlantes, oscuro y corto: da el aire envolvente.
+      const send = a.createGain(); send.gain.value = 0.22;
+      const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+      const dl = a.createDelay(0.5); dl.delayTime.value = 0.085;
+      const dr = a.createDelay(0.5); dr.delayTime.value = 0.13;
+      const fb = a.createGain(); fb.gain.value = 0.32;
+      const merge = a.createChannelMerger(2);
+      send.connect(lp); lp.connect(dl); dl.connect(dr); dr.connect(fb); fb.connect(dl);
+      dl.connect(merge, 0, 0); dr.connect(merge, 0, 1);
+      merge.connect(out);
+      room = send;
+    } catch (e) { room = null; }
+    return room;
+  }
+  function detent(pos, edge) {
+    const a = ctx();
+    if (!a) return;
+    const tb = TIMBRE[style] || TIMBRE.modern;
+    const t = a.currentTime;
+    const f = DETENT[Math.max(0, Math.min(10, pos))];
+    let pan = null;
+    try { pan = a.createStereoPanner(); pan.pan.value = (pos / 10) * 1.4 - 0.7; pan.connect(out); } catch (e) { pan = null; }
+    const dest = pan || out;
+    const wet = roomIn();
+    const note = (type, f0, f1, dur, peak, cut, delay) => {
+      const s = t + (delay || 0);
+      const o = a.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(f0, s);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, s + dur);
+      const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cut;
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.linearRampToValueAtTime(peak, s + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+      o.connect(lp); lp.connect(g); g.connect(dest);
+      if (wet) g.connect(wet);
+      o.start(s); o.stop(s + dur + 0.03);
+    };
+    // El «clic» de la muesca (agudo, cortísimo) y la nota que dice dónde estás.
+    note('square', 3200, 2400, 0.012, 0.012, 6000);
+    note(tb.type, f, f, tb.dur, 0.045, tb.cut);
+    if (style === 'wood') note('sine', f * 4, f * 4, 0.03, 0.014, 5000);
+    if (edge) { note('sine', 150, 90, 0.16, 0.08, 900); note(tb.type, f * 1.5, f * 1.5, tb.dur * 1.6, 0.03, tb.cut, 0.05); }
+  }
+  const lastTick = new WeakMap();
+  let lastDetent = 0;
+  const tickOf = (el) => {
+    const min = Number(el.min || 0), max = Number(el.max || 100), v = Number(el.value);
+    if (!(max > min)) return 0;
+    return Math.round(((v - min) / (max - min)) * 10);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target;
+    if (el && el.matches && el.matches('input[type="range"]')) lastTick.set(el, tickOf(el));
+  }, true);
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!enabled || blocked() || !el || !el.matches || !el.matches('input[type="range"]') || el.disabled) return;
+    const k = tickOf(el);
+    const prev = lastTick.has(el) ? lastTick.get(el) : k;
+    lastTick.set(el, k);
+    if (k === prev) return;
+    const now = performance.now();
+    if (now - lastDetent < 28) return;
+    lastDetent = now;
+    detent(k, k === 0 || k === 10);
+  }, true);
+
   window.TLSfx = {
     configure(flag, name) {
       enabled = flag !== false;

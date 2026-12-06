@@ -9307,3 +9307,198 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 
 /* Modo streamer: ícono de la sección (pantalla con señal). */
 .sec[data-sec="streamer"] { --sec-ico: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2314161f'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3.5'%20y='5.5'%20width='17'%20height='11'%20rx='2'/%3E%3Cpath%20d='M9%2020h6M12%2016.5V20M7.6%208.2a6%206%200%200%200%200%205.6M16.4%208.2a6%206%200%200%201%200%205.6'/%3E%3Ccircle%20cx='12'%20cy='11'%20r='2'/%3E%3C/svg%3E"); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Panel, diseño 2 («Mezcla A»). La estructura la arma js/panel-v2.js.
+   Sólo en Personalización y Configuración (`data-nav="on"`).
+
+   Rendimiento: sin `backdrop-filter`. El panel puede estar encima de una
+   partida viva y el desenfoque se recalcularía en cada cuadro del juego. El
+   «vidrio» es un degradé translúcido sobre un fondo quieto, que se pinta una
+   sola vez. El brillo de las líneas son sombras fijas, no animaciones.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.panel.v2[data-nav="off"] .p2bg,
+.panel.v2[data-nav="off"] .p2bar,
+.panel.v2[data-nav="off"] .p2left { display: none; }
+/* En las otras páginas el buscador vive en la barra (que está oculta): no hace falta allá. */
+
+#app .panel.v2[data-nav="on"] { padding: 14px; }
+#app .panel.v2[data-nav="on"] .panel__card {
+  max-width: 1720px;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  background: #040a17;
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 80%);
+}
+
+/* ── Fondo: piso de cancha en perspectiva, líneas del color del acento ── */
+.panel.v2 .p2bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 0%, #0f2147, #030713 70%); }
+.p2bg__floor { position: absolute; left: -14%; right: -14%; bottom: -12%; height: 74%; perspective: 900px; perspective-origin: 50% 0%; }
+.p2bg__floor::before { content: ""; position: absolute; inset: 0; transform: rotateX(58deg); transform-origin: 50% 100%;
+  background: radial-gradient(ellipse at 50% 60%, #0e2348, #050b1a 72%); }
+.p2bg__floor i { position: absolute; transform: rotateX(58deg); transform-origin: 50% 100%; }
+.p2bg__floor { transform-style: preserve-3d; }
+.p2bg__floor > i { inset: 0; }
+.p2bg__floor > i::before { content: ""; position: absolute; border: 3px solid rgb(var(--accent-rgb) / 80%);
+  box-shadow: 0 0 6px rgb(var(--accent-rgb) / 90%), 0 0 18px rgb(var(--accent-rgb) / 55%), inset 0 0 6px rgb(var(--accent-rgb) / 70%); }
+.p2bg__floor > i.o::before { left: 6%; right: 6%; top: 8%; bottom: 8%; }
+.p2bg__floor > i.m::before { left: 50%; top: 8%; bottom: 8%; width: 0; border-width: 0 0 0 3px; }
+.p2bg__floor > i.c::before { left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; }
+.p2bg__floor > i.l::before { left: 6%; top: 34%; width: 7%; height: 32%; }
+.p2bg__floor > i.r::before { right: 6%; top: 34%; width: 7%; height: 32%; }
+.p2bg__fog { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(3 7 19 / 92%) 0%, rgb(3 7 19 / 40%) 55%, rgb(3 7 19 / 62%) 100%); }
+
+/* ── Vidrio oscuro (sin desenfoque real: ver arriba) ── */
+#app .panel.v2[data-nav="on"] .p2bar,
+#app .panel.v2[data-nav="on"] #pv,
+#app .panel.v2[data-nav="on"] .p2dock,
+#app .panel.v2[data-nav="on"] .p2low,
+#app .panel.v2[data-nav="on"] .p2left #favList,
+#app .panel.v2[data-nav="on"] .panel__pages {
+  background: linear-gradient(160deg, rgb(26 48 92 / 72%), rgb(11 24 50 / 70%) 45%, rgb(6 13 30 / 80%));
+  border: 1px solid rgb(255 255 255 / 9%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 20px 50px -12px rgb(0 0 0 / 60%);
+  border-radius: 22px;
+}
+
+/* ── Barra de arriba ── */
+#app .panel.v2[data-nav="on"] .p2bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px;
+  margin: 14px 14px 0; padding: 10px 64px 10px 12px; }
+#app .panel.v2[data-nav="on"] .panel__close { top: 25px; right: 26px; z-index: 3; border-radius: 50%; width: 36px; height: 36px; }
+.p2crest { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid var(--accent); color: var(--accent-text, var(--accent)); font: 900 15px/1 var(--font-display, var(--font));
+  box-shadow: 0 0 6px rgb(var(--accent-rgb) / 70%), 0 0 18px rgb(var(--accent-rgb) / 35%); }
+.p2mode { display: flex; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / 30%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%); }
+.p2mode__b { border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: transparent; color: var(--text-dim); }
+.p2mode__b:hover { color: var(--text); }
+.p2mode__b.is-on { background: linear-gradient(180deg, rgb(255 255 255 / 95%), rgb(255 255 255 / 78%)); color: #0b1a34; }
+#app .panel.v2[data-nav="on"] .p2search { flex: 1; max-width: 520px; height: 40px; margin-left: auto; padding: 0 12px 0 14px;
+  border-radius: 999px; border: 0; background: rgb(0 0 0 / 30%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%); }
+
+/* ── Cuerpo: dos columnas ── */
+#app .panel.v2[data-nav="on"] .panel__body { position: relative; z-index: 1; gap: 14px; padding: 14px; }
+#app .panel.v2[data-nav="on"] .pnav { display: none; }
+.panel.v2 .p2left { flex: 0 0 clamp(340px, 36%, 600px); min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+
+/* Con vista previa (Cancha, Fichas) la columna crece: la cancha es lo principal. */
+.panel.v2.has-pv .p2left { flex-basis: clamp(380px, 52%, 900px); }
+#app .panel.v2[data-nav="on"] .tabbar { background: linear-gradient(rgb(13 27 56) 78%, rgb(13 27 56 / 0%)); box-shadow: none; border: 0; }
+/* La vista previa deja de flotar: va arriba de la columna, grande. */
+#app .panel.v2[data-nav="on"] #pv { position: static !important; inset: auto !important; transform: none !important;
+  width: auto !important; max-width: none; margin: 0; padding: 12px; flex: none; }
+#app .panel.v2[data-nav="on"] #pv[hidden] { display: none; }
+#app .panel.v2[data-nav="on"] #pv canvas { border-radius: 14px; }
+/* En «Fichas» van tres vistas: la cancha de abajo se achica para que entre todo. */
+#app .panel.v2[data-nav="on"] #pv.has-solo #pvCanvas { max-height: 30vh; object-fit: contain; }
+#app .panel.v2[data-nav="on"] .p2left { overflow-y: auto; scrollbar-width: none; }
+
+/* Dock de pestañas: bolitas con su nombre. */
+#app .panel.v2[data-nav="on"] .p2dock { flex: none; padding: 8px; }
+#app .panel.v2[data-nav="on"] .p2dock__list { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 4px; overflow: visible; padding: 0; margin: 0; }
+#app .panel.v2[data-nav="on"]:not(.is-searching) .p2dock .pnav__group { display: none; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__group { flex: 1 0 100%; margin: 6px 6px 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--text-faint); }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab { min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 4px 7px; border: 0 !important; outline: 0; border-radius: 16px; background: transparent; text-align: center; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab:hover { background: rgb(255 255 255 / 5%); }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab.is-on { background: rgb(255 255 255 / 7%); }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tx { display: block; text-align: center; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tx { width: 100%; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab b { display: block; font-size: 11.5px; line-height: 1.2; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab.is-on, #app .panel.v2[data-nav="on"] .p2dock .pnav__tab:focus { box-shadow: none !important; border-color: transparent !important; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab:focus-visible { box-shadow: inset 0 0 0 2px rgb(var(--accent-rgb) / 70%) !important; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab::before, #app .panel.v2[data-nav="on"] .p2dock .pnav__tab::after { display: none !important; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab small { display: none; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__ic { width: 40px; height: 40px; border-radius: 50%; background: rgb(255 255 255 / 7%); border: 0; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%); }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__tab.is-on .pnav__ic { background: var(--accent); color: var(--accent-text-on); box-shadow: 0 0 6px rgb(var(--accent-rgb) / 80%), 0 0 18px rgb(var(--accent-rgb) / 45%); }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__cnt { top: 4px; right: calc(50% - 30px); }
+/* Con algo escrito en el buscador: resultados como pastillas con su número. */
+/* Con el buscador, grupos y resultados en fila (no en grilla). */
+#app .panel.v2[data-nav="on"].is-searching .p2dock__list { display: flex !important; flex-wrap: wrap; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__i { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 0; border-radius: 999px;
+  background: rgb(255 255 255 / 6%); color: var(--text); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__i:hover, #app .panel.v2[data-nav="on"] .p2dock .pnav__i.is-on { background: rgb(var(--accent-rgb) / 22%); }
+#app .panel.v2[data-nav="on"] .p2dock .pnav__n { position: static; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-text-on); font-size: 11px; font-weight: 800; }
+#app .panel.v2[data-nav="on"] .p2left #favList:not([hidden]) { flex: none; padding: 10px 12px; }
+
+/* Abajo: «Qué hace» | «Lo que cambiaste». */
+#app .panel.v2[data-nav="on"] .p2low { flex: 1 1 auto; min-height: 120px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
+.p2low__col { min-width: 0; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.p2low__col + .p2low__col { border-left: 1px solid rgb(255 255 255 / 7%); }
+/* Sin vista previa la columna es angosta: «Qué hace» arriba y los cambios abajo. */
+#app .panel.v2[data-nav="on"]:not(.has-pv) .p2low { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+#app .panel.v2[data-nav="on"]:not(.has-pv) .p2low__col + .p2low__col { border-left: 0; border-top: 1px solid rgb(255 255 255 / 7%); }
+.p2low__h { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--text-faint); }
+.p2info__l { font-size: 15px; color: var(--text); }
+.p2info__d { font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.p2info.needs-restart .p2info__l::after { content: " ↻"; color: var(--warn); }
+.p2chg__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.p2chg__list { display: flex; flex-wrap: wrap; gap: 6px; }
+.p2chg__none { font-size: 13px; color: var(--text-dim); }
+.p2chg__none[hidden] { display: none; }
+.p2chip { border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer;
+  color: var(--text); background: rgb(255 255 255 / 7%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%); }
+.p2chip:hover { background: rgb(var(--accent-rgb) / 22%); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 50%); }
+#app .panel.v2[data-nav="on"] .p2chg__head #onlyChanged { margin: 0; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; width: auto; }
+
+/* ── Columna derecha: los ajustes ── */
+#app .panel.v2[data-nav="on"] .panel__pages { overflow: hidden; }
+#app .panel.v2[data-nav="on"] .page__inner { max-width: none !important; margin: 0 !important; padding: 16px 16px 40px !important; }
+#app .panel.v2[data-nav="on"] .pagehead,
+#app .panel.v2[data-nav="on"] .crumbs { display: none; }
+#app .panel.v2[data-nav="on"] .sec { background: rgb(0 0 0 / 20%); border: 1px solid rgb(255 255 255 / 6%); border-radius: 18px; padding: 16px 18px 8px; }
+#app .panel.v2[data-nav="on"] .sec--feature { background: linear-gradient(160deg, rgb(var(--accent-rgb) / 12%), rgb(0 0 0 / 20%) 60%); border-color: rgb(var(--accent-rgb) / 30%); }
+#app .panel.v2[data-nav="on"] .sec + .sec { margin-top: 12px; }
+#app .panel.v2[data-nav="on"] .sec__title { font-size: 16px; }
+/* Las descripciones se leen en «Qué hace», al pasar el mouse: la lista queda limpia. */
+#app .panel.v2[data-nav="on"] .row__text .row__desc,
+#app .panel.v2[data-nav="on"] .row__label .hint { display: none; }
+/* Una fila por ajuste (nada de tarjetas de a dos). */
+#app .panel.v2[data-nav="on"] .rows { display: flex !important; flex-direction: column; gap: 0; }
+#app .panel.v2[data-nav="on"] .row--tog { min-height: 52px; margin: 0; padding: 8px 12px; border: 0; border-radius: 12px; background: transparent; transform: none; }
+#app .panel.v2[data-nav="on"] .row--tog:hover { background: rgb(255 255 255 / 4%); transform: none; }
+#app .panel.v2[data-nav="on"] .row--tog.is-on { background: transparent; }
+#app .panel.v2[data-nav="on"] .row--tog + .row--tog { box-shadow: 0 -1px 0 rgb(255 255 255 / 6%); }
+#app .panel.v2[data-nav="on"] .row--tog:hover + .row--tog, #app .panel.v2[data-nav="on"] .row--tog + .row--tog:hover { box-shadow: none; }
+/* Ajuste cambiado: rayita del acento a la izquierda. */
+#app .panel.v2[data-nav="on"] .row.is-changed { box-shadow: inset 3px 0 0 var(--accent); }
+#app .panel.v2[data-nav="on"] .row.p2flash { animation: p2flash 1.1s ease-out; }
+@keyframes p2flash { 0%, 35% { background: rgb(var(--accent-rgb) / 24%); } 100% { background: transparent; } }
+
+/* Interruptor = botón de encendido, con «Activado/Apagado» al lado. */
+#app .panel.v2[data-nav="on"] .row--tog .row__ctl { display: flex; align-items: center; gap: 10px; }
+#app .panel.v2[data-nav="on"] .row--tog .row__ctl::before { content: var(--p2-off, "Apagado"); font-size: 12px; font-weight: 650; color: var(--text-faint); }
+#app .panel.v2[data-nav="on"] .row--tog.is-on .row__ctl::before { content: var(--p2-on, "Activado"); color: var(--accent-text, var(--accent)); }
+#app .panel.v2[data-nav="on"] .switch { position: relative; flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%;
+  background: rgb(255 255 255 / 8%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%); }
+#app .panel.v2[data-nav="on"] .switch::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 0;
+  transform: none !important; box-shadow: none; background: rgb(244 240 223 / 62%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 3v8'/%3E%3Cpath d='M6.3 7.3a8 8 0 1 0 11.4 0'/%3E%3C/svg%3E") center / contain no-repeat; }
+#app .panel.v2[data-nav="on"] .switch.is-on { background: var(--accent); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 20%), 0 0 20px rgb(var(--accent-rgb) / 55%); }
+#app .panel.v2[data-nav="on"] .switch.is-on::after { background: var(--accent-text-on); }
+
+/* Barras: marcas abajo y el número en una burbujita arriba de la bolita (la pone panel-v2.js). */
+#app .panel.v2[data-nav="on"] .row__ctl.p2range { position: relative; flex: none; padding: 22px 0 10px; }
+#app .panel.v2[data-nav="on"] .row__ctl.p2range > input[type="range"] { width: 220px; height: 6px; margin: 6px 0; }
+#app .panel.v2[data-nav="on"] .row__ctl.p2range::after { content: ""; position: absolute; left: 9px; bottom: 0; width: 203px; height: 6px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 32%) 0 1px, transparent 1px 20.2px); }
+#app .panel.v2[data-nav="on"] .row__ctl.p2range > .row__val { position: absolute; top: 0; left: calc(9px + var(--p, 0) * 2.02px); transform: translateX(-50%);
+  min-width: 0; padding: 1px 8px; border-radius: 8px; background: var(--accent); color: var(--accent-text-on);
+  font-size: 11px; font-weight: 800; line-height: 16px; white-space: nowrap; pointer-events: none; }
+
+/* Opciones de a una (chips): píldora con la elegida en blanco. */
+#app .panel.v2[data-nav="on"] .row__ctl > .chips { gap: 2px; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / 30%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%); }
+#app .panel.v2[data-nav="on"] .row__ctl > .chips > .chip { border: 0; background: transparent; padding: 7px 13px; color: var(--text-dim); }
+#app .panel.v2[data-nav="on"] .row__ctl > .chips > .chip:hover { color: var(--text); }
+#app .panel.v2[data-nav="on"] .row__ctl > .chips > .chip.is-active { background: linear-gradient(180deg, rgb(255 255 255 / 95%), rgb(255 255 255 / 78%)); color: #0b1a34; box-shadow: 0 4px 12px rgb(0 0 0 / 35%); }
+#app .panel.v2[data-nav="on"] select { border-radius: 999px; background-color: rgb(0 0 0 / 30%); border-color: rgb(255 255 255 / 10%); }
+
+/* Ventana angosta: la columna de la izquierda se achica y el dock muestra sólo las bolitas. */
+@media (max-width: 1180px) {
+  .panel.v2.has-pv .p2left { flex-basis: 44%; }
+  #app .panel.v2[data-nav="on"] .p2low { grid-template-columns: 1fr; }
+  .p2low__col + .p2low__col { border-left: 0; border-top: 1px solid rgb(255 255 255 / 7%); }
+}

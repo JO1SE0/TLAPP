@@ -14814,7 +14814,8 @@ function masonry() {
   for (const inner of panel.querySelectorAll('.page__inner')) {
     const page = inner.closest('.page');
     const secs = [...inner.children].filter((el) => el.classList.contains('sec') && el.getClientRects().length);
-    const on = wide && !panel.classList.contains('has-pv') && !panel.classList.contains('is-searching') &&
+    // En el diseño 2 las opciones van en una columna: nunca en mosaico.
+    const on = wide && !panel.classList.contains('v2') && !panel.classList.contains('has-pv') && !panel.classList.contains('is-searching') &&
       !panel.classList.contains('only-changed') && page && !page.hidden && secs.length >= 2;
     inner.classList.toggle('is-masonry', on);
     inner.classList.toggle('is-wide1', wide && !panel.classList.contains('has-pv') && secs.length < 2);
