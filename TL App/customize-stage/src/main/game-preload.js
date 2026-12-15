@@ -9252,9 +9252,21 @@ function lineMaskFor(ctx, world, bounds, stadium, w, h) {
   }
   lums.sort((a, b) => a - b);
   const grass = lums[lums.length >> 1];
+  /*
+   * El césped de HaxBall tiene textura: sus píxeles se alejan del valor medio
+   * más de 22 y entraban a la máscara como si fueran líneas. Con tu imagen de
+   * césped eso se pintaba encima como una neblina verde (la foto se veía
+   * lavada y de otro color). El piso del umbral sube con lo que varía el
+   * césped de esta cancha (el 85 % más parejo de las muestras); las líneas,
+   * que son mucho más claras u oscuras, pasan igual.
+   */
+  const devs = lums.map((l) => Math.abs(l - grass)).sort((a, b) => a - b);
+  const noise = devs[Math.floor(devs.length * 0.85)] || 0;
+  const lo = Math.min(80, Math.max(22, noise * 1.6 + 8));
+  const hi = lo + 26;
   for (let i = 0; i < px.length; i += 4) {
     const dl = Math.abs(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2] - grass);
-    px[i + 3] = dl <= 22 ? 0 : dl >= 48 ? 255 : Math.round(((dl - 22) / 26) * 255);
+    px[i + 3] = dl <= lo ? 0 : dl >= hi ? 255 : Math.round(((dl - lo) / (hi - lo)) * 255);
   }
   const doc = ctx.canvas.ownerDocument;
   const off = doc.createElement('canvas');
