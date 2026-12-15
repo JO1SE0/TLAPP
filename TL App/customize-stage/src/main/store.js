@@ -584,12 +584,6 @@ const DEFAULTS = {
    * Al entrar a una sala con ese mapa se usan esos tamaños y grosores en vez de los de siempre.
    */
   mapPresets: {},
-  /**
-   * Modo streamer: una ventana aparte («TL App — Transmisión») con sólo la cancha,
-   * copiada a `fps` cuadros por segundo. Tu juego sigue sin límite. Se comparte
-   * esa ventana en Discord.
-   */
-  stream: { on: false, fps: 30, quality: 720, zoom: 1, score: true, crest: true, brb: true, pause: true, chat: false },
   looks: {
     saved: []
   },
