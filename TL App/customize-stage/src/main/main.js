@@ -2126,8 +2126,7 @@ app.on('web-contents-created', (_e, contents) => {
     contents.setWindowOpenHandler(({ url, frameName }) => {
       /* La ventana de transmisión del modo streamer: vacía (la arma el juego) y
          en el mismo proceso, así copiar la cancha es casi gratis. */
-      if (frameName === 'tvm-stream') logToApp('info', `modo streamer: piden la ventana (url «${url}»)`);
-      if (frameName === 'tvm-stream' && (!url || url === 'about:blank' || url === 'about:blank#blocked')) {
+      if (frameName === 'tvm-stream' && (!url || url === 'about:blank')) {
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {
@@ -2142,7 +2141,6 @@ app.on('web-contents-created', (_e, contents) => {
     });
     contents.on('did-create-window', (win, details) => {
       if (!details || details.frameName !== 'tvm-stream') return;
-      logToApp('info', 'modo streamer: ventana creada');
       // Una sola: si quedó una vieja (de otra sala), se cierra.
       if (streamWin && !streamWin.isDestroyed() && streamWin !== win) { try { streamWin.close(); } catch { /* ya estaba */ } }
       streamWin = win;
