@@ -217,7 +217,6 @@ function stateUses() {
   on(c.vip && c.vip.ballImage, 'Imagen de pelota');
   on(c.vip && c.vip.keystrokes && c.vip.keystrokes.enabled, 'Keystrokes');
   on(c.avatar && c.avatar.animated, 'Avatar animado');
-  on(c.stream && c.stream.on, 'Modo streamer');
   on(c.mapPresets && Object.keys(c.mapPresets).length, 'Presets de cancha');
   on(c.overlay && c.overlay.enabled, 'Overlay de FPS');
 }
