@@ -348,6 +348,40 @@ syncMinimap();
   }
   }
 
+  /* ── Controles en vivo ─────────────────────────────────────── */
+  {
+    const src = between(GP, 'const liveKeys = {', '/** Convierte el texto del storage');
+    const hs = fs.readFileSync(path.join(__dirname, '../../src/main/haxball-settings.js'), 'utf8');
+    const html = `<!doctype html><body><input id=chat><script>
+const module={exports:{}};(function(module){${hs}})(module);const haxball=module.exports;
+const safe=(f,...a)=>{try{return f(...a)}catch(e){console.error(e.message)}};const state={config:{keys:{}}};
+let store=new Map(Object.entries(haxball.HAXBALL_KEYS)),index=null;const liveSettings=()=>index;
+const inst={zz:store};let guardado=0;const real=()=>new Map([[haxball.KEYS_KEY,{get:()=>inst,set:()=>{guardado++}}]]);
+let engine=null;window.LOG=[];const act=(c)=>(engine||store).get(c);
+document.addEventListener('keydown',e=>{const a=act(e.code);if(a)LOG.push('+'+a)});document.addEventListener('keyup',e=>{const a=act(e.code);if(a)LOG.push('-'+a)});
+${src}
+<\/script>`.replace('<\\/script>', '</script>').replace('<\/script>', '</script>');
+    const p = await browser.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    await p.goto(write('teclas.html', html));
+    const set = (k) => p.evaluate((x) => { state.config.keys = x; applyKeysLive(document); }, k);
+    const mine = { KeyI: 'Up', KeyK: 'Down', KeyJ: 'Left', KeyL: 'Right', KeyP: 'Kick', KeyW: 'Kick' };
+    // 1: el juego deja tocar su mapa.
+    await p.evaluate(() => { index = real(); }); await set({}); await set(mine);
+    await p.keyboard.press('KeyI'); await p.keyboard.press('KeyW'); await p.keyboard.press('ArrowUp');
+    const one = await p.evaluate(() => ({ log: LOG.splice(0).join(' '), puente: liveKeys.bridge, guardado }));
+    check('controles: cambian en el acto, sin salir de la sala', one.log === '+Up -Up +Kick -Kick' && !one.puente && one.guardado === 1, JSON.stringify(one));
+    // 2: HaxBall cambió por dentro y el mapa no aparece: se traduce la tecla.
+    await p.reload(); await p.evaluate(() => { engine = new Map(Object.entries(haxball.HAXBALL_KEYS)); index = new Map(); }); await set({}); await set(mine);
+    await p.keyboard.press('KeyI'); await p.keyboard.press('KeyW'); await p.keyboard.press('ArrowUp');
+    await p.keyboard.down('KeyP'); await p.keyboard.down('KeyW'); await p.keyboard.up('KeyP'); await p.keyboard.up('KeyW');
+    const two = await p.evaluate(() => ({ log: LOG.splice(0).join(' '), puente: liveKeys.bridge }));
+    await p.focus('#chat'); await p.keyboard.type('hip'); const chat = await p.evaluate(() => [document.querySelector('#chat').value, LOG.splice(0).filter((x) => x === '+Up' || x === '+Kick').length]);
+    await p.evaluate(() => document.activeElement.blur()); await p.keyboard.down('KeyI'); await set({}); const stuck = await p.evaluate(() => LOG.splice(0).join(' ')); await p.keyboard.up('KeyI');
+    check('controles: si el juego no deja, se traducen igual', two.log === '+Up -Up +Kick -Kick +Kick +Kick -Kick' && two.puente, JSON.stringify(two));
+    check('controles: en el chat se escribe normal y nada queda apretado al cambiar', chat[0] === 'hip' && chat[1] === 0 && stuck === '+Up -Up' && errs.length === 0, JSON.stringify([chat, stuck]) + errs.join('|'));
+    await p.close();
+  }
+
   /* ── Final del partido ─────────────────────────────────────── */
   {
     // Los dos finales pasan por closeMatch, que avisa a la interfaz y no dibuja nada en la cancha.

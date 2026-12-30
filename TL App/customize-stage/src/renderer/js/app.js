@@ -99,25 +99,18 @@ const PANEL_TABS = {
     { id: 'fichas', label: 'tab.discs', hint: 'tab.discsHint',
       secs: ['jugador', 'pelota', 'fichaslook', 'aro', 'nombres'] },
     { id: 'partida', label: 'tab.ingame', hint: 'tab.ingameHint',
-      secs: ['partida', 'hudpartida', 'goles', 'statslook', 'teclashud', 'overlay', 'lista'] }
+      secs: ['partida', 'hudpartida', 'goles', 'statslook', 'overlay', 'lista'] },
+    { id: 'controles', label: 'tab.controls', hint: 'tab.controlsHint', secs: ['teclas', 'teclashud'] }
   ],
   ajustes: [
     { id: 'rapido', group: 'tabg.perf', label: 'tab.quick', hint: 'tab.quickHint', secs: ['perfil', 'respuesta'] },
     { id: 'graficos', group: 'tabg.perf', label: 'tab.gfx', hint: 'tab.gfxHint', secs: ['graficos', 'vista3d', 'graficosav'] },
     { id: 'red', group: 'tabg.perf', label: 'tab.net', hint: 'tab.netHint', secs: ['latencia', 'sistemaperf', 'red'] },
-    { id: 'controles', group: 'tabg.game', label: 'tab.controls', hint: 'tab.controlsHint', secs: ['teclas'] },
     { id: 'cliente', group: 'tabg.game', label: 'tab.client', hint: 'tab.clientHint', secs: ['cliente'] },
     { id: 'sonido', group: 'tabg.game', label: 'tab.sound', hint: 'tab.soundHint', secs: ['mezclador', 'audio', 'sonidos'] },
     { id: 'cuentas', group: 'tabg.game', label: 'tab.accounts', hint: 'tab.accountsHint', secs: ['identidades', 'discord'] },
     { id: 'sistema', group: 'tabg.game', label: 'tab.system', hint: 'tab.systemHint', secs: ['actualizaciones', 'config'] }
   ]
-};
-
-/** Las secciones que se abren en ventana propia, y qué decir en su tarjeta. */
-const MODAL_SECS = {
-  trazos: { title: 'visual.title', desc: 'launch.trazos' },
-  teclas: { title: 'keys.title', desc: 'launch.teclas' },
-  teclashud: { title: 'keys.hudTitle', desc: 'launch.teclashud' }
 };
 
 (function organizePanel() {
@@ -146,22 +139,6 @@ const MODAL_SECS = {
         if (!sec) continue;
         sec.dataset.tab = tab.id;
         inner.append(sec);
-
-        const meta = MODAL_SECS[id];
-        if (!meta) continue;
-        sec.dataset.modal = '1';
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'launch';
-        card.dataset.tab = tab.id;
-        card.dataset.launch = id;
-        card.innerHTML =
-          '<span class="launch__text"><b class="launch__title"></b><span class="launch__desc"></span></span>' +
-          '<span class="launch__go"></span>';
-        card.querySelector('.launch__title').dataset.i18n = meta.title;
-        card.querySelector('.launch__desc').dataset.i18n = meta.desc;
-        card.querySelector('.launch__go').dataset.i18n = 'launch.open';
-        sec.before(card);
       }
     }
   }
@@ -1076,10 +1053,6 @@ function paintHxPreview(box, panel) {
 function paintPreview() {
   const box = document.getElementById('pv');
   if (!box) return;
-  const modalCanvas = document.getElementById('pvCanvas2');
-  if (modalCanvas && window.TLPreview && state.config) {
-    requestAnimationFrame(() => { try { window.TLPreview.draw(modalCanvas, state.config); } catch (e) {} });
-  }
   const panel = document.getElementById('panel');
   const on = state.view === 'aspecto'
     && ['cancha', 'fichas'].includes(currentTab('aspecto'))
@@ -1229,7 +1202,9 @@ function undoInverse(patch, cur, def) {
   const out = {};
   for (const k of Object.keys(patch)) {
     const pv = patch[k];
-    if (pv && typeof pv === 'object' && !Array.isArray(pv)) {
+    // Lo que se guarda entero (las teclas) vuelve entero.
+    if (pv && typeof pv === 'object' && '__replace' in pv) out[k] = { __replace: undoClone(cur && cur[k]) || {} };
+    else if (pv && typeof pv === 'object' && !Array.isArray(pv)) {
       out[k] = undoInverse(pv, cur ? cur[k] : undefined, def ? def[k] : undefined);
     } else if (cur && typeof cur === 'object' && k in cur) {
       out[k] = undoClone(cur[k]);
@@ -1881,12 +1856,6 @@ function goToSection(page, sec) {
   if (target && target.dataset.tab) panelTab[page] = target.dataset.tab;
   if (target) { window.HX.goSec(page, sec); return; }
   setView(page);
-  requestAnimationFrame(() => {
-    const el = $(`[data-sec="${sec}"]`);
-    if (!el) return;
-    if (el.dataset.modal) openSecModal(sec);
-    else { setSecOpen(el, true); el.scrollIntoView({ block: 'start' }); }
-  });
 }
 
 /** Abrir una página parada en una solapa. */
@@ -1897,59 +1866,6 @@ function goToTab(page, tab) {
   const el = navPage(page);
   if (el) el.scrollTop = 0;
 }
-
-/*
- * ═══ Secciones en ventana propia ═══
- *
- * La sección se muda al contenedor de la ventana y vuelve a su lugar al cerrar:
- * no se copia ni se reescribe, así que todo lo que el resto de la app le tiene
- * enganchado (ids, escuchas, el redibujado) sigue funcionando igual.
- */
-let secModal = null;
-
-function openSecModal(id) {
-  if (secModal) closeSecModal();
-  const sec = $(`.page [data-sec="${id}"]`);
-  if (!sec) return;
-  const anchor = document.createComment(`sec:${id}`);
-  sec.before(anchor);
-  sec.classList.remove('is-tab-off');
-  $('#secModalBody').append(sec);
-  // Las líneas y tamaños se ven en el acto: una vista previa arriba de la ventana.
-  if (id === 'trazos') {
-    const pv = document.createElement('div');
-    pv.className = 'pv pv--modal';
-    pv.innerHTML = '<canvas id="pvCanvas2" width="1200" height="500"></canvas>';
-    $('#secModalBody').prepend(pv);
-  }
-  $('#secModal').hidden = false;
-  secModal = { sec, anchor, id };
-  paintPreview();
-  $('#secModalClose').focus();
-}
-
-function closeSecModal() {
-  if (!secModal) return;
-  const { sec, anchor } = secModal;
-  secModal = null;
-  const pv2 = $('.pv--modal');
-  if (pv2) pv2.remove();
-  if (anchor.parentNode) anchor.replaceWith(sec);
-  $('#secModal').hidden = true;
-  applyTab(state.view);
-}
-
-$('#secModalClose').addEventListener('click', closeSecModal);
-$('#secModalScrim').addEventListener('click', closeSecModal);
-/*
- * En el panel y no en `document`: el panel corta la propagación de los clics
- * (ver `PANEL_BLOCK_EVENTS`), así que un oyente de más arriba no los recibe nunca.
- * Las tarjetas se escuchan acá, donde el clic todavía llega.
- */
-$('#panel').addEventListener('click', (e) => {
-  const card = e.target.closest && e.target.closest('.launch');
-  if (card) openSecModal(card.dataset.launch);
-});
 
 /**
  * Limpia el filtro de TODAS las páginas.
@@ -2941,6 +2857,13 @@ function roomSkeleton() {
   return wrap;
 }
 
+/** «Limpiar todo»: la búsqueda y los filtros de la lista, de un toque. */
+function clearRoomFilters() {
+  $('#roomSearch').value = '';
+  applyRoomMode('all');
+  renderRooms();
+}
+
 function renderRooms() {
   const summary = $('#roomsSummary');
 
@@ -2969,7 +2892,7 @@ function renderRooms() {
     showRoomsMessage(emptyState(
       hasQuery ? t('rooms.noResults') : t('rooms.empty'),
       hasQuery ? t('rooms.noResultsText') : t('rooms.emptyText'),
-      { icon: hasQuery ? 'search' : 'rooms' }
+      { icon: hasQuery ? 'search' : 'rooms', actions: hasQuery ? [[t('rooms.clearAll'), clearRoomFilters]] : [] }
     ));
     syncJoinButton();
     return;
@@ -3409,8 +3332,9 @@ function roomRow(room) {
   fav.className = `rrow__fav${isFavorite(room.token) ? ' is-on' : ''}`;
   fav.type = 'button';
   fav.dataset.fav = '1';
-  fav.textContent = '★';
+  fav.textContent = isFavorite(room.token) ? '★' : '☆';
   fav.title = t('rooms.fav');
+  fav.setAttribute('aria-pressed', String(isFavorite(room.token)));
 
   if (mates) {
     const club = document.createElement('span');
@@ -4362,10 +4286,10 @@ function gameSettingRow(setting) {
    ══════════════════════════════════════════════════════════ */
 const PERF_GROUPS = {
   perfLatency: [
-    { key: 'highProcessPriority', label: 'Prioridad alta', description: 'Le pide más CPU a Windows.', restart: false },
+    { key: 'highProcessPriority', label: 'Prioridad alta', description: 'Windows atiende a la app antes que a los demás programas.', restart: false },
     { key: 'disableBackgroundThrottling', label: 'Sin freno en segundo plano', description: 'No baja el ritmo sin el foco.', restart: true },
-    { key: 'powerBoost', label: 'CPU despierta mientras jugás', description: 'Pone el plan de energía de Windows al máximo sólo durante la partida.', hint: 'Con «Equilibrado» Windows duerme núcleos y baja la frecuencia: cada tecla tiene que despertarlos. Al salir de la sala o cerrar la app vuelve tu plan de siempre. En notebook a batería gasta más.', restart: false },
-    { key: 'lowLatencyCanvas', label: 'Menos retardo de pantalla (recomendado)', description: 'La imagen sale sin esperar al compositor: más o menos un cuadro menos de retardo.', hint: 'Rinde más con «FPS sin límite» prendido. Viene apagado porque en algunas placas de video da parpadeos: si ves tirones o parpadeos, apagalo. Medilo con «Latencia de entrada» del overlay.', restart: true }
+    { key: 'powerBoost', label: 'Procesador al máximo mientras jugás', description: 'Windows no lo pone a ahorrar energía durante la partida.', hint: 'Con el plan «Equilibrado», Windows lo frena para gastar menos y a cada tecla le cuesta despertarlo. Al salir de la sala o cerrar la app vuelve tu plan de siempre. En notebook a batería gasta más.', restart: false },
+    { key: 'lowLatencyCanvas', label: 'Menos retardo de pantalla (recomendado)', description: 'Lo que hacés se ve un poquito antes en la pantalla.', hint: 'Rinde más con «FPS sin límite» prendido. Viene apagado porque en algunas placas de video da parpadeos: si ves tirones o parpadeos, apagalo. Se mide con «Latencia de entrada», en el panel de datos.', restart: true }
   ],
   perfGpu: [
     /*
@@ -4374,12 +4298,12 @@ const PERF_GROUPS = {
      * configs viejas, o traído de otra PC por la sincronización— quedaba con los
      * FPS clavados en el refresco del monitor y sin ninguna forma de volver.
      */
-    { key: 'unlockFps', label: 'FPS sin límite', description: 'Deja pasar los FPS del refresco del monitor.', hint: 'Apaga el V-Sync. Si igual quedan clavados en los Hz de tu monitor, revisá que el panel de tu placa de video (NVIDIA, AMD o Intel) no tenga la sincronización vertical forzada.', restart: true },
+    { key: 'unlockFps', label: 'FPS sin límite', description: 'El juego dibuja todo lo rápido que pueda, sin frenarse por el monitor.', hint: 'Si igual quedan clavados en los Hz de tu monitor, fijate en el programa de tu placa de video (NVIDIA, AMD o Intel) que no esté forzada la sincronización vertical.', restart: true },
     { key: 'flatGraphics', label: 'Gráficos planos', description: 'Saca texturas y sombras de la cancha.', restart: false },
-    { key: 'gpuRasterization', label: 'Rasterizado por GPU', description: 'Descarga el dibujado en la placa de video.', restart: true },
-    { key: 'zeroCopy', label: 'Copia cero', description: 'Menos copias de memoria por cuadro.', restart: true },
+    { key: 'gpuRasterization', label: 'Dibujar con la placa de video', description: 'Le saca ese trabajo al procesador.', restart: true },
+    { key: 'zeroCopy', label: 'Dibujo más directo', description: 'Le ahorra pasos a la placa de video en cada cuadro.', restart: true },
     { key: 'highPerformanceGpu', label: 'Usar la placa dedicada', description: 'Pide la placa buena, no la integrada.', restart: true },
-    { key: 'forceGpu', label: 'Forzar aceleración', description: 'Ignora la lista de drivers bloqueados.', hint: 'Activalo sólo si el cliente no te está tomando la placa de video.', restart: true }
+    { key: 'forceGpu', label: 'Usar la placa de video sí o sí', description: 'Aunque Windows diga que no es compatible.', hint: 'Prendelo sólo si la app no te está usando la placa de video.', restart: true }
   ],
   perfSystem: [
     // La publicidad de haxball.com ya no se carga nunca y no hay interruptor:
@@ -4388,9 +4312,9 @@ const PERF_GROUPS = {
     { key: 'noOcclusionPause', label: 'No pausar si algo tapa la ventana', description: 'Windows pausa si cree que está tapada.', restart: true },
     { key: 'lightSim', label: 'Simulación liviana', description: 'Con FPS muy altos, reusa la física del cuadro anterior en vez de recalcularla en cada uno.', hint: 'Cada cuadro dibujado clona y vuelve a simular la sala; a 900+ FPS son miles de pasos por segundo. Esto los baja sin cambiar lo que ves (máx. 4 ms de diferencia). Con tope de 144 Hz o menos no hace nada. Se aplica al recargar la sala.' },
     { key: 'startFullscreen', label: 'Abrir en pantalla completa', description: 'La app arranca ya en pantalla completa, antes de que haya un juego andando.', hint: 'Para PCs que se traban o se congelan al apretar F11 con una partida abierta: entrando así el cambio no ocurre con el juego corriendo. Con F11 igual podés salir y volver a entrar.', restart: true },
-    { key: 'windowsTweaks', label: 'Ajustes de Windows para el juego', description: 'Pide la GPU de alto rendimiento y saca las «optimizaciones de pantalla completa» de Windows para Haxtral.', hint: 'Escribe dos valores en tu usuario de Windows (no pide administrador) y se aplican al reabrir la app. Al apagarlo se borran. Ayuda en notebooks con dos placas y con los tirones al pasar a pantalla completa.', restart: true },
-    { key: 'lowLatencyAudio', label: 'Audio de baja latencia', description: 'Usa WASAPI, la ruta de audio de Windows con menos demora. Apagalo sólo si tenés problemas de sonido.', restart: true },
-    { key: 'disableHardwareAcceleration', label: 'Desactivar aceleración por hardware', description: 'Sólo para diagnosticar: el render pasa a la CPU.', hint: 'Va bastante más lento. Sirve para saber si una falla gráfica viene del driver de video.', restart: true }
+    { key: 'windowsTweaks', label: 'Ajustes de Windows para el juego', description: 'Elige la placa de video más potente y evita cortes en pantalla completa.', hint: 'Escribe dos valores en tu usuario de Windows (no pide administrador) y se aplican al reabrir la app. Al apagarlo se borran. Ayuda en notebooks con dos placas y con los tirones al pasar a pantalla completa.', restart: true },
+    { key: 'lowLatencyAudio', label: 'Sonido sin demora', description: 'Los sonidos salen antes. Apagalo sólo si se escucha mal.', restart: true },
+    { key: 'disableHardwareAcceleration', label: 'No usar la placa de video', description: 'Sólo para probar si una falla viene de ahí. Va mucho más lento.', hint: 'Si con esto prendido la falla desaparece, actualizá el controlador de tu placa de video.', restart: true }
   ]
 };
 
@@ -4805,8 +4729,6 @@ function activeKeys() {
   return state.liveKeys || (state.schema && state.schema.defaultKeys) || {};
 }
 
-let capturingFor = null;
-
 /*
  * Con qué tecla se abre el resumen del partido.
  *
@@ -4819,7 +4741,7 @@ let capturingFor = null;
  * preload (overlay, amigos y pantalla completa).
  */
 const SUMMARY_KEYS = [
-  { value: 'Tab', label: 'Tab', note: { es: 'le saca el chat a HaxBall', en: 'takes chat away from HaxBall' } },
+  { value: 'Tab', label: 'Tab', note: { es: 'sin chat', en: 'no chat' } },
   { value: 'F1', label: 'F1', note: null },
   { value: 'F2', label: 'F2', note: null },
   { value: 'F4', label: 'F4', note: null },
@@ -4834,7 +4756,7 @@ function renderSummaryKey() {
   const options = SUMMARY_KEYS.map((opt) => {
     const name = opt.label || t('keys.summaryNone');
     const note = opt.note && (isEn() ? opt.note.en : opt.note.es);
-    return [opt.value, note ? `${name} — ${note}` : name];
+    return [opt.value, note ? `${name} (${note})` : name];
   });
   // Una tecla que no está en la lista (config a mano) no se pierde: se agrega.
   if (typeof current === 'string' && current && !SUMMARY_KEYS.some((o) => o.value === current)) {
@@ -4869,13 +4791,13 @@ function renderSummaryKey() {
       const keys = activeKeys();
       const hasChat = Object.keys(keys).some((code) => keys[code] === 'ToggleChat');
       if (!hasChat) {
-        await bindKey('Tab', 'ToggleChat');
+        await patchConfig({ keys: { __replace: { ...keys, Tab: 'ToggleChat' } } });
+        renderKeys();
         toast(t('keys.summaryChatBack'), 'ok');
         return;
       }
     }
-    renderSummaryKey();
-    scheduleGameReload();
+    renderKeys();
     }
   }));
 }
@@ -4945,7 +4867,7 @@ function renderToggleKeys() {
         if (msg) { toast(msg, 'err'); renderToggleKeys(); return; }
       }
       await patchConfig({ general: { [k]: code || '' } });
-      renderToggleKeys();
+      renderKeys();
     };
     return selectRow({
       label, hint, id: `tk-${k}`, options: opts, value: cur,
@@ -4962,94 +4884,16 @@ function renderToggleKeys() {
   }));
 }
 
+/** El teclado dibujado y las teclas de la app (el dibujo vive en teclado.js). */
 function renderKeys() {
-  const lang = isEn() ? 'en' : 'es';
-  const keys = activeKeys();
-  const list = $('#keyList');
-  list.replaceChildren();
   renderSummaryKey();
   renderToggleKeys();
-
-  for (const action of state.schema.actions) {
-    const row = document.createElement('div');
-    row.className = 'keyrow';
-
-    const name = document.createElement('strong');
-    name.className = 'keyrow__name';
-    name.textContent = ACTION_LABELS[lang][action] || action;
-
-    const chips = document.createElement('div');
-    chips.className = 'keyrow__chips';
-
-    const bound = Object.keys(keys).filter((code) => keys[code] === action);
-    for (const code of bound) {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'keychip';
-      chip.title = `${code} — ${t('keys.remove')}`;
-      chip.textContent = keyLabel(code);
-      // Dejar una acción sin ninguna tecla te deja sin poder moverte.
-      chip.disabled = bound.length < 2;
-      chip.addEventListener('click', () => unbindKey(code));
-      chips.append(chip);
-    }
-
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = `keyadd${capturingFor === action ? ' is-capturing' : ''}`;
-    // El latido mientras espera una tecla es la única señal de que está
-    // escuchando, así que sobrevive al interruptor de animaciones.
-    if (capturingFor === action) add.dataset.keepMotion = '';
-    add.textContent = capturingFor === action ? t('keys.press') : '+';
-    add.addEventListener('click', () => startCapture(action));
-    chips.append(add);
-
-    row.append(name, chips);
-    list.append(row);
-  }
-}
-
-function startCapture(action) {
-  capturingFor = capturingFor === action ? null : action;
-  renderKeys();
-}
-
-/**
- * Mientras se espera una tecla, el resto de la app no la ve: si no, capturar
- * Espacio o una flecha además scrolleaba o activaba un botón.
- */
-window.addEventListener('keydown', (e) => {
-  if (!capturingFor) return;
-  e.preventDefault();
-  e.stopPropagation();
-
-  const action = capturingFor;
-  capturingFor = null;
-  if (e.code === 'Escape') return renderKeys();
-  bindKey(e.code, action);
-}, true);
-
-async function bindKey(code, action) {
-  const next = { ...activeKeys(), [code]: action };
-  await patchConfig({ keys: next });
-  renderKeys();
-  scheduleGameReload();
-}
-
-async function unbindKey(code) {
-  const next = { ...activeKeys() };
-  delete next[code];
-  // `patchConfig` hace merge profundo, así que borrar una clave requiere
-  // reemplazar el objeto entero: se manda con la marca de reemplazo.
-  await patchConfig({ keys: { __replace: next } });
-  renderKeys();
-  scheduleGameReload();
+  window.HXKeys.render();
 }
 
 $('#keysReset').addEventListener('click', async () => {
   await patchConfig({ keys: { __replace: {} } });
   renderKeys();
-  scheduleGameReload();
   toast(t('keys.wasReset'), 'ok');
 });
 
@@ -5106,7 +4950,7 @@ const LOOK_SWITCHES = {
 
 const OVERLAY_SWITCHES = {
   es: [
-    { key: 'enabled', label: 'Mostrar overlay', description: 'Panel flotante con tus datos en vivo.' },
+    { key: 'enabled', label: 'Mostrar panel de datos', description: 'Panel flotante con tus datos en vivo.' },
     { key: 'showFps', label: 'FPS', description: null },
     { key: 'showPing', label: 'Ping', description: 'Se lee de la lista de jugadores.' },
     { key: 'showLatency', label: 'Latencia de entrada', description: 'Tecla → cuadro del juego, en ms.', hint: 'No es el ping (eso es la red). Sirve para comparar antes y después de tocar los ajustes de rendimiento.' },
@@ -5874,7 +5718,7 @@ async function checkKeyResponse() {
   $('#respOpen').textContent = en ? 'Open Windows keyboard settings' : 'Abrir ajustes de teclado de Windows';
   $('#respHelp').textContent = en
     ? 'To measure any change, turn on “Input latency” in the overlay (Rendering) and compare the milliseconds.'
-    : 'Para medir cualquier cambio, prendé «Latencia de entrada» en el overlay y compará los milisegundos.';
+    : 'Para medir cualquier cambio, prendé «Latencia de entrada» en el panel de datos y compará los milisegundos.';
   let r = null;
   try { r = await tvm.perfKeys.check(); } catch (e) { r = null; }
   const st = $('#respStatus');
@@ -9949,7 +9793,7 @@ $('#authNew').addEventListener('click', async () => {
    ══════════════════════════════════════════════════════════ */
 const SYSTEM_SWITCHES = {
   es: [
-    { key: 'launchOnStartup', label: 'Abrir con Windows', description: 'El cliente arranca al iniciar sesión.' },
+    { key: 'launchOnStartup', label: 'Abrir con Windows', description: 'La app se abre sola al prender la PC.' },
     { key: 'confirmOnExit', label: 'Confirmar antes de cerrar', description: 'Sólo pregunta si estás en medio de una partida.' },
     { key: 'welcomeSummary', label: 'Resumen al abrir', description: 'Muestra tu racha, partidos, goles y horas jugadas en la pantalla de inicio.' }
   ],
@@ -10258,7 +10102,7 @@ async function applyDiscord() {
    verificación del sha256) está en el proceso principal.
    ══════════════════════════════════════════════════════════ */
 const UPDATE_SWITCH = {
-  es: { label: 'Buscar al abrir', description: 'Consulta el feed una vez por arranque.', hint: 'No descarga nada por su cuenta: sólo avisa.' },
+  es: { label: 'Buscar al abrir', description: 'Se fija si hay una versión nueva cada vez que abrís la app.', hint: 'No descarga nada por su cuenta: sólo avisa.' },
   en: { label: 'Check on launch', description: 'Queries the feed once per start.', hint: 'It never downloads anything on its own: it only tells you.' }
 };
 
@@ -11436,7 +11280,6 @@ function flushPlayTime() {
 /* ── Atajos ─────────────────────────────────────────────── */
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (secModal) { e.preventDefault(); closeSecModal(); return; }
     if (!$('#askModal').hidden) { e.preventDefault(); closeAsk(null); return; }
     if (!$('#themeModal').hidden) { e.preventDefault(); $('#themeModal').hidden = true; return; }
     if (!$('#createModal').hidden) { e.preventDefault(); closeCreateModal(); return; }
@@ -13068,7 +12911,7 @@ function paintHost() {
   if (!s) return;
   const live = !!(s.running || s.starting);
   const tag = $('#hostTag');
-  if (tag) tag.textContent = s.running ? 'en el aire' : s.starting ? 'iniciando…' : 'apagada';
+  if (tag) { tag.hidden = !s.running && !s.starting; tag.textContent = s.running ? 'En el aire' : 'Abriendo…'; }
   if ($('#hostForm')) $('#hostForm').hidden = live;
   if ($('#hostLive')) $('#hostLive').hidden = !live;
   if ($('#hostGo')) $('#hostGo').hidden = live;
@@ -13470,7 +13313,6 @@ function initCollapsibles() {
     const page = navPage(name);
     if (!page || !PANEL_TABS[name]) continue;
     for (const sec of $$('.page__inner > .sec[data-tab]', page)) {
-      if (sec.dataset.modal) continue;
       const head = $('.sec__head', sec);
       if (!head || head.dataset.fold) continue;
       head.dataset.fold = '1';
@@ -13500,7 +13342,7 @@ function renderTabBar(page) {
     if (head) head.after(bar); else inner.prepend(bar);
   }
   const cur = currentTab(page);
-  const secs = $$('.page__inner > .sec[data-tab]', el).filter((sec) => sec.dataset.tab === cur && !sec.dataset.modal && !sec.hidden);
+  const secs = $$('.page__inner > .sec[data-tab]', el).filter((sec) => sec.dataset.tab === cur && !sec.hidden);
   const chips = secs.map((sec) => {
     const b = document.createElement('button');
     b.type = 'button';

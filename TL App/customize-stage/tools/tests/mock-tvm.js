@@ -18,7 +18,7 @@
   const replies = {
     'config.get': () => H.cfg,
     'config.schema': () => H.schema,
-    'config.set': (p) => { for (const k in p) H.cfg[k] = Object.assign({}, H.cfg[k], p[k]); return H.cfg; },
+    'config.set': (p) => { for (const k in p) H.cfg[k] = p[k] && p[k].__replace ? JSON.parse(JSON.stringify(p[k].__replace)) : Object.assign({}, H.cfg[k], p[k]); return H.cfg; },
     'theme.vars': (a, id) => H.vars[id || theme],
     // Las pruebas pueden dejar en window.__SBCSS el CSS de verdad de cada marcador (ver game.cjs).
     'theme.scoreboards': (ids) => { const o = {}; for (const i of ids || []) o[i] = (window.__SBCSS || {})[i] || ''; return o; },

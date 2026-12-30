@@ -86,7 +86,7 @@
     node.querySelector('.rrow__players').before(bar);
     const left = Math.max(0, (room.maxPlayers || 0) - (room.players || 0));
     const free = el('span', 'rrow__free');
-    free.append(el('span', 'rrow__left', left ? say(left === 1 ? 'Queda 1 lugar' : `${left} lugares`, left === 1 ? '1 spot left' : `${left} spots`) : say('Llena', 'Full')));
+    free.append(el('span', 'rrow__left', left ? '' : say('Llena', 'Full')));
     node.append(free);
     const club = node.querySelector('.rrow__club');
     if (club) { const n = club.textContent.trim(); club.replaceChildren(document.createTextNode(say(`${n} de Haxtral`, `${n} on Haxtral`))); }
@@ -337,6 +337,7 @@
     let h = nav.querySelector('.hxptitle');
     if (!h) { h = el('h1', 'hxptitle'); nav.prepend(h); }
     h.textContent = t(NAV_PAGE_LABEL[state.view] || 'nav.config');
+    document.querySelector('#panel .panel__card').setAttribute('aria-label', h.textContent);
   }
 
   /* ── Personalización y Configuración ──────────────────────────────────────
@@ -415,6 +416,7 @@
   function show(name, m, sec, keep) {
     const page = navPage(name), panel = document.getElementById('panel');
     if (!page) return;
+    if (window.HXKeys) window.HXKeys.stop();
     const was = S.last; S.last = `${name}|${m}|${currentTab(name)}`;
     S.mode[name] = m; if (sec) S.sec[name] = sec;
     applyTab(name);
@@ -531,9 +533,9 @@
   function pvKind() {
     if (state.view !== 'aspecto' || document.getElementById('panel').classList.contains('is-searching')) return '';
     if (mode() !== 'sec') return '';
-    return currentTab('aspecto');
+    return currentTab('aspecto') === 'controles' ? '' : currentTab('aspecto');
   }
-  const WHERE = { partida: 'chat', hudpartida: 'score', goles: 'goal', statslook: 'stats', teclashud: 'keys', overlay: 'stats', lista: 'list' };
+  const WHERE = { partida: 'chat', hudpartida: 'score', goles: 'goal', statslook: 'stats', overlay: 'stats', lista: 'list' };
   function paintSide(draw) {
     const box = document.getElementById('pv'), kind = pvKind();
     box.dataset.kind = kind;
@@ -575,8 +577,8 @@
     const [room, maps, opts] = form.querySelectorAll('.hcard');
     const $$id = (id) => document.getElementById(id);
     room.querySelector('.hcard__t').textContent = say('Tu sala', 'Your room');
-    for (const [id, es, e] of [['hostName', 'Nombre', 'Name'], ['hostMax', 'Lugares', 'Spots'], ['hostPass', 'Clave', 'Password'], ['hostAdminKey', 'Clave de admin', 'Admin key'], ['hostNick', 'Tu nombre en la sala', 'Your name in the room']]) form.querySelector(`label[for="${id}"]`).textContent = say(es, e);
-    $$id('hostPass').placeholder = say('Sin clave', 'No password'); $$id('hostAdminKey').placeholder = '!admin clave'; $$id('hostNick').placeholder = say('Quedás de admin', 'You become admin');
+    for (const [id, es, e] of [['hostName', 'Nombre', 'Name'], ['hostMax', 'Lugares', 'Spots'], ['hostPass', 'Contraseña', 'Password'], ['hostAdminKey', 'Contraseña de admin', 'Admin password'], ['hostNick', 'Tu nombre en la sala', 'Your name in the room']]) form.querySelector(`label[for="${id}"]`).textContent = say(es, e);
+    $$id('hostPass').placeholder = say('Abierta', 'Open'); $$id('hostAdminKey').placeholder = say('Para el comando !admin', 'For !admin'); $$id('hostNick').placeholder = say('Quedás de admin', 'You become admin');
     room.append($$id('hostListed').closest('label'), $$id('hostRecordRow'), $$id('hostScriptRow'));
     // La cancha: se elige tocando y abajo queda el mapa que usa.
     maps.querySelector('.hcard__t').textContent = say('Cancha', 'Pitch');
@@ -669,7 +671,33 @@
     if (n < 100) setTimeout(() => whenTab(run, n + 1), 80);
   }
 
+  /**
+   * Nombres para quien usa lector de pantalla: el control toma el de su renglón. Y con una
+   * ventana abierta, el Tab da la vuelta adentro en vez de irse a lo que quedó atrás.
+   */
+  function nameControls(root) {
+    for (const r of (root || document).querySelectorAll('.row')) {
+      const name = nameOf(r); if (!name) continue;
+      for (const c of r.querySelectorAll('.row__ctl :is(input, select, [role="switch"])')) if (!c.getAttribute('aria-label') && !(c.labels && c.labels.length)) c.setAttribute('aria-label', name);
+    }
+    for (const c of (root || document).querySelectorAll('.colorinput:not([aria-label])')) c.setAttribute('aria-label', c.title || say('Elegir color', 'Pick a colour'));
+    for (const [q, es, e] of [['#roomSort', 'Ordenar salas', 'Sort rooms'], ['#replaySort', 'Ordenar replays', 'Sort replays']]) { const c = document.querySelector(q); if (c) c.setAttribute('aria-label', say(es, e)); }
+    for (const b of document.querySelectorAll('[role="tablist"] > button:not([role])')) b.setAttribute('role', 'tab');
+  }
+  function trapTab(e) {
+    if (e.key !== 'Tab') return;
+    const open = [...document.querySelectorAll('.hxwin, .modal:not([hidden]), .gate.notice:not([hidden]), .kicknote:not([hidden])')].filter((m) => m.offsetWidth).pop();
+    if (!open) return;
+    const all = [...open.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')].filter((x) => !x.disabled && x.offsetWidth && x.tabIndex >= 0);
+    if (!all.length) return;
+    const at = all.indexOf(document.activeElement), next = e.shiftKey ? (at <= 0 ? all.length - 1 : at - 1) : (at === all.length - 1 || at < 0 ? 0 : at + 1);
+    e.preventDefault(); all[next].focus();
+  }
+
   function init() {
+    document.addEventListener('keydown', trapTab, true);
+    let q = 0; const names = () => { if (!q) q = requestAnimationFrame(() => { q = 0; if (state.view !== 'play') nameControls(document.getElementById('panel')); }); };
+    new MutationObserver(names).observe(document.getElementById('panel'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); nameControls();
     // Igual en las dos interfaces: avisos apilados, vista previa en su columna y Hostear.
     const ts = document.getElementById('toasts'), ns = document.querySelector('.notestack'); if (ts && ns) ns.append(ts);
     const pv = document.getElementById('pv'); if (pv) document.querySelector('#panel .panel__body').append(pv);

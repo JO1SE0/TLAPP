@@ -151,8 +151,8 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       o.pv = b.left >= a.right - 20 && b.width > 300 && [...document.querySelectorAll('#pv figcaption')].every((c) => c.getBoundingClientRect().top >= c.previousElementSibling.getBoundingClientRect().bottom - 1);
       const i = $q('#settingsSearch'); i.value = 'color'; i.dispatchEvent(new Event('input', { bubbles: true })); await w(200); o.busca = !$q('#pv').offsetHeight && document.querySelectorAll('.pnav__i').length > 3;
       i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); await w(100);
-      goToSection('ajustes', 'teclas'); await w(300); o.teclas = !!$q('[data-sec=teclas] .sec__body').offsetHeight && $q('#secModal').hidden;
-      o.repite = document.querySelectorAll('.panel .launch').length && ![...document.querySelectorAll('.panel .launch')].some((e) => e.offsetHeight);
+      goToSection('ajustes', 'teclas'); await w(300); o.teclas = state.view === 'aspecto' && !!$q('.kbd__plate').offsetHeight && $q('.hxcat h2').textContent === 'Controles';
+      o.repite = !document.querySelector('.panel .launch');
       return o;
     });
     check('ajustes: ancho cómodo, sin estirar', r.ancho > 500 && r.ancho < 860, String(r.ancho));
@@ -160,6 +160,39 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
     check('ajustes: Favoritos muestra los títulos, y al tocar uno te lleva', r.fav && r.lleva && r.titulos, JSON.stringify(r));
     check('ajustes: vista previa al costado y con el texto aparte', r.pv && r.busca, JSON.stringify(r));
     check('ajustes sin errores', errs.length === 0, errs.join(' | '));
+    await p.close();
+  }
+
+  // El teclado: elegir, tocar, apretar, no quedarse sin teclas
+  {
+    const { p, errs } = await open({ width: 1920, height: 1080 });
+    await p.evaluate(async () => { const s = document.querySelector('#splash'); if (s) s.remove(); document.querySelector('#startForm').requestSubmit(); await new Promise((r) => setTimeout(r, 1500)); goToSection('aspecto', 'teclas'); });
+    await p.waitForTimeout(500);
+    const cap = (c) => `.kc[data-code="${c}"]`, act = (c) => p.evaluate((x) => (activeKeys()[x] || ''), c);
+    const r = {};
+    r.dib = await p.evaluate(() => { const b = [...document.querySelectorAll('.kc')].map((e) => ({ c: e.dataset.code, r: e.getBoundingClientRect() })); const pl = document.querySelector('.kbd__plate').getBoundingClientRect(); let pisa = 0; for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const x = b[i].r, y = b[j].r; if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) pisa++; } return { n: b.length, pisa, fuera: b.filter((k) => k.r.right > pl.right || k.r.bottom > pl.bottom || k.r.width < 20).length, rep: b.length - new Set(b.map((k) => k.c)).size }; });
+    await p.click('.ka--kick'); await p.click(cap('KeyJ')); await p.waitForTimeout(150); r.clic = await act('KeyJ');
+    await p.keyboard.press('KeyK'); await p.waitForTimeout(150); r.apretar = await act('KeyK'); r.suelta = await p.evaluate(() => !document.querySelector('.ka.is-on'));
+    await p.click(cap('KeyG')); await p.waitForTimeout(150); await p.click('.kbd__menu .ka--chat'); await p.waitForTimeout(150); r.menu = await act('KeyG');
+    await p.click(cap('KeyG')); await p.click('.kbd__opt--no'); await p.waitForTimeout(150); r.libre = await act('KeyG');
+    await p.evaluate(async () => { undoLast = 0; await HXKeys.assign('KeyH', 'Up'); const con = activeKeys().KeyH; await undoLastChange(); window.__des = [con, activeKeys().KeyH || '', activeKeys().KeyK]; }); r.deshacer = (await p.evaluate(() => window.__des)).join();
+    await p.evaluate(() => patchConfig({ keys: { __replace: { KeyW: 'Up', KeyS: 'Down', KeyA: 'Left', KeyD: 'Right', Space: 'Kick' } } })); await p.evaluate(() => renderKeys());
+    await p.evaluate(() => HXKeys.assign('Space', null)); r.ultima = await act('Space');
+    await p.evaluate(() => HXKeys.assign('F3', 'Kick')); r.app = await act('F3');
+    r.sinRecarga = await p.evaluate(() => !reloadPending);
+    check('teclado: dibujado entero, sin pisarse ni repetirse', r.dib.n > 95 && !r.dib.pisa && !r.dib.fuera && !r.dib.rep, JSON.stringify(r.dib));
+    check('teclado: se asigna tocando, apretando o desde la tecla', r.clic === 'Kick' && r.apretar === 'Kick' && r.suelta && r.menu === 'ToggleChat' && r.libre === '' && r.deshacer === 'Up,,Kick', JSON.stringify(r));
+    check('teclado: no te deja sin teclas ni pisa las de la app, y no recarga la sala', r.ultima === 'Kick' && r.app === '' && r.sinRecarga, JSON.stringify(r));
+    // Tab adentro de una ventana, limpiar filtros y nombres para lectores
+    const a = await p.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), o = {}; await w(100);
+      o.sinNombre = [...document.querySelectorAll('.panel .row__ctl :is(select, [role="switch"], input[type="range"], input[type="color"])')].filter((e) => !e.getAttribute('aria-label') && !(e.labels && e.labels.length) && !e.getAttribute('title') && !e.textContent.trim()).map((e) => e.id || e.className);
+      setView('play'); const q = document.querySelector('#roomSearch'); q.value = 'zzzz'; q.dispatchEvent(new Event('input', { bubbles: true })); await w(400); const b = document.querySelector('#roomList .empty__actions button, .rpanel .empty__actions button'); o.boton = !!b; if (b) b.click(); await w(300); o.limpio = q.value === '' && document.querySelectorAll('.rrow').length > 5;
+      document.querySelector('#actCreate').click(); await w(200); return o; });
+    for (let i = 0; i < 12; i++) await p.keyboard.press('Tab');
+    a.tab = await p.evaluate(() => !!document.activeElement.closest('#createModal'));
+    check('accesible: controles con nombre y el Tab no se escapa de la ventana', a.sinNombre.length === 0 && a.tab, JSON.stringify(a));
+    check('salas: sin resultados se limpia de un toque', a.boton && a.limpio, JSON.stringify(a));
+    check('teclado sin errores', errs.length === 0, errs.join(' | '));
     await p.close();
   }
 

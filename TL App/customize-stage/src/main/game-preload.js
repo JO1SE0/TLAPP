@@ -315,6 +315,7 @@ function writeGameSettings() {
   // Y lo mismo, pero al juego que ya está corriendo: el localStorage sólo lo
   // mira al arrancar. Sin esto nada de lo de arriba se ve hasta recargar.
   safe(applyGameSettingsLive, gameDocument(), values);
+  safe(applyKeysLive, gameDocument());
 
   return written;
 }
@@ -444,6 +445,108 @@ function applyGameSettingsLive(doc, values) {
   }
   _isSyncingLive = false;
   return changed;
+}
+
+/* ── Controles en vivo ───────────────────────────────────────────────────────
+ *
+ * Con las teclas pasaba lo mismo que con los demás ajustes: el juego las lee una vez
+ * y se queda con su copia, así que cambiarlas en la app no servía hasta salir y volver
+ * a entrar. Hay dos caminos y siempre queda andando uno:
+ *
+ *   1. El de adentro. El juego guarda «tecla → acción» en un mapa que cuelga de la
+ *      opción `player_keys`. Se lo llena con las teclas nuevas y ya está.
+ *   2. El de afuera, si ese mapa no aparece (HaxBall cambió por dentro): la tecla que
+ *      apretás se traduce, en el mismo instante, a una que el juego ya conozca para
+ *      esa acción. Sin cambios pendientes no traduce nada.
+ */
+const liveKeys = { boot: null, want: null, bridge: false, docs: new WeakSet(), held: new Map() };
+
+/** El mapa «tecla → acción» que tiene adentro la opción del juego, o null si no se reconoce. */
+function keyStoreOf(value) {
+  const good = (a) => haxball.ACTIONS.includes(a);
+  const look = (o, deep) => {
+    if (!o || typeof o !== 'object') return null;
+    if (typeof o.get === 'function' && typeof o.set === 'function' && typeof o.clear === 'function' && typeof o.forEach === 'function') {
+      const all = []; o.forEach((v, k) => all.push([k, v]));
+      return all.length && all.every(([k, v]) => typeof k === 'string' && good(v))
+        ? { read: () => { const m = {}; o.forEach((v, k) => { m[k] = v; }); return m; }, write: (m) => { o.clear(); for (const k of Object.keys(m)) o.set(k, m[k]); } } : null;
+    }
+    const names = Object.keys(o);
+    if (names.length && names.every((k) => good(o[k]))) {
+      return { read: () => ({ ...o }), write: (m) => { for (const k of Object.keys(o)) delete o[k]; Object.assign(o, m); } };
+    }
+    if (deep > 0) for (const k of names) { const hit = look(o[k], deep - 1); if (hit) return hit; }
+    return null;
+  };
+  return look(value, 2);
+}
+
+const sameKeys = (a, b) => { const x = Object.keys(a), y = Object.keys(b); return x.length === y.length && x.every((k) => a[k] === b[k]); };
+
+/** Pone las teclas elegidas en el juego que ya está andando. */
+function applyKeysLive(doc) {
+  const own = haxball.cleanKeys(state.config.keys || {});
+  const want = Object.keys(own).length ? own : { ...haxball.HAXBALL_KEYS };
+  const before = liveKeys.want;
+  liveKeys.want = want;
+  if (!before || sameKeys(before, want)) { if (!liveKeys.boot) liveKeys.boot = want; return; }
+  releaseHeldKeys(doc);
+  let inside = false;
+  try {
+    const opt = (liveSettings(doc) || new Map()).get(haxball.KEYS_KEY);
+    const value = opt && opt.get();
+    const store = keyStoreOf(value);
+    if (store) {
+      store.write(want);
+      inside = sameKeys(store.read(), want);
+      // Escribir por la opción guarda además el valor donde lo guarda el juego.
+      if (inside) { try { opt.set(value); } catch { /* ya quedó en memoria, que es lo que cuenta */ } }
+    }
+  } catch { inside = false; }
+  liveKeys.bridge = !inside && !sameKeys(liveKeys.boot, want);
+  if (inside) liveKeys.boot = want;
+  if (liveKeys.bridge) bridgeKeys(doc);
+}
+
+/** Lo que estaba apretado con el mapa anterior se suelta: si no, la ficha queda andando sola. */
+function releaseHeldKeys(doc) {
+  const view = doc && doc.defaultView;
+  if (view) for (const code of liveKeys.held.values()) sendKey(view, doc.body || doc, 'keyup', code, null);
+  liveKeys.held.clear();
+}
+
+function sendKey(view, target, type, code, src) {
+  const e = new view.KeyboardEvent(type, { code, key: src ? src.key : '', bubbles: true, cancelable: true, repeat: !!(src && src.repeat) });
+  e.__tvmBridge = true;
+  target.dispatchEvent(e);
+}
+
+/** El camino de afuera: traduce la tecla que apretás a una que el juego tenga para esa acción. */
+function bridgeKeys(doc) {
+  const view = doc && doc.defaultView;
+  if (!view || liveKeys.docs.has(view)) return;
+  liveKeys.docs.add(view);
+  const on = (type) => view.addEventListener(type, (e) => {
+    if (!liveKeys.bridge || e.__tvmBridge) return;
+    const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    if (typing && type === 'keydown') return;
+    const was = liveKeys.boot[e.code], now = liveKeys.want[e.code];
+    if (type === 'keydown') {
+      if (was === now) return;
+      const as = now && Object.keys(liveKeys.boot).find((c) => liveKeys.boot[c] === now);
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (!as) return;
+      liveKeys.held.set(e.code, as);
+      sendKey(view, t || doc, 'keydown', as, e);
+    } else if (liveKeys.held.has(e.code)) {
+      const as = liveKeys.held.get(e.code);
+      liveKeys.held.delete(e.code);
+      e.stopImmediatePropagation();
+      // Dos teclas para lo mismo: recién se suelta al soltar la última.
+      if (![...liveKeys.held.values()].includes(as)) sendKey(view, t || doc, 'keyup', as, e);
+    } else if (was !== now) e.stopImmediatePropagation();
+  }, true);
+  on('keydown'); on('keyup');
 }
 
 /** Convierte el texto del storage al tipo que ya tiene esa opción adentro. */

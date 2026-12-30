@@ -374,6 +374,9 @@ const DEFAULT_KEYS = {
    */
 };
 
+/** Las que usa HaxBall cuando no hay nada guardado: las de arriba más Tab para el chat. */
+const HAXBALL_KEYS = { ...DEFAULT_KEYS, Tab: 'ToggleChat' };
+
 /** Descarta lo que no sea una acción conocida: el juego ignoraría el resto. */
 function cleanKeys(map) {
   const out = {};
@@ -489,6 +492,7 @@ module.exports = {
   KEYS_KEY,
   ACTIONS,
   DEFAULT_KEYS,
+  HAXBALL_KEYS,
   cleanKeys,
   parseKeys,
   serializeKeys,

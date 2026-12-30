@@ -61,7 +61,7 @@
       <svg data-icon class="notebar__ico" viewBox="0 0 24 24"><path d="M4.3 12a7.7 7.7 0 1 0 2.4-5.5L3.4 9.6M3.2 4.6l.2 5.2 5.2-.2"/></svg>
       <div class="notebar__text">
         <strong data-i18n="perf.restartTitle">Hay cambios sin aplicar</strong>
-        <small data-i18n="perf.restart">Reiniciá el cliente para que se apliquen estos cambios.</small>
+        <small data-i18n="perf.restart">Reiniciá la app para que se apliquen estos cambios.</small>
       </div>
       <div class="notebar__actions">
         <button class="btn btn--ghost btn--sm" id="dismissRestart" data-i18n="perf.later"><svg data-icon viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>Ahora no</button>
@@ -537,12 +537,12 @@
           </button>
 
           <div class="roommodes" id="roomModes">
-            <div class="roommodes__set" role="tablist">
-              <button type="button" class="roommode" data-mode="all" data-i18n="rooms.mode.all">Todas</button>
-              <button type="button" class="roommode" data-mode="play" data-i18n="rooms.mode.play">Para jugar</button>
-              <button type="button" class="roommode" data-mode="favs" data-i18n="rooms.mode.favs">★ Favoritas</button>
-              <button type="button" class="roommode" data-mode="club" data-i18n="rooms.mode.club">De Haxtral</button>
-              <button type="button" class="roommode" data-mode="full" data-i18n="rooms.mode.full">Llenas</button>
+            <div class="roommodes__set" role="tablist" aria-label="Qué salas ver">
+              <button type="button" class="roommode" role="tab" data-mode="all" data-i18n="rooms.mode.all">Todas</button>
+              <button type="button" class="roommode" role="tab" data-mode="play" data-i18n="rooms.mode.play">Para jugar</button>
+              <button type="button" class="roommode" role="tab" data-mode="favs" data-i18n="rooms.mode.favs">★ Favoritas</button>
+              <button type="button" class="roommode" role="tab" data-mode="club" data-i18n="rooms.mode.club">De Haxtral</button>
+              <button type="button" class="roommode" role="tab" data-mode="full" data-i18n="rooms.mode.full">Llenas</button>
             </div>
             <span class="greet" id="greet" aria-live="off"></span>
             <div class="roommodes__view" role="group">
@@ -561,7 +561,7 @@
             </div>
             <button class="filterchip" id="hideLocked" type="button" aria-pressed="false">
               <span class="filterchip__ico"><svg data-icon viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg></span>
-              <span data-i18n="rooms.hideLocked">Ocultar con clave</span>
+              <span data-i18n="rooms.hideLocked">Ocultar con contraseña</span>
             </button>
             <button class="filterchip" id="hideFull" type="button" aria-pressed="false">
               <span class="filterchip__ico"><svg data-icon viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3.1 2.5-5.3 5.5-5.3s5.5 2.2 5.5 5.3"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.3 14.4c1.9.6 3.2 2.5 3.2 5.1"/></svg></span>
@@ -645,7 +645,7 @@
               <select id="createMax"></select>
             </div>
             <div id="createSwitches"></div>
-            <p class="note" data-i18n="create.captcha">HaxBall te va a pedir una verificación anti-bot para crear la sala. La resolvés vos, el cliente no la toca.</p>
+            <p class="note" data-i18n="create.captcha">HaxBall te va a pedir una verificación anti-bot para crear la sala. La resolvés vos: la app no la toca.</p>
             <div class="modal__actions">
               <button type="button" class="btn btn--ghost" id="createCancel" data-i18n="create.cancel"><svg data-icon viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>Cancelar</button>
               <button type="submit" class="btn btn--primary" data-i18n="create.submit"><svg data-icon viewBox="0 0 24 24"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>Crear sala</button>
@@ -802,7 +802,7 @@
            ═══════════════════════════════════════════════════════════ -->
       <div class="panel" id="panel" data-nav="on" hidden>
         <div class="panel__scrim" id="panelScrim"></div>
-        <div class="panel__card" role="dialog" aria-modal="true">
+        <div class="panel__card" role="dialog" aria-modal="true" aria-label="Página">
           <button class="panel__close" id="panelClose" data-i18n-title="panel.close" title="Cerrar" aria-label="Cerrar">
             <svg data-icon viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>
           </button>
@@ -835,7 +835,7 @@
         <div class="page__inner">
           <header class="pagehead">
             <h1 data-i18n="perf.title">Rendimiento</h1>
-            <p data-i18n="perf.subtitle">Lo marcado con ↻ pide reiniciar el cliente.</p>
+            <p data-i18n="perf.subtitle">Lo marcado con ↻ pide reiniciar la app.</p>
           </header>
 
           <!-- ═══ Perfiles ═══
@@ -967,7 +967,7 @@
         <div class="page__inner">
           <header class="pagehead">
             <h1 data-i18n="nav.personalize">Personalización</h1>
-            <p data-i18n="personalize.subtitle">Cómo se ve el cliente y tu juego. Lo marcado «sólo lo ves vos» no afecta a nadie más.</p>
+            <p data-i18n="personalize.subtitle">Cómo se ve la app y tu juego. Lo marcado «sólo lo ves vos» no afecta a nadie más.</p>
           </header>
 
           <!-- Vista previa: sólo en Cancha y Fichas (ver paintPreview en app.js). Va fija arriba
@@ -1341,7 +1341,7 @@
           </section>
 
           <section class="sec" data-sec="overlay" hidden>
-            <header class="sec__head"><h2 class="sec__title" data-i18n="look.overlay">Overlay en partida</h2></header>
+            <header class="sec__head"><h2 class="sec__title" data-i18n="look.overlay">Datos en vivo</h2></header>
             <p class="sec__desc" data-i18n="look.overlayHint">Dentro del juego, F8 lo muestra u oculta.</p>
             <div class="sec__body">
               <div class="rows" id="overlaySwitches"></div>
@@ -1654,7 +1654,7 @@
               <h2 class="sec__title"><span data-i18n="auth.title">Identidades de HaxBall</span><i class="hint" tabindex="0" data-hint="auth.help" aria-label="Más información">i</i></h2>
               <div class="rowactions">
                 <button class="btn btn--ghost btn--sm" id="authNew" data-i18n="auth.new"><svg data-icon viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva identidad</button>
-                <button class="btn btn--ghost btn--sm" id="authAdd" data-i18n="auth.add"><svg data-icon viewBox="0 0 24 24"><circle cx="8.6" cy="14.4" r="3.8"/><path d="M11.3 11.7 19.4 3.6M16.6 6.4l2.2 2.2M14.4 8.6l2.2 2.2"/></svg>Pegar una clave</button>
+                <button class="btn btn--ghost btn--sm" id="authAdd" data-i18n="auth.add"><svg data-icon viewBox="0 0 24 24"><circle cx="8.6" cy="14.4" r="3.8"/><path d="M11.3 11.7 19.4 3.6M16.6 6.4l2.2 2.2M14.4 8.6l2.2 2.2"/></svg>Pegar un código</button>
                 <button class="btn btn--primary btn--sm" id="authSave" data-i18n="auth.saveCurrent"><svg data-icon viewBox="0 0 24 24"><path d="M5 12.6 9.7 17.3 19 7.6"/></svg>Guardar la actual</button>
               </div>
             </header>
@@ -1837,7 +1837,7 @@
           <section class="csec" id="hostSec">
             <header class="csec__head">
               <h2>Hostear sala</h2>
-              <span class="csec__tag" id="hostTag">—</span>
+              <span class="csec__tag" id="hostTag" hidden></span>
             </header>
             <p class="note">Abrí tu propia sala desde acá. Usa el script de Haxtral, con comandos (<code>!x1 !x3 !x5 !x7 !swap !mezclar !camis !stats</code> y más), o el script que vos cargues.</p>
             <div class="hostform" id="hostForm">
@@ -1847,8 +1847,8 @@
                 <div class="field"><label for="hostSize">Cancha</label>
                   <select id="hostSize" class="sortselect"><option value="1">x1 (3 goles · 3 min)</option><option value="3">x3 (10 min)</option><option value="4">x4 (10 min)</option><option value="5">x5 (10 min)</option><option value="7" selected>x7 (12 min)</option><option value="train" id="hostTrainOpt">Entrenamiento (!train)</option></select></div>
                 <div class="field"><label for="hostMax">Cupo</label><input type="number" id="hostMax" min="2" max="30" value="18" /></div>
-                <div class="field"><label for="hostPass">Clave de la sala (opcional)</label><input type="text" id="hostPass" maxlength="30" autocomplete="off" /></div>
-                <div class="field"><label for="hostAdminKey">Clave de admin (!admin clave)</label><input type="text" id="hostAdminKey" maxlength="30" autocomplete="off" /></div>
+                <div class="field"><label for="hostPass">Contraseña (opcional)</label><input type="text" id="hostPass" maxlength="30" autocomplete="off" /></div>
+                <div class="field"><label for="hostAdminKey">Contraseña de admin</label><input type="text" id="hostAdminKey" maxlength="30" autocomplete="off" /></div>
                 <div class="field"><label for="hostNick">Tu nick (queda admin al entrar)</label><input type="text" id="hostNick" maxlength="25" /></div>
               </div></div>
               <div class="hcard"><h3 class="hcard__t">Mapas</h3>
@@ -1960,7 +1960,7 @@
         <div class="page__inner">
           <header class="pagehead">
             <h1 data-i18n="nav.config">Configuración</h1>
-            <p data-i18n="config.subtitle">Rendimiento del juego y ajustes del cliente. Lo marcado con ↻ pide reiniciar.</p>
+            <p data-i18n="config.subtitle">Rendimiento del juego y ajustes de la app. Lo marcado con ↻ pide reiniciar.</p>
           </header>
 
           <section class="sec" data-sec="cliente">
@@ -2070,20 +2070,6 @@
           </div><!-- /.panel__body -->
         </div><!-- /.panel__card -->
 
-        <!-- ═══ Ventana emergente de una sección ═══
-             `openSecModal` (app.js) muda acá una sección larga —los controles,
-             las líneas y tamaños, el cartel de teclas— y la devuelve a su lugar
-             al cerrar. Vive adentro del panel y no suelto: el panel ya es el
-             bloque que contiene lo que se posiciona. -->
-        <div class="secmodal" id="secModal" hidden>
-          <div class="secmodal__scrim" id="secModalScrim"></div>
-          <div class="secmodal__card" role="dialog" aria-modal="true">
-            <button class="secmodal__close" id="secModalClose" type="button" data-i18n-title="panel.close" title="Cerrar (Esc)" aria-label="Cerrar">
-              <svg data-icon viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>
-            </button>
-            <div class="secmodal__body" id="secModalBody"></div>
-          </div>
-        </div>
       </div><!-- /.panel -->
     </div><!-- /.body -->
     </div><!-- /.shell -->
@@ -2249,7 +2235,7 @@
         <section class="profile__block">
           <h4 class="profile__label" data-i18n="profile.statsLabel">Estadísticas</h4>
           <dl class="deflist statgrid" id="profileStats"></dl>
-          <p class="note" id="profileNoStats" hidden data-i18n="profile.noStats">Todavía no jugó ningún partido con el cliente.</p>
+          <p class="note" id="profileNoStats" hidden data-i18n="profile.noStats">Todavía no jugó ningún partido con la app.</p>
         </section>
 
         <!-- Personalización: es el mismo cosmético que se elige en Ajustes, no
@@ -2307,6 +2293,7 @@
   <script src="js/novedades.js"></script>
   <script src="js/captain.js"></script>
   <script src="js/haxtral.js"></script>
+  <script src="js/teclado.js"></script>
   <script src="js/app.js"></script>
   <script src="js/favorites.js"></script>
 </body>
