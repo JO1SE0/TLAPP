@@ -2,399 +2,213 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>MicloApp</title>
-<meta name="claude:search" content="Página de descarga de una app de escritorio para jugar HaxBall en Windows. El nombre ocupa toda la pantalla y es un juego: las letras se mueven cuando les pegás con la pelota. Más abajo hay una comparación de FPS, una canchita para jugar, capturas de la app y cómo se instala. Oscura, en grafito, negro y morado.">
+<title>Haxtral</title>
+<meta name="claude:search" content="Página de descarga de Haxtral, una app de escritorio para jugar HaxBall en Windows. Se juega un partido en la propia página y se prueban las opciones: cancha, luz, clima, fichas, pelotas y vista 3D. También hay un armador de ficha, un comparador de FPS, una prueba de reflejos y temas que cambian el color de todo. Oscura, en negro y violeta.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="La app para jugar HaxBall en Windows, sin tope de FPS y con tu cancha.">
-<meta property="og:title" content="MicloApp">
-<meta property="og:description" content="La app para jugar HaxBall en Windows, sin tope de FPS y con tu cancha.">
+<meta name="description" content="Una app de Windows para jugar HaxBall con tu cancha, tu ficha y sin tope de FPS.">
+<meta property="og:title" content="Haxtral">
+<meta property="og:description" content="Una app de Windows para jugar HaxBall con tu cancha, tu ficha y sin tope de FPS.">
 <meta property="og:image" content="https://jo1se0.github.io/TLAPP/compartir.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1B1A1F">
+<meta name="theme-color" content="#0D0B12">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <style>
-@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:dark;--g:#1B1A1F;--k:#0F0E11;--t:#C9B4FF;--w:#fff;--a:#C9B4FF;--s:#1B1A1F;--gris:#B5AFBF;--m:clamp(18px,3.4vw,56px)}
+@font-face{font-family:Unbounded;src:url(unbounded.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--fondo:#0D0B12;--alto:#17131F;--borde:#2B2438;--luz:#F4F0FA;--gris:#AAA1BC;--a:#A566FF;--sobre:#0D0B12}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color-scheme:dark;background:var(--k);color:var(--w);font:18px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
-h1,h2,h3{font-stretch:62%;font-weight:900;text-transform:uppercase;line-height:.9;letter-spacing:-.005em}
-h2{font-size:clamp(58px,10.6vw,184px)}
-a{color:inherit}button{font:inherit}
-:focus-visible{outline:4px solid var(--w);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html{scroll-behavior:smooth;background:var(--fondo)}
+body{margin:0;color-scheme:dark;background:var(--fondo);color:var(--luz);font:17px/1.6 Onest,system-ui,sans-serif;overflow-x:clip;transition:background-color .6s}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2{font-family:Unbounded,sans-serif;font-weight:350;line-height:1.14;letter-spacing:-.035em;text-wrap:balance}
+h2{font-size:clamp(29px,3.7vw,50px)}
+p{text-wrap:pretty}
+a{color:inherit}button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.w{width:min(1240px,100% - 44px);margin-inline:auto}
+.sub{color:var(--gris);max-width:50ch;margin-top:18px}
+.bajar{display:inline-flex;align-items:center;min-height:50px;padding:0 26px;border-radius:25px;background:var(--luz);color:#0D0B12;font-weight:650;text-decoration:none;transition:background-color .2s}
+.bajar:hover{background:var(--a)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="cambio" role="group" aria-label="Probar otro nombre" hidden></div>
 
 <style>
-#cambio{display:flex;flex-wrap:wrap;gap:0;background:#fff;color:#0F0E11}
-#cambio[hidden]{display:none}
-#cambio button{flex:1;min-height:46px;padding:0 14px;border:0;background:transparent;color:inherit;font-weight:700;font-size:15px;cursor:pointer}
-#cambio button[aria-pressed=true]{background:#0F0E11;color:#fff}
-.tapa{position:relative;display:flex;flex-direction:column;height:calc(100svh - 46px);min-height:560px;background:var(--g);overflow:hidden}
-#letras{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
-.tapa>div{position:relative;pointer-events:none;padding-inline:var(--m)}
-.tapa>div a{pointer-events:auto}
-.alto{display:flex;justify-content:space-between;gap:20px;padding-top:26px;font-weight:600}
-.alto a{text-underline-offset:5px}
-.bajo{display:flex;align-items:flex-end;justify-content:space-between;gap:24px 40px;margin-top:auto;padding-bottom:34px}
-.bajo h1{font-size:clamp(32px,4.7vw,78px);max-width:13em;text-wrap:balance}
-.bajar{display:inline-block;flex:none;background:var(--a);color:#0F0E11;text-decoration:none;font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(30px,3.3vw,52px);line-height:1;padding:.42em .62em .46em}
-.bajar:hover{background:var(--w)}
-.dato{display:block;margin-top:10px;font-size:15px;color:var(--w);text-align:right}
-@media(max-width:760px){.bajo{flex-direction:column;align-items:flex-start}.dato{text-align:left}.alto span{display:none}.alto{justify-content:flex-end}}
+.cab{display:flex;align-items:center;gap:30px;padding-block:20px}
+.cab .logo{display:flex;align-items:center;gap:12px;margin-right:auto;text-decoration:none}
+.cab .logo svg{display:block;height:21px;width:auto}
+.cab a:not(.logo):not(.bajar){text-decoration:none;color:var(--gris)}.cab a:not(.logo):not(.bajar):hover{color:var(--luz)}
+.cab .bajar{min-height:44px;padding:0 22px}
+.frase{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 60px;padding-block:clamp(10px,2vh,30px) clamp(8px,1.4vh,22px)}
+.frase h1{font-size:clamp(32px,4.2vw,58px);max-width:12.5em}
+.frase p{color:var(--gris);max-width:35ch;flex:none;padding-bottom:6px}
+@media(max-width:860px){.frase{flex-direction:column;align-items:flex-start}.frase p{max-width:46ch}.cab a.sec{display:none}}
 </style>
-<header class="tapa">
-  <canvas id="letras" role="img" aria-label="MicloApp"></canvas>
-  <div class="alto"><span>Pegale a las letras: movete con el mouse y pateá con clic.</span><a href="#instalar">Cómo se instala</a></div>
-  <div class="bajo">
-    <h1>HaxBall sin tope de FPS y con tu cancha</h1>
-    <div><a class="bajar" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/TL-App-Setup.exe">Descargar</a><small class="dato" id="dato">Windows 10 y 11 de 64 bits</small></div>
-  </div>
+<header class="w cab">
+  <a class="logo" href="#" aria-label="Haxtral, inicio"><svg viewBox="140 408 1320 205" overflow="visible" aria-hidden="true"><path fill="#EDE9F2" fill-rule="evenodd" d="M617.0 489.0L657.4 452.8L641.6 421.9L552.5 421.9L598.8 512.5ZM271.1 528.7L253.3 600.0L307.7 589.3L349.4 421.9L297.7 421.9L283.5 478.9L229.2 489.5L246.1 421.9L191.8 432.5L150.0 600.0L201.7 600.0L216.8 539.4ZM422.4 421.9L324.6 600.0L381.6 600.0L398.5 567.9L444.8 567.9L445.7 600.0L502.7 600.0L490.1 421.9ZM419.0 528.7L441.2 482.4L443.9 528.7ZM942.6 421.9L796.6 421.9L773.9 470.0L829.1 470.0L796.7 600.0L851.9 585.7L880.8 470.0L916.4 470.0ZM1056.7 528.7L1092.3 500.2L1103.9 453.9L1079.8 421.9L962.2 421.9L917.8 600.0L969.5 600.0L985.5 535.9L1001.5 535.9L1017.6 600.0L1078.1 600.0ZM1043.8 466.4L1049.1 473.5L1045.1 489.5L1034.4 496.7L995.2 496.7L1002.8 466.4ZM1195.6 421.9L1097.7 600.0L1154.8 600.0L1171.7 567.9L1218.0 567.9L1218.9 600.0L1275.9 600.0L1263.3 421.9ZM1192.1 528.7L1214.4 482.4L1217.1 528.7ZM1295.5 600.0L1416.6 600.0L1450.0 551.9L1359.1 551.9L1391.6 421.9L1339.9 421.9ZM669.9 534.9L630.0 573.7L643.5 600.0L732.5 600.0L688.5 513.8Z"/><path fill="#8E3CFF" fill-rule="evenodd" d="M437.6 742.5L626.5 497.9L909.7 243.7L660.5 525.9Z"/></svg></a>
+  <a class="sec" href="#ficha">Tu ficha</a><a class="sec" href="#temas">La app</a><a class="sec" href="#instalar">Instalar</a>
+  <a class="bajar" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/TL-App-Setup.exe">Descargar</a>
 </header>
 
 <main>
-<style>
-.fps{padding:clamp(70px,9vw,140px) 0 0}
-.fps>div{padding-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px 50px;align-items:end}
-.fps p{color:var(--gris);max-width:40ch}
-#pistas{display:block;width:100%;height:clamp(300px,39vw,560px);margin-top:44px}
-@media(max-width:820px){.fps>div{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="fps">
-  <div><h2>Mirá la pelota</h2><p>Es la misma pelota, a la misma velocidad. En un navegador, el juego va como mucho al ritmo de tu monitor. Acá lo soltás del todo, y así pasa menos tiempo entre la tecla y la patada.</p></div>
-  <canvas id="pistas" role="img" aria-label="La misma pelota moviéndose a 30 FPS, a 60 FPS y al ritmo de tu pantalla"></canvas>
-</section>
+<div class="w frase">
+  <h1>Tu HaxBall, como vos quieras verlo</h1>
+  <p>Una app de Windows para jugar en las salas de siempre. Probala acá mismo: movete con el mouse y pateá con clic.</p>
+</div>
 
 <style>
-.juego{background:var(--s);padding:clamp(70px,9vw,140px) 0 46px}
-.juego h2,.juego .pie{padding-inline:var(--m)}
-.escena{perspective:1300px;margin-top:44px;overflow:clip}
-#cancha{display:block;width:100%;aspect-ratio:2/1;max-height:82vh;object-fit:contain;touch-action:none;cursor:none;background:#26242C;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-origin:50% 62%}
-#cancha.tres{transform:rotateX(40deg) scale(.92)}
-.mandos{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr)) auto;gap:20px 44px;align-items:end;margin-top:26px}
-.mandos fieldset{border:0;margin:0;padding:0}.mandos legend,.mandos label{font-size:16px;font-weight:650;padding:0;display:block;margin-bottom:8px}
-.colores{display:flex}
-.colores button{width:56px;height:46px;border:0;padding:0;cursor:pointer}
-.colores button[aria-pressed=true]{box-shadow:inset 0 0 0 4px #fff}
-input[type=range]{appearance:none;display:block;width:100%;height:46px;margin:0;background:transparent;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--a)}
-input[type=range]::-moz-range-track{height:4px;background:var(--a)}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-12px;border-radius:50%;background:#fff}
-input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
-.vista{height:46px;padding:0 24px;border:0;background:#fff;color:#0F0E11;font-weight:750;cursor:pointer;white-space:nowrap}
-.vista[aria-pressed=true]{background:var(--a)}
-.ayuda{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;margin-top:14px;color:var(--gris);font-size:16px}
-#tanteador{color:#fff;font-weight:700}
-@media(max-width:940px){.mandos{grid-template-columns:repeat(2,minmax(0,1fr))}.mandos fieldset{grid-column:1/-1}}
+.campo{position:relative}
+.escena{position:relative;height:clamp(300px,calc(100svh - 440px),660px);perspective:1400px;overflow:hidden}
+#cancha{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:none;touch-action:none;outline-offset:-4px;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-origin:50% 55%}
+#cancha.tres{transform:rotateX(38deg) scale(1.02) translateY(-3%)}
+#cancha{-webkit-mask-image:linear-gradient(transparent,#000 13%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 13%,#000 86%,transparent)}
+#cancha.tres{-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);mask-composite:intersect}
+#tanteo{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;font-family:Unbounded,sans-serif;font-size:17px;font-weight:500;pointer-events:none}
+.mesa{position:relative;z-index:3;margin-top:-34px;background:var(--alto);border-radius:24px;padding:12px 12px 16px}
+.pes{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.pes::-webkit-scrollbar{display:none}
+.pes button{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:transparent;color:var(--gris);cursor:pointer}
+.pes button:hover{color:var(--luz)}
+.pes button[aria-selected=true]{background:var(--borde);color:var(--luz)}
+.pes .azar{margin-left:auto;color:var(--luz);display:inline-flex;align-items:center;gap:9px}
+.pes .azar:hover{color:var(--a)}
+.op{display:flex;gap:10px;overflow-x:auto;padding:14px 6px 4px;scrollbar-width:thin;scrollbar-color:var(--borde) transparent;min-height:128px}
+.op button{flex:none;width:104px;border:0;background:transparent;padding:0;cursor:pointer;font-size:14px;line-height:1.3;color:var(--gris)}
+.op button canvas{display:block;width:104px;height:72px;border-radius:14px;margin-bottom:8px}
+.op button[aria-pressed=true]{color:var(--luz)}
+.op button[aria-pressed=true] canvas{box-shadow:0 0 0 3px var(--alto),0 0 0 5px var(--a)}
+.op label{flex:1 1 170px;padding:10px 10px 0;font-size:15px;color:var(--gris)}
+.op .palanca{align-self:center;width:auto;min-height:46px;padding:0 22px;border-radius:23px;background:var(--borde);color:var(--luz);font-size:16px;margin:0 8px}
+.op .palanca[aria-pressed=true]{background:var(--a);color:var(--sobre)}
+input[type=range]{appearance:none;display:block;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--a) var(--v,50%),var(--borde) var(--v,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--borde)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--a)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--luz)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--luz)}
+@media(max-width:600px){.mesa{width:100%;border-radius:20px}.escena{height:clamp(230px,38vh,340px)}}
 </style>
-<section class="juego" aria-label="Canchita de prueba">
-  <h2>Tu cancha</h2>
-  <div class="escena"><canvas id="cancha" tabindex="0" role="application" aria-label="Canchita jugable. Flechas para moverte, X o espacio para patear."></canvas></div>
-  <div class="pie">
-    <div class="ayuda"><span>Jugá: mouse y clic, o flechas y X.</span><span id="tanteador" aria-live="polite">Vos 0, rival 0</span></div>
-    <div class="mandos">
-      <fieldset><legend>Color</legend><div class="colores" id="colores"></div></fieldset>
-      <div><label for="ficha">Fichas</label><input type="range" id="ficha" min="11" max="22" value="15"></div>
-      <div><label for="pelota">Pelota</label><input type="range" id="pelota" min="6" max="15" value="9"></div>
-      <div><label for="linea">Líneas</label><input type="range" id="linea" min="1" max="7" step=".5" value="3"></div>
-      <button class="vista" id="vista" type="button" aria-pressed="false">Ver en 3D</button>
-    </div>
+<section class="campo" aria-label="Partido de prueba">
+  <div class="escena"><div id="tanteo" aria-live="polite">0 a 0</div><canvas id="cancha" tabindex="0" role="application" aria-label="Cancha jugable. Flechas para moverte, X o espacio para patear."></canvas></div>
+  <div class="w mesa">
+    <div class="pes" role="tablist" aria-label="Qué querés cambiar" id="pes"></div>
+    <div class="op" id="op" role="tabpanel"></div>
   </div>
 </section>
 
 <style>
-.dentro{padding:clamp(70px,9vw,140px) 0 0;overflow:clip}
-.dentro>.texto{padding-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px 50px;align-items:end}
-.dentro p{color:var(--gris);max-width:40ch}
-.fotos{display:grid;grid-template-columns:minmax(0,804fr) minmax(0,1090fr);align-items:end;margin-top:50px;background:var(--a)}
-.fotos img{display:block;width:100%;height:auto}
-.fotos img:first-child{padding:0 0 0 var(--m)}.fotos img:last-child{padding:clamp(24px,4vw,64px) 0 0 clamp(24px,4vw,64px)}
-.lista{padding:clamp(50px,7vw,110px) var(--m) clamp(70px,9vw,140px)}
-.lista li{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:4px 50px;align-items:baseline;padding-block:14px}
-.lista h3{font-size:clamp(34px,5.2vw,88px);color:var(--t)}
-.lista span{color:var(--gris)}
-@media(max-width:820px){.dentro>.texto,.lista li{grid-template-columns:minmax(0,1fr)}.fotos{grid-template-columns:minmax(0,1fr)}.fotos img{padding:24px 0 0 24px!important}}
+.ficha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 80px;align-items:center;padding-block:clamp(90px,11vw,170px) clamp(60px,8vw,120px)}
+#grande{display:block;width:100%;aspect-ratio:1;max-height:600px;object-fit:contain}
+.campos{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px;margin-top:32px}
+.campos label{font-size:15px;color:var(--gris)}
+.campos input{display:block;width:100%;height:54px;margin-top:6px;padding:0 18px;border:0;border-radius:14px;background:var(--alto);font-size:18px}
+.campos label:last-child input{text-align:center}
+.tira{margin-top:26px}
+.tira b{display:block;font-size:15px;font-weight:400;color:var(--gris);margin-bottom:10px}
+.tira div{display:flex;flex-wrap:wrap;gap:10px}
+.tira .c{width:44px;height:44px;border:0;border-radius:50%;cursor:pointer;padding:0}
+.tira .c[aria-pressed=true]{box-shadow:0 0 0 4px var(--fondo),0 0 0 6px var(--luz)}
+.tira .t{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--alto);cursor:pointer}
+.tira .t[aria-pressed=true]{background:var(--a);color:var(--sobre)}
+@media(max-width:820px){.ficha{grid-template-columns:minmax(0,1fr)}#grande{max-height:380px}}
 </style>
-<section class="dentro">
-  <div class="texto"><h2>Por dentro</h2><p>Lo que cambiás de aspecto lo ves sólo vos: no toca la física ni te da ventaja. Entrás a las mismas salas de siempre.</p></div>
-  <div class="fotos"><img src="app-temas.webp" width="804" height="613" alt="La pantalla de temas de la app"><img src="app-fichas.webp" width="1090" height="880" alt="La pantalla para cambiar tu ficha y la pelota, con vista previa" loading="lazy"></div>
+<section class="w ficha" id="ficha">
+  <canvas id="grande" role="img" aria-label="Tu ficha de cerca"></canvas>
+  <div>
+    <h2>Armá tu ficha</h2>
+    <p class="sub">El nombre y el avatar los ven todos. El diseño y el aro los ves sólo vos, así nadie se queja. Lo que elijas acá ya está puesto en la cancha de arriba.</p>
+    <div class="campos">
+      <label for="nick">Tu nombre<input id="nick" maxlength="14" value="vos" spellcheck="false" autocomplete="off"></label>
+      <label for="cara">Avatar<input id="cara" maxlength="2" value="10" spellcheck="false" autocomplete="off"></label>
+    </div>
+    <div class="tira"><b>Color</b><div id="tcolor"></div></div>
+    <div class="tira"><b>Aro</b><div id="taro"></div></div>
+  </div>
 </section>
-<ul class="lista">
-  <li><h3>Goles que se festejan</h3><span>Carteles, sonidos y animaciones cuando la metés.</span></li>
-  <li><h3>Tu ficha, tu pelota</h3><span>Diseños, aros y tus propias imágenes.</span></li>
-  <li><h3>Teclas al toque</h3><span>Perfiles armados para que responda lo antes posible.</span></li>
-  <li><h3>Música en la sala</h3><span>Tus canciones o Spotify, sin salir del juego.</span></li>
-  <li><h3>Tus replays</h3><span>Con la misma cancha y los mismos colores.</span></li>
-</ul>
 
 <style>
-.instalar{background:var(--a);color:#0F0E11;padding:clamp(70px,9vw,140px) var(--m) clamp(50px,6vw,90px)}
-.instalar :focus-visible{outline-color:#0F0E11}
-.instalar ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 50px;margin-top:50px}
-.instalar h3{font-size:clamp(34px,3.6vw,58px);margin-bottom:12px}
-.ultimo{display:block;background:#0F0E11;color:#fff;text-align:center;text-decoration:none;font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(64px,17vw,300px);line-height:.86;padding:.13em .1em .16em}
-.ultimo:hover{color:var(--a)}
-.pagina{padding:30px var(--m) 46px;font-size:15px;color:var(--gris);display:flex;flex-wrap:wrap;gap:10px 60px}
-.pagina p{flex:1 1 340px;max-width:70ch}
-@media(max-width:820px){.instalar ol{grid-template-columns:minmax(0,1fr)}}
+.cuadros{position:relative;padding-block:clamp(60px,7vw,110px)}
+.cuadros .texto{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 80px;align-items:end}
+#arco{display:block;width:100%;height:clamp(230px,30vw,400px);margin-top:20px}
+.fpsv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:30px;align-items:center}
+#nfps{font-family:Unbounded,sans-serif;font-weight:350;font-size:clamp(30px,3.7vw,50px);letter-spacing:-.04em;min-width:4.6em;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.cuadros .texto{grid-template-columns:minmax(0,1fr)}.fpsv{grid-template-columns:minmax(0,1fr);gap:0}}
 </style>
-<section class="instalar" id="instalar">
-  <h2>Una vez y listo</h2>
+<section class="cuadros">
+  <div class="w texto"><h2>Más cuadros, menos huecos</h2><p class="sub">En cámara lenta: cada marca es un cuadro que dibuja el juego. El navegador va, como mucho, al ritmo de tu monitor. La app corre a todo lo que dé tu PC, o al límite que le pongas.</p></div>
+  <canvas id="arco" role="img" aria-label="Recorrido de la pelota dibujado cuadro por cuadro"></canvas>
+  <div class="w fpsv"><output id="nfps" for="fps">60 FPS</output><input type="range" id="fps" min="20" max="240" step="5" value="60" aria-label="Cuadros por segundo"></div>
+</section>
+
+<style>
+.reflejo{padding-block:clamp(50px,6vw,90px)}
+#boton{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 80px;align-items:center;width:100%;min-height:340px;padding:clamp(28px,5vw,70px);border:0;border-radius:32px;background:var(--alto);text-align:left;cursor:pointer;touch-action:manipulation}
+#boton .n{font-family:Unbounded,sans-serif;font-weight:350;font-size:clamp(29px,3.7vw,50px);line-height:1.14;letter-spacing:-.035em}
+#boton .d{color:var(--gris)}
+#boton.espera{background:var(--borde)}#boton.ya{background:var(--a);color:var(--sobre)}#boton.ya .d{color:inherit}
+@media(max-width:760px){#boton{grid-template-columns:minmax(0,1fr);align-content:center}}
+</style>
+<section class="w reflejo" aria-label="Prueba de reflejos">
+  <button id="boton" type="button"><span class="n" id="rn">¿Qué tan rápido pateás?</span><span class="d" id="rd" aria-live="polite">Tocá para empezar. Cuando el cuadro se encienda, tocá de nuevo lo antes que puedas.</span></button>
+</section>
+
+<style>
+.temas{padding-block:clamp(70px,8vw,130px) clamp(50px,6vw,90px)}
+.temas .arr{display:flex;align-items:flex-end;justify-content:space-between;gap:24px 60px;flex-wrap:wrap}
+.temas .arr>div:first-child{flex:1 1 420px}
+#tt{display:flex;gap:12px}
+#tt button{width:50px;height:50px;border:0;border-radius:50%;cursor:pointer;padding:0}
+#tt button[aria-pressed=true]{box-shadow:0 0 0 4px var(--fondo),0 0 0 6px var(--luz)}
+.foto{position:relative;margin-top:44px;border-radius:20px;overflow:hidden;background:var(--alto);aspect-ratio:1360/902}
+.foto img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
+.foto img.va{opacity:1}
+.mas{columns:2;column-gap:80px;margin-top:56px}
+.mas li{break-inside:avoid;padding-bottom:22px;color:var(--gris);max-width:52ch}
+.mas b{color:var(--luz);font-weight:600}
+@media(max-width:760px){.mas{columns:1}}
+</style>
+<section class="w temas" id="temas">
+  <div class="arr">
+    <div><h2>Y por dentro es así</h2><p class="sub">Elegí un tema. Cambia la app entera, y de paso esta página.</p></div>
+    <div id="tt" role="group" aria-label="Tema"></div>
+  </div>
+  <div class="foto" id="foto"></div>
+  <ul class="mas">
+    <li><b>Goles que se festejan.</b> Carteles, sonidos y animaciones cuando la metés.</li>
+    <li><b>Teclas al toque.</b> Perfiles armados para que responda lo antes posible.</li>
+    <li><b>Música en la sala.</b> Tus canciones o Spotify, sin salir del juego.</li>
+    <li><b>Replays.</b> Tus grabaciones con la misma cancha y los mismos colores.</li>
+  </ul>
+</section>
+
+<style>
+.instalar{padding-block:clamp(60px,7vw,110px) clamp(80px,9vw,150px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:44px 80px;align-items:start}
+.instalar .bajar{margin-top:30px}
+.instalar small{display:block;margin-top:14px;font-size:15px;color:var(--gris)}
+.instalar ol{display:grid;gap:30px}
+.instalar li{color:var(--gris);padding-left:52px;position:relative}
+.instalar li>i{position:absolute;left:0;top:-3px;width:34px;height:34px;border-radius:50%;background:var(--a);color:var(--sobre);font-style:normal;font-weight:700;display:grid;place-items:center;font-size:16px}
+.instalar li b{display:block;color:var(--luz);font-size:20px;font-weight:600}
+.fin{border-top:1px solid var(--borde);padding-block:30px 50px;font-size:15px;color:var(--gris);display:flex;flex-wrap:wrap;gap:10px 60px}
+.fin p{flex:1 1 340px;max-width:64ch}
+@media(max-width:820px){.instalar{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="w instalar" id="instalar">
+  <div><h2>Se instala una vez</h2><p class="sub">Después se actualiza sola cada vez que sale una versión nueva.</p>
+    <a class="bajar" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/TL-App-Setup.exe">Descargar para Windows</a><small id="dato">Windows 10 y 11 de 64 bits</small></div>
   <ol>
-    <li><h3>1. Abrila</h3>Windows puede avisar que no conoce la app, porque todavía no tiene firma paga. Si la bajaste de esta página, tocá «Más información» y después «Ejecutar de todas formas».</li>
-    <li><h3>2. Poné tu clave</h3>La app es privada. Cada jugador entra con la suya, y te la da Miclo por mensaje.</li>
-    <li><h3>3. Jugá</h3>Cuando sale una versión nueva, la app la encuentra y la baja sola. No hace falta volver acá.</li>
+    <li><i>1</i><b>Abrí el instalador</b>Windows puede avisar que no conoce la app, porque todavía no tiene firma paga. Si la bajaste de esta página, tocá «Más información» y después «Ejecutar de todas formas».</li>
+    <li><i>2</i><b>Poné tu clave</b>La app es privada. Cada jugador entra con la suya, y te la da Miclo por mensaje.</li>
+    <li><i>3</i><b>Entrá a una sala</b>Son las mismas de siempre, con la misma gente.</li>
   </ol>
 </section>
-<a class="ultimo" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/TL-App-Setup.exe">Descargar</a>
 </main>
-<footer class="pagina">
-  <p><b data-marca>MicloApp</b>, hecha por Miclo. No es una app oficial: HaxBall es de Mario Carbajal (basro).</p>
+<footer class="w fin">
+  <p>Haxtral, hecha por Miclo. No es una app oficial: HaxBall es de Mario Carbajal (basro).</p>
   <p>Para cuidar las claves, cada vez que entrás se guarda qué PC es, el país y una parte de la IP. Lo ve sólo el admin y se borra a los 21 días.</p>
 </footer>
 
-<script>
-{
-const $=(s)=>document.querySelector(s);
-const calmo=matchMedia('(prefers-reduced-motion:reduce)');
-/* ── Marca: para cambiar el nombre, el logo y los colores de toda la página, sólo MARCA. ── */
-const MARCA='miclo';
-const MARCAS={"miclo": {"n": "MicloApp", "p": {"g": "#1B1A1F", "k": "#0F0E11", "t": "#C9B4FF", "w": "#FFFFFF", "a": "#C9B4FF", "s": "#1B1A1F"}, "l": [{"d": "M1005.7 619.6L1000.1 620.0L996.4 619.7L993.1 618.7L990.7 617.5L988.7 615.7L987.2 613.4L986.1 610.4L985.6 606.9L985.5 394.0L881.5 394.0L881.5 595.8L881.8 607.8L882.3 616.2L883.1 624.0L883.9 628.9L885.1 635.8L886.7 642.1L888.6 647.9L890.8 653.2L893.2 657.9L896.8 663.7L900.8 668.8L904.1 672.1L908.8 676.0L914.0 679.1L919.6 681.6L927.0 684.1L933.3 685.7L941.6 687.0L948.6 687.6L955.9 687.8L967.6 687.6L979.9 687.0L992.4 685.9L1002.5 684.5L1011.5 682.8Z", "c": "#C9B4FF", "b": [882, 394, 1012, 688]}, {"d": "M368.1 454.7L361.3 455.1L355.1 455.9L349.3 457.1L344.0 458.8L339.2 460.8L334.8 463.3L330.9 466.0L327.4 469.0L324.3 472.2L321.0 476.6L318.8 480.3L316.6 485.4L314.9 490.6L313.7 496.0L313.0 501.5L312.8 507.3L309.5 507.3L308.9 502.2L308.0 497.4L306.6 491.6L305.2 487.1L303.1 481.9L301.1 477.9L298.7 474.2L296.6 471.7L293.6 468.5L291.0 466.3L287.3 463.7L284.2 461.9L280.9 460.2L277.3 458.8L273.3 457.6L269.0 456.6L261.2 455.3L252.4 454.7L243.3 454.7L235.2 455.2L227.8 456.5L222.5 457.9L216.4 460.3L211.1 463.3L206.3 466.7L203.8 469.0L201.5 471.4L198.1 475.6L195.4 480.3L192.8 486.4L190.9 492.7L189.8 499.3L189.3 507.3L186.0 507.3L185.8 495.3L185.0 483.5L183.6 471.8L181.7 460.4L90.0 460.4L91.1 470.0L91.9 479.5L92.4 488.8L92.7 500.0L92.5 537.1L92.5 684.2L199.4 684.2L199.4 550.4L200.8 544.9L201.9 543.1L203.1 542.2L204.6 541.5L206.9 541.0L209.1 540.9L211.4 541.0L213.7 541.5L215.2 542.2L216.4 543.1L217.5 544.9L218.9 550.4L218.9 684.6L314.9 684.2L314.9 550.4L316.3 544.9L317.4 543.1L318.6 542.2L320.1 541.5L322.4 541.0L324.7 540.9L326.9 541.0L329.2 541.5L330.7 542.2L331.9 543.1L333.0 544.9L334.4 550.4L334.4 684.6L435.1 684.2L435.1 539.3L434.4 524.8L433.1 511.1L431.8 501.9L429.8 493.5L428.3 488.9L426.1 483.5L424.2 479.4L421.8 475.6L419.2 472.1L416.1 468.9L412.7 465.9L409.0 463.3L404.8 460.9L400.2 458.9L396.5 457.7L391.0 456.3L385.0 455.4L380.2 454.9L373.4 454.6Z", "c": "#C9B4FF", "b": [90, 455, 435, 685]}, {"d": "M761.5 591.5L760.9 595.0L760.2 596.7L759.5 597.6L758.2 598.8L757.2 599.4L756.1 599.9L754.1 600.3L751.8 600.5L749.5 600.3L747.5 599.9L746.4 599.4L744.9 598.4L743.7 597.1L743.1 596.1L742.5 594.4L742.0 590.7L742.1 548.7L742.7 546.0L743.7 543.9L745.4 542.2L746.9 541.4L748.8 540.8L750.2 540.6L752.6 540.5L754.8 540.8L756.1 541.1L757.7 541.9L758.7 542.6L759.9 543.9L760.9 546.0L761.5 548.7L761.5 563.3L862.3 552.1L862.2 527.2L861.4 519.5L859.9 512.2L857.5 505.3L854.5 498.8L850.6 492.7L848.4 489.8L844.7 485.6L840.7 481.7L836.3 478.1L831.6 474.7L828.2 472.6L822.9 469.6L817.2 466.9L811.1 464.4L806.9 462.9L795.7 459.7L788.6 458.1L781.2 456.9L768.2 455.4L760.0 454.9L751.4 454.6L738.7 454.9L731.5 455.4L724.5 456.2L717.7 457.3L711.0 458.6L700.3 461.5L694.0 463.6L688.0 466.0L684.2 467.8L678.7 470.6L673.5 473.7L670.2 475.9L665.5 479.4L661.2 483.2L657.1 487.3L654.5 490.2L649.9 496.2L646.0 502.7L642.9 509.5L640.5 516.8L638.9 524.5L638.0 533.4L637.6 544.0L637.3 570.1L637.6 597.1L638.2 611.3L639.3 619.5L640.1 623.4L641.6 629.2L642.9 632.9L645.2 638.2L647.9 643.3L649.9 646.6L653.3 651.3L657.1 655.8L661.2 660.0L665.5 663.9L670.2 667.5L675.2 670.9L680.5 674.0L686.1 676.9L692.0 679.5L698.2 681.8L704.5 683.8L711.0 685.5L719.9 687.3L726.8 688.3L733.9 689.1L741.1 689.5L748.5 689.6L757.3 689.5L765.8 689.0L774.0 688.3L781.8 687.3L789.2 685.9L796.4 684.3L803.2 682.3L809.7 680.1L815.8 677.6L821.7 674.7L827.1 671.6L832.3 668.2L837.1 664.5L841.5 660.5L845.4 656.4L849.0 652.0L852.1 647.3L856.0 640.0L858.1 634.7L860.4 626.5L861.4 620.7L862.2 611.6L862.3 581.3L761.5 575.6Z", "c": "#C9B4FF", "b": [637, 455, 862, 690]}, {"d": "M508.5 684.2L612.5 684.2L569.0 460.4L465.0 460.4Z", "c": "#C9B4FF", "b": [465, 460, 613, 684]}, {"d": "M1254.0 604.8L1254.7 593.4L1255.0 576.0L1254.9 558.1L1254.4 543.5L1253.6 533.5L1252.7 526.8L1251.4 520.4L1248.7 511.4L1245.3 503.1L1242.5 497.9L1239.3 493.0L1237.6 490.7L1233.8 486.3L1229.7 482.2L1222.8 476.5L1215.2 471.6L1206.9 467.3L1201.0 464.8L1194.9 462.5L1188.4 460.5L1181.8 458.9L1171.2 456.9L1163.9 455.9L1156.3 455.2L1148.4 454.7L1140.2 454.6L1132.0 454.7L1124.1 455.2L1116.5 455.9L1109.1 456.8L1098.6 458.8L1091.9 460.5L1085.5 462.4L1076.4 465.9L1070.7 468.5L1065.2 471.4L1057.6 476.4L1050.7 481.9L1046.6 486.1L1042.8 490.5L1039.5 495.2L1037.9 497.7L1033.9 505.6L1030.7 514.2L1029.0 520.3L1027.7 526.7L1026.5 536.9L1025.3 556.8L1025.0 573.9L1025.6 590.2L1026.8 609.4L1027.7 616.2L1029.0 622.7L1031.6 631.9L1035.1 640.3L1039.4 648.1L1041.0 650.6L1044.6 655.3L1046.5 657.5L1050.6 661.7L1057.4 667.5L1065.0 672.6L1070.5 675.6L1076.2 678.3L1082.2 680.8L1088.5 682.9L1095.0 684.8L1101.9 686.4L1112.6 688.2L1120.2 689.1L1128.0 689.7L1136.0 690.0L1148.4 689.9L1156.3 689.4L1163.9 688.7L1171.2 687.7L1181.8 685.6L1188.4 683.9L1194.9 681.9L1201.0 679.6L1206.9 677.0L1212.5 674.1L1217.8 670.9L1222.8 667.5L1227.5 663.7L1231.8 659.6L1235.7 655.3L1239.3 650.6L1242.5 645.6L1245.3 640.3L1247.7 634.8L1249.7 628.9L1251.4 622.7L1252.7 616.2ZM1149.9 594.9L1148.9 599.6L1148.4 600.9L1147.9 601.8L1146.9 602.8L1145.6 603.6L1142.4 604.3L1139.6 604.4L1137.4 604.3L1135.6 603.9L1133.8 603.0L1132.7 602.1L1132.0 600.9L1130.8 597.0L1130.4 594.7L1130.5 546.3L1131.5 542.0L1132.3 539.9L1133.0 539.1L1134.1 538.2L1136.5 537.3L1139.0 537.0L1141.9 537.0L1144.3 537.4L1146.3 538.2L1147.4 539.1L1148.3 540.2L1149.6 544.8L1149.9 546.7Z", "c": "#C9B4FF", "b": [1025, 455, 1255, 690]}, {"d": "M1338.3 690.0L1337.3 677.3L1337.3 644.3L1337.1 640.6L1336.2 636.4L1334.9 633.4L1333.2 630.7L1331.0 628.3L1329.1 626.7L1326.9 625.3L1323.7 623.7L1321.0 622.7L1315.1 621.3L1308.3 620.7L1300.4 620.8L1291.2 621.8L1281.8 623.6L1272.5 626.1L1274.5 649.6L1278.9 647.5L1284.3 645.4L1288.7 644.3L1293.0 643.8L1299.6 643.5L1306.5 644.1L1307.5 644.5L1308.3 645.1L1308.7 645.8L1308.9 646.8L1308.9 647.8L1302.3 647.4L1295.9 647.4L1290.3 647.9L1285.4 648.8L1282.1 649.8L1279.3 651.0L1277.0 652.6L1274.7 654.9L1273.6 656.5L1272.6 658.4L1271.9 660.4L1271.4 662.5L1271.0 666.6L1271.0 673.9L1271.6 677.9L1272.6 681.3L1274.1 684.0L1276.2 686.5L1278.1 688.1L1280.0 689.2L1282.2 690.2L1284.6 690.9L1287.4 691.4L1291.1 691.7L1294.3 691.7L1297.3 691.3L1299.5 690.8L1301.2 690.1L1303.1 689.0L1304.8 687.7L1306.3 686.1L1307.4 684.2L1308.2 682.1L1308.4 680.3L1309.4 680.3L1309.6 685.1L1310.4 690.0ZM1306.7 669.5L1306.2 671.4L1305.2 672.2L1304.1 672.4L1302.7 672.4L1301.8 672.0L1301.3 671.4L1300.8 669.5L1300.8 662.5L1301.2 660.7L1302.0 660.0L1303.2 659.7L1304.7 659.8L1305.7 660.1L1306.2 660.7L1306.7 662.5Z", "c": "#FFFFFF", "b": [1271, 621, 1338, 692]}, {"d": "M1343.3 622.4L1343.9 628.5L1344.1 634.5L1344.0 706.8L1376.4 706.8L1376.4 688.1L1378.3 689.4L1380.9 690.5L1382.8 691.1L1385.0 691.5L1387.7 691.6L1391.8 691.5L1394.4 691.2L1397.5 690.6L1400.3 689.8L1402.3 688.9L1406.1 686.5L1409.2 683.5L1410.6 681.5L1411.8 679.4L1413.5 675.2L1414.7 670.7L1415.5 664.7L1415.9 657.9L1415.8 650.0L1415.2 642.6L1414.3 637.0L1412.9 632.5L1411.4 629.3L1409.4 626.6L1407.0 624.3L1404.5 622.8L1401.6 621.6L1398.1 620.9L1394.1 620.6L1390.3 620.8L1387.4 621.4L1384.8 622.3L1382.5 623.6L1380.5 625.4L1378.4 627.8L1376.9 630.7L1375.8 633.9L1375.2 637.0L1374.2 637.0L1374.1 627.7L1373.7 622.4ZM1383.9 663.7L1383.3 665.9L1382.5 666.4L1381.5 666.6L1380.0 666.6L1379.1 666.2L1378.5 665.6L1378.1 664.3L1378.1 648.9L1378.6 646.9L1379.2 646.4L1379.9 646.1L1381.5 646.1L1382.8 646.4L1383.4 647.0L1383.8 648.3Z", "c": "#FFFFFF", "b": [1343, 621, 1416, 707]}, {"d": "M1421.1 622.4L1421.7 628.5L1421.9 634.5L1421.8 706.8L1454.2 706.8L1454.2 688.1L1456.1 689.4L1458.7 690.5L1460.6 691.1L1462.8 691.5L1465.5 691.6L1469.6 691.5L1472.3 691.2L1475.4 690.6L1477.6 690.0L1480.1 688.9L1484.0 686.5L1487.0 683.5L1488.4 681.5L1489.6 679.4L1491.3 675.2L1492.5 670.7L1493.3 664.7L1493.7 657.9L1493.6 650.0L1493.0 642.6L1492.1 637.0L1490.7 632.5L1489.2 629.3L1487.3 626.6L1484.8 624.3L1482.3 622.8L1479.4 621.6L1475.9 620.9L1472.0 620.6L1468.1 620.8L1465.2 621.4L1462.6 622.3L1460.3 623.6L1458.3 625.4L1456.3 627.8L1454.9 630.2L1453.8 633.4L1453.0 637.0L1452.1 637.0L1451.9 627.7L1451.5 622.4ZM1461.8 663.7L1461.1 665.9L1460.4 666.4L1459.3 666.6L1457.8 666.6L1456.9 666.2L1456.3 665.6L1456.0 664.3L1455.9 648.9L1456.4 646.9L1457.0 646.4L1457.7 646.1L1459.3 646.1L1460.7 646.4L1461.3 647.0L1461.7 648.3Z", "c": "#FFFFFF", "b": [1421, 621, 1494, 707]}], "b": {"x": 1094, "y": 364, "r": 62, "c": "#FFFFFF"}, "f": [{"d": "M612.9 399.2L637.5 376.2L649.9 365.0L662.2 354.1L674.6 343.6L686.9 333.4L699.3 323.8L711.6 314.7L723.9 306.2L736.3 298.3L748.6 291.2L761.0 284.8L773.3 279.2L785.6 274.4L798.0 270.4L810.3 267.4L822.7 265.2L835.0 264.0L847.4 263.7L859.7 264.3L872.0 265.8L884.4 268.2L896.7 271.6L909.1 275.8L921.4 280.9L933.7 286.8L946.1 293.5L958.4 300.9L970.8 309.0L983.1 317.8L995.4 327.2L1007.8 337.2L1020.1 347.6L1032.5 358.4L1057.2 381.1L1094.2 416.5L1094.2 310.7L1057.2 283.2L1032.5 265.8L1020.1 257.6L1007.8 249.9L995.4 242.6L983.1 235.8L970.8 229.7L958.4 224.2L946.1 219.4L933.7 215.4L921.4 212.1L909.1 209.7L896.7 208.1L884.4 207.4L872.0 207.6L859.7 208.7L847.4 210.8L835.0 213.7L822.7 217.6L810.3 222.4L798.0 228.1L785.6 234.7L773.3 242.1L761.0 250.4L748.6 259.4L736.3 269.2L723.9 279.7L711.6 290.9L699.3 302.6L686.9 314.9L674.6 327.7L662.2 340.9L637.5 368.3L612.9 396.5L600.5 414.8Z", "c": "#4B4163"}], "q": [90, 394, 1494, 707], "i": "<svg  viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"44\" fill=\"#C9B4FF\"/><path fill=\"#1B1A1F\" fill-rule=\"evenodd\" d=\"M117.6 166.0L73.0 166.0L54.4 70.0L99.0 70.0Z\"/><path fill=\"#FFFFFF\" fill-rule=\"evenodd\" d=\"M166.0 48.0L165.5 43.3L164.2 38.8L162.0 34.7L159.0 31.0L155.3 28.0L151.2 25.8L146.7 24.5L142.0 24.0L137.3 24.5L132.8 25.8L128.7 28.0L125.0 31.0L122.0 34.7L119.8 38.8L118.5 43.3L118.0 48.0L118.5 52.7L119.8 57.2L122.0 61.3L125.0 65.0L128.7 68.0L132.8 70.2L137.3 71.5L142.0 72.0L146.7 71.5L151.2 70.2L155.3 68.0L159.0 65.0L162.0 61.3L164.2 57.2L165.5 52.7Z\"/><\/svg>"}, "myclo": {"n": "MycloApp", "p": {"g": "#38123F", "k": "#160718", "t": "#F3E9F2", "w": "#FFFFFF", "a": "#D65CFF", "s": "#1D0721"}, "l": [{"d": "M592.2 519.5L487.3 381.6L403.2 381.6L402.4 382.1L558.2 587.1L558.2 695.1L626.1 695.1L626.1 587.1L781.9 382.1L781.2 381.6L697.0 381.6Z", "c": "#F3E9F2", "b": [402, 382, 782, 695]}, {"d": "M369.8 550.6L369.8 695.1L437.0 695.1L437.0 489.2L327.5 489.2L278.7 623.4L229.5 489.2L120.0 489.2L120.0 695.1L187.2 695.1L187.2 551.3L243.5 695.1L313.5 695.1Z", "c": "#F3E9F2", "b": [120, 489, 437, 695]}, {"d": "M913.1 605.9L911.3 612.1L910.0 615.4L908.0 619.2L905.6 622.7L902.9 625.9L899.8 628.7L897.1 630.8L893.5 633.0L890.3 634.6L886.0 636.2L881.4 637.5L876.4 638.5L871.1 639.2L865.5 639.6L859.4 639.6L854.4 639.3L849.5 638.6L845.0 637.7L841.7 636.7L837.6 635.2L833.8 633.4L830.2 631.2L826.9 628.9L824.0 626.2L821.3 623.3L818.9 620.1L816.8 616.6L815.0 612.9L813.6 609.0L812.5 604.8L811.8 600.4L811.4 597.0L811.3 590.9L811.5 586.1L812.1 581.6L813.3 576.2L814.6 572.2L816.3 568.4L818.3 564.9L821.3 560.8L824.0 557.9L826.9 555.2L830.2 552.8L834.7 550.3L838.6 548.6L842.8 547.2L847.2 546.1L853.1 545.1L858.1 544.7L864.4 544.7L870.0 545.0L875.4 545.6L880.4 546.6L885.1 548.0L889.4 549.7L893.5 551.7L897.1 554.0L900.5 556.6L903.5 559.5L906.1 562.8L908.4 566.3L910.3 570.0L911.9 574.1L913.1 578.4L984.2 578.4L982.7 569.2L981.2 562.5L978.5 554.0L976.0 547.9L973.1 541.9L968.6 534.4L964.8 529.0L959.2 522.2L953.0 516.0L947.9 511.6L940.7 506.2L934.9 502.6L926.7 498.1L920.2 495.1L913.4 492.5L904.0 489.5L899.1 488.3L891.6 486.7L883.9 485.6L878.6 485.0L873.2 484.6L864.9 484.3L856.0 484.4L850.0 484.6L844.2 485.1L835.8 486.2L824.9 488.2L817.1 490.2L812.1 491.8L804.8 494.6L800.1 496.6L791.1 501.3L786.9 503.8L780.9 507.9L777.1 510.8L771.7 515.5L766.6 520.5L763.5 524.0L759.1 529.6L756.4 533.5L751.6 541.7L747.5 550.3L745.8 554.8L743.7 561.8L741.6 571.4L740.3 581.6L740.0 586.8L739.9 594.8L740.6 605.3L742.0 615.3L744.4 624.8L747.5 634.0L749.4 638.3L752.7 644.7L757.7 652.8L762.0 658.5L765.0 662.1L769.9 667.2L773.4 670.4L780.9 676.4L784.8 679.1L791.1 683.0L800.1 687.6L809.6 691.6L819.7 694.7L827.6 696.6L835.8 698.1L844.2 699.2L856.0 699.9L864.9 700.0L875.9 699.5L883.9 698.7L894.1 697.0L901.6 695.4L911.1 692.6L918.0 690.1L926.7 686.2L934.9 681.7L940.7 678.0L946.2 674.1L953.0 668.3L959.2 662.0L964.8 655.3L969.8 648.0L974.1 640.4L977.7 632.3L980.6 623.9L982.7 615.1L984.2 605.9Z", "c": "#F3E9F2", "b": [740, 484, 984, 700]}, {"d": "M1015.5 695.1L1207.7 695.1L1207.7 631.9L1086.3 631.9L1086.3 489.2L1015.5 489.2Z", "c": "#F3E9F2", "b": [1016, 489, 1208, 695]}, {"d": "M1361.0 699.9L1367.1 699.6L1376.0 698.9L1381.7 698.1L1390.1 696.6L1400.8 694.0L1405.9 692.4L1413.4 689.7L1418.2 687.6L1425.2 684.2L1429.6 681.8L1435.9 677.8L1441.9 673.5L1445.6 670.4L1449.2 667.2L1454.2 662.1L1457.3 658.5L1461.7 652.8L1465.6 646.8L1468.0 642.6L1470.2 638.3L1472.2 634.0L1473.9 629.5L1476.1 622.5L1477.8 615.3L1478.7 610.3L1479.6 602.7L1479.9 597.5L1480.0 589.5L1479.8 584.2L1479.0 576.4L1478.3 571.4L1476.1 561.8L1473.9 554.8L1472.2 550.3L1470.2 545.9L1468.0 541.7L1465.6 537.5L1461.7 531.5L1455.8 524.0L1452.5 520.5L1447.4 515.5L1443.7 512.3L1437.9 507.9L1433.9 505.1L1427.4 501.3L1420.6 497.7L1415.8 495.6L1405.9 491.8L1395.5 488.8L1390.1 487.6L1381.7 486.2L1373.1 485.1L1367.1 484.6L1361.0 484.4L1351.7 484.3L1339.6 484.9L1333.7 485.4L1325.2 486.6L1314.2 488.8L1303.8 491.8L1293.9 495.6L1289.1 497.7L1282.3 501.3L1275.8 505.1L1271.7 507.9L1264.1 513.9L1260.5 517.1L1255.5 522.2L1249.4 529.6L1245.3 535.5L1242.8 539.6L1240.6 543.8L1238.5 548.1L1236.6 552.6L1235.0 557.1L1232.4 566.6L1231.0 573.9L1230.4 579.0L1229.7 589.5L1229.8 597.5L1230.1 602.7L1231.4 612.8L1233.6 622.5L1235.0 627.2L1236.6 631.7L1238.5 636.2L1240.6 640.5L1242.8 644.7L1245.3 648.8L1250.9 656.6L1257.1 663.8L1262.3 668.8L1265.9 671.9L1273.8 677.8L1280.1 681.8L1284.5 684.2L1293.9 688.7L1303.8 692.4L1314.2 695.4L1325.2 697.7L1336.6 699.2L1348.6 699.9ZM1352.1 636.8L1345.5 636.4L1339.3 635.5L1333.5 634.2L1328.1 632.4L1323.1 630.1L1318.6 627.4L1313.9 623.7L1310.4 620.1L1307.5 616.2L1305.1 611.8L1303.2 607.1L1302.0 602.1L1301.2 596.7L1301.1 589.8L1301.6 584.3L1302.7 579.1L1303.9 575.2L1306.0 570.7L1308.6 566.5L1311.7 562.7L1315.4 559.3L1319.5 556.3L1324.1 553.7L1328.1 551.9L1333.5 550.1L1339.3 548.7L1345.5 547.9L1350.7 547.5L1357.6 547.4L1364.2 547.9L1370.4 548.7L1375.1 549.8L1379.5 551.1L1383.7 552.7L1387.5 554.7L1391.9 557.4L1395.1 559.9L1398.6 563.4L1401.1 566.5L1403.2 569.8L1405.4 574.3L1406.7 578.1L1407.7 582.2L1408.4 586.5L1408.6 591.0L1408.5 596.7L1407.9 601.0L1407.0 605.1L1406.1 608.1L1404.6 611.8L1402.7 615.3L1400.5 618.6L1397.9 621.6L1395.1 624.4L1391.9 626.9L1388.5 629.1L1384.7 631.1L1380.6 632.8L1376.2 634.2L1371.6 635.3L1366.7 636.1L1362.9 636.5L1357.6 636.8Z", "c": "#F3E9F2", "b": [1230, 484, 1480, 700]}, {"d": "M1320.9 785.0L1343.3 785.0L1346.6 793.1L1364.3 793.1L1343.2 745.0L1321.1 745.0L1300.0 793.1L1317.6 793.1ZM1332.1 757.5L1338.0 771.9L1326.3 771.9Z", "c": "#F3E9F2", "b": [1300, 745, 1364, 793]}, {"d": "M1401.3 780.0L1404.4 779.8L1407.3 779.4L1410.0 778.7L1412.4 777.7L1414.5 776.5L1416.4 775.0L1417.9 773.3L1419.3 771.5L1420.4 769.0L1421.1 766.7L1421.4 764.2L1421.5 761.2L1421.1 758.3L1420.4 756.0L1419.3 753.6L1417.9 751.7L1415.8 749.5L1412.7 747.5L1409.5 746.2L1405.9 745.4L1401.3 745.0L1372.7 745.0L1372.7 793.1L1389.3 793.1L1389.3 780.0ZM1389.3 757.9L1401.2 758.0L1402.6 758.5L1403.7 759.3L1404.4 760.3L1404.8 761.6L1404.8 763.4L1404.3 764.9L1403.5 765.9L1402.2 766.7L1400.5 767.1L1389.3 767.1Z", "c": "#F3E9F2", "b": [1373, 745, 1421, 793]}, {"d": "M1459.8 780.0L1462.9 779.8L1465.8 779.4L1468.5 778.7L1470.9 777.7L1473.0 776.5L1474.9 775.0L1476.5 773.3L1477.8 771.5L1478.9 769.0L1479.6 766.7L1479.9 764.2L1480.0 761.2L1479.6 758.3L1478.9 756.0L1477.8 753.6L1476.5 751.7L1474.3 749.5L1471.2 747.5L1468.0 746.2L1464.4 745.4L1459.8 745.0L1431.2 745.0L1431.2 793.1L1447.8 793.1L1447.8 780.0ZM1447.8 757.9L1459.7 758.0L1461.1 758.5L1462.2 759.3L1462.9 760.3L1463.3 761.6L1463.3 763.4L1462.8 764.9L1462.0 765.9L1460.7 766.7L1459.0 767.1L1447.8 767.1Z", "c": "#F3E9F2", "b": [1431, 745, 1480, 793]}], "b": {"x": 592, "y": 390, "r": 59, "c": "#D65CFF"}, "f": [], "q": [120, 382, 1480, 793], "i": "<svg  viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"44\" fill=\"#F3E9F2\"/><path fill=\"#38123F\" fill-rule=\"evenodd\" d=\"M164.8 58.3L135.9 58.3L100.0 105.6L64.1 58.3L35.2 58.3L35.0 58.5L88.4 128.7L88.4 165.7L111.6 165.7L111.6 128.7L165.0 58.5Z\"/><path fill=\"#D65CFF\" fill-rule=\"evenodd\" d=\"M117.0 47.0L116.7 43.7L115.7 40.5L114.1 37.6L112.0 35.0L109.4 32.9L106.5 31.3L103.3 30.3L100.0 30.0L96.7 30.3L93.5 31.3L90.6 32.9L88.0 35.0L85.9 37.6L84.3 40.5L83.3 43.7L83.0 47.0L83.3 50.3L84.3 53.5L85.9 56.4L88.0 59.0L90.6 61.1L93.5 62.7L96.7 63.7L100.0 64.0L103.3 63.7L106.5 62.7L109.4 61.1L112.0 59.0L114.1 56.4L115.7 53.5L116.7 50.3Z\"/><\/svg>"}, "haxtral": {"n": "Haxtral", "p": {"g": "#201F24", "k": "#0E0D10", "t": "#DAD7E0", "w": "#FFFFFF", "a": "#A266FF", "s": "#0E0D10"}, "l": [{"d": "M619.2 512.6L653.8 472.0L622.0 434.1L529.0 434.1L608.6 529.1Z", "c": "#DAD7E0", "b": [529, 434, 654, 529]}, {"d": "M325.5 434.1L255.6 434.1L242.9 494.7L196.4 494.7L209.1 434.1L139.3 434.1L100.0 620.0L169.9 620.0L182.6 559.4L229.1 559.4L216.4 620.0L286.2 620.0Z", "c": "#DAD7E0", "b": [100, 434, 325, 620]}, {"d": "M484.0 434.1L411.5 434.1L300.7 620.0L375.4 620.0L395.9 585.4L441.0 585.4L447.0 620.0L516.3 620.0ZM413.5 537.7L435.2 502.2L441.8 537.7Z", "c": "#DAD7E0", "b": [301, 434, 516, 620]}, {"d": "M830.5 484.3L801.9 620.0L871.7 620.0L900.3 484.3L947.7 484.3L958.4 434.1L793.8 434.1L783.1 484.3Z", "c": "#DAD7E0", "b": [783, 434, 958, 620]}, {"d": "M1012.7 572.7L1014.4 573.0L1016.1 573.9L1017.4 575.3L1018.3 577.3L1028.2 620.0L1101.0 620.0L1089.4 568.1L1088.6 565.8L1087.5 563.8L1085.7 561.6L1084.0 559.9L1089.7 556.6L1095.0 553.1L1100.1 549.3L1103.7 546.3L1108.1 542.1L1111.3 538.7L1115.2 534.0L1117.8 530.4L1120.2 526.6L1122.3 522.6L1124.2 518.5L1126.3 512.7L1127.6 508.3L1129.0 502.3L1129.8 496.8L1130.3 492.1L1130.4 485.5L1129.8 478.1L1128.8 472.8L1126.6 466.2L1125.3 463.0L1123.7 460.0L1119.9 454.3L1115.3 449.1L1111.3 445.6L1108.4 443.5L1105.4 441.6L1102.2 439.9L1097.1 437.8L1091.7 436.2L1087.8 435.3L1079.6 434.3L1073.0 434.1L968.5 434.1L929.2 620.0L999.1 620.0L1008.9 572.7ZM1048.1 488.8L1050.8 489.3L1052.4 489.8L1054.9 491.2L1056.8 493.1L1057.9 495.7L1058.2 497.9L1058.2 499.7L1057.4 504.8L1056.7 507.0L1055.9 509.0L1054.8 510.8L1053.5 512.4L1052.1 513.8L1049.5 515.6L1046.5 516.9L1043.0 517.7L1039.2 518.1L1020.7 518.1L1026.8 488.6L1045.0 488.6Z", "c": "#DAD7E0", "b": [929, 434, 1130, 620]}, {"d": "M1295.9 434.1L1223.4 434.1L1112.5 620.0L1187.3 620.0L1207.8 585.4L1252.9 585.4L1258.9 620.0L1328.2 620.0ZM1225.4 537.7L1247.1 502.2L1253.7 537.7Z", "c": "#DAD7E0", "b": [1113, 434, 1328, 620]}, {"d": "M1488.7 620.0L1500.0 566.9L1424.1 566.9L1452.1 434.1L1382.2 434.1L1342.9 620.0Z", "c": "#DAD7E0", "b": [1343, 434, 1500, 620]}, {"d": "M691.1 542.1L659.0 589.2L684.7 620.0L777.7 620.0L701.3 528.8Z", "c": "#DAD7E0", "b": [659, 529, 778, 620]}], "b": {"x": 1290, "y": 300, "r": 42, "c": "#FFFFFF"}, "f": [{"d": "M681.4 535.0L1094.5 0.0L1073.1 0.0L629.4 519.0L321.0 1000.0L364.6 1000.0Z", "c": "#8437F0"}], "q": [100, 434, 1500, 620], "i": "<svg  viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"44\" fill=\"#DAD7E0\"/><path fill=\"#201F24\" fill-rule=\"evenodd\" d=\"M92.0 40.0L48.0 40.0L75.0 93.9L81.6 85.6L103.8 63.5ZM108.0 160.0L152.0 160.0L125.0 106.1L119.2 113.4L98.9 141.8Z\"/><path fill=\"#8437F0\" fill-rule=\"evenodd\" d=\"M8.0 192.0L52.0 192.0L112.0 108.0L192.0 8.0L172.0 8.0L88.0 92.0Z\"/><\/svg>"}, "hiclo": {"n": "Hiclo", "p": {"g": "#270C2B", "k": "#120414", "t": "#EFE4F1", "w": "#FFFFFF", "a": "#C964F7", "s": "#1A051D"}, "l": [{"d": "M378.2 520.2L378.2 693.2L418.6 693.2L418.6 306.8L378.2 306.8L378.2 479.8L197.8 479.8L197.8 306.8L157.4 306.8L157.4 693.2L197.8 693.2L197.8 520.2Z", "c": "#EFE4F1", "b": [157, 307, 419, 693]}, {"d": "M510.6 306.8L470.2 306.8L470.2 693.2L510.6 693.2Z", "c": "#EFE4F1", "b": [470, 307, 511, 693]}, {"d": "M871.7 618.7L865.4 623.5L858.8 628.1L852.0 632.3L844.9 636.1L837.7 639.5L830.3 642.6L822.8 645.2L815.1 647.5L807.4 649.4L799.5 650.8L791.6 651.9L783.6 652.5L775.6 652.7L767.6 652.5L759.6 651.9L751.7 650.8L743.8 649.4L736.1 647.5L728.4 645.2L720.9 642.6L713.5 639.5L706.3 636.1L699.2 632.3L692.4 628.1L685.8 623.5L679.5 618.7L673.4 613.5L667.6 608.0L662.1 602.2L656.9 596.1L652.1 589.8L647.5 583.2L643.3 576.4L639.5 569.3L636.1 562.1L633.0 554.7L630.4 547.2L628.1 539.5L626.2 531.8L624.8 523.9L623.7 516.0L623.1 508.0L622.9 500.0L623.1 492.0L623.7 484.0L624.8 476.1L626.2 468.2L628.1 460.5L630.4 452.8L633.0 445.3L636.1 437.9L639.5 430.7L643.3 423.6L647.5 416.8L652.1 410.2L656.9 403.9L662.1 397.8L667.6 392.0L673.4 386.5L679.5 381.3L685.8 376.5L692.4 371.9L699.2 367.7L706.3 363.9L713.5 360.5L720.9 357.4L728.4 354.8L736.1 352.5L743.8 350.6L751.7 349.2L759.6 348.1L767.6 347.5L775.6 347.3L783.6 347.5L791.6 348.1L799.5 349.2L807.4 350.6L815.1 352.5L822.8 354.8L830.3 357.4L837.7 360.5L844.9 363.9L852.0 367.7L858.8 371.9L865.4 376.5L871.7 381.3L877.8 386.5L883.6 392.0L889.5 398.2L918.8 370.3L911.8 363.0L904.5 356.1L896.8 349.5L889.6 344.0L880.4 337.7L871.7 332.4L862.8 327.6L853.7 323.3L845.3 319.8L835.8 316.4L826.1 313.5L816.3 311.1L806.3 309.3L795.3 307.8L786.2 307.1L776.1 306.8L766.0 307.0L755.9 307.8L745.9 309.1L736.0 310.9L726.1 313.3L716.4 316.1L705.9 319.8L696.5 323.7L687.4 328.1L679.5 332.4L670.8 337.7L662.5 343.4L654.4 349.5L646.7 356.1L639.4 363.0L631.7 371.1L625.1 378.8L619.0 386.9L613.3 395.2L608.0 403.9L603.2 412.8L598.9 421.9L595.0 431.3L591.7 440.8L589.1 449.5L586.7 459.3L584.9 469.3L583.5 479.3L582.7 489.4L582.4 499.5L582.6 509.6L583.4 519.7L584.7 529.7L586.5 539.6L589.1 550.5L592.0 560.2L595.4 569.7L599.3 579.1L603.7 588.2L608.6 597.1L613.9 605.7L619.6 614.0L625.1 621.2L631.7 628.9L638.6 636.2L645.9 643.2L653.6 649.8L662.5 656.6L670.8 662.3L679.5 667.6L688.4 672.4L697.5 676.7L706.9 680.6L716.4 683.9L726.1 686.7L734.9 688.9L744.9 690.7L754.9 692.1L765.0 692.9L776.1 693.2L786.2 692.9L796.3 692.1L806.3 690.7L816.3 688.9L826.1 686.5L834.8 683.9L844.3 680.6L853.7 676.7L862.8 672.4L871.7 667.6L880.4 662.3L888.7 656.6L896.8 650.5L904.5 643.9L911.8 637.0L918.8 629.7L889.5 601.8L883.6 608.0L877.8 613.5Z", "c": "#EFE4F1", "b": [582, 307, 919, 693]}, {"d": "M998.2 652.7L998.2 306.8L957.8 306.8L957.8 693.2L1106.8 693.2L1106.8 652.7Z", "c": "#EFE4F1", "b": [958, 307, 1107, 693]}, {"d": "M1512.5 481.1L1511.3 471.7L1509.7 462.3L1507.7 453.1L1505.1 443.9L1502.1 434.9L1498.7 426.1L1494.9 417.4L1490.6 408.9L1486.0 400.7L1480.9 392.7L1475.4 384.9L1469.6 377.4L1463.4 370.3L1456.9 363.4L1450.0 356.8L1442.8 350.7L1435.3 344.8L1427.6 339.4L1419.6 334.3L1411.3 329.6L1402.8 325.3L1394.2 321.5L1385.3 318.1L1376.3 315.1L1367.2 312.6L1357.9 310.5L1348.6 308.9L1339.2 307.7L1329.7 307.0L1320.2 306.8L1310.8 307.0L1301.3 307.7L1291.9 308.9L1282.5 310.5L1273.3 312.6L1264.2 315.1L1255.2 318.1L1246.3 321.5L1237.6 325.3L1229.2 329.6L1220.9 334.3L1212.9 339.4L1205.2 344.8L1197.7 350.7L1190.5 356.8L1183.6 363.4L1177.1 370.3L1170.9 377.4L1165.1 384.9L1159.6 392.7L1154.5 400.7L1149.9 408.9L1145.6 417.4L1141.7 426.1L1138.3 434.9L1135.4 443.9L1132.8 453.1L1130.8 462.3L1129.1 471.7L1128.0 481.1L1127.3 490.5L1127.0 500.0L1127.3 509.5L1128.0 518.9L1129.1 528.3L1130.8 537.7L1132.8 546.9L1135.4 556.1L1138.3 565.1L1141.7 573.9L1145.6 582.6L1149.9 591.1L1154.5 599.3L1159.6 607.3L1165.1 615.1L1170.9 622.6L1177.1 629.7L1183.6 636.6L1190.5 643.2L1197.7 649.3L1205.2 655.2L1212.9 660.6L1220.9 665.7L1229.2 670.4L1237.6 674.7L1246.3 678.5L1255.2 681.9L1264.2 684.9L1273.3 687.4L1282.5 689.5L1291.9 691.1L1301.3 692.3L1310.8 693.0L1320.2 693.2L1329.7 693.0L1339.2 692.3L1348.6 691.1L1357.9 689.5L1367.2 687.4L1376.3 684.9L1385.3 681.9L1394.2 678.5L1402.8 674.7L1411.3 670.4L1419.6 665.7L1427.6 660.6L1435.3 655.2L1442.8 649.3L1450.0 643.2L1456.9 636.6L1463.4 629.7L1469.6 622.6L1475.4 615.1L1480.9 607.3L1486.0 599.3L1490.6 591.1L1494.9 582.6L1498.7 573.9L1502.1 565.1L1505.1 556.1L1507.7 546.9L1509.7 537.7L1511.3 528.3L1512.5 518.9L1513.2 509.5L1513.4 500.0L1513.2 490.5ZM1472.2 515.0L1471.3 522.4L1470.0 529.8L1468.4 537.1L1466.4 544.3L1464.0 551.4L1461.3 558.4L1458.3 565.3L1454.9 572.0L1451.2 578.5L1447.2 584.8L1442.9 591.0L1438.3 596.9L1433.4 602.6L1428.2 608.0L1422.8 613.2L1417.1 618.1L1411.2 622.7L1405.1 627.0L1398.8 631.0L1392.2 634.7L1385.5 638.1L1378.7 641.1L1371.7 643.8L1364.6 646.1L1357.3 648.1L1350.0 649.8L1342.6 651.1L1335.2 652.0L1327.7 652.5L1320.2 652.7L1312.7 652.5L1305.3 652.0L1297.8 651.1L1290.4 649.8L1283.1 648.1L1275.9 646.1L1268.8 643.8L1261.8 641.1L1254.9 638.1L1248.2 634.7L1241.7 631.0L1235.4 627.0L1229.3 622.7L1223.4 618.1L1217.7 613.2L1212.3 608.0L1207.1 602.6L1202.2 596.9L1197.6 591.0L1193.3 584.8L1189.2 578.5L1185.6 572.0L1182.2 565.3L1179.1 558.4L1176.4 551.4L1174.1 544.3L1172.1 537.1L1170.5 529.8L1169.2 522.4L1168.3 515.0L1167.7 507.5L1167.5 500.0L1167.7 492.5L1168.3 485.0L1169.2 477.6L1170.5 470.2L1172.1 462.9L1174.1 455.7L1176.4 448.6L1179.1 441.6L1182.2 434.7L1185.6 428.0L1189.2 421.5L1193.3 415.2L1197.6 409.0L1202.2 403.1L1207.1 397.4L1212.3 392.0L1217.7 386.8L1223.4 381.9L1229.3 377.3L1235.4 373.0L1241.7 369.0L1248.2 365.3L1254.9 361.9L1261.8 358.9L1268.8 356.2L1275.9 353.9L1283.1 351.9L1290.4 350.2L1297.8 348.9L1305.3 348.0L1312.7 347.5L1320.2 347.3L1327.7 347.5L1335.2 348.0L1342.6 348.9L1350.0 350.2L1357.3 351.9L1364.6 353.9L1371.7 356.2L1378.7 358.9L1385.5 361.9L1392.2 365.3L1398.8 369.0L1405.1 373.0L1411.2 377.3L1417.1 381.9L1422.8 386.8L1428.2 392.0L1433.4 397.4L1438.3 403.1L1442.9 409.0L1447.2 415.2L1451.2 421.5L1454.9 428.0L1458.3 434.7L1461.3 441.6L1464.0 448.6L1466.4 455.7L1468.4 462.9L1470.0 470.2L1471.3 477.6L1472.2 485.0L1472.8 492.5L1473.0 500.0L1472.8 507.5Z", "c": "#EFE4F1", "b": [1127, 307, 1513, 693]}], "b": {"x": 1320, "y": 500, "r": 46, "c": "#B44BE8"}, "f": [{"d": "M1600.0 496.0L1533.4 496.0L1533.4 504.0L1600.0 504.0Z", "c": "#B44BE8"}, {"d": "M1452.9 504.0L1452.9 496.0L1187.6 496.0L1187.6 496.7L1187.6 504.0Z", "c": "#B44BE8"}, {"d": "M1107.1 504.0L1107.1 496.0L1018.2 496.0L1018.2 504.0Z", "c": "#B44BE8"}, {"d": "M937.8 496.0L643.0 496.0L642.9 500.0L643.0 504.0L937.8 504.0Z", "c": "#B44BE8"}, {"d": "M562.5 504.0L562.5 496.0L530.6 496.0L530.6 504.0Z", "c": "#B44BE8"}, {"d": "M450.2 496.0L438.6 496.0L438.6 504.0L450.2 504.0Z", "c": "#B44BE8"}, {"d": "M0.0 504.0L137.4 504.0L137.4 496.0L0.0 496.0Z", "c": "#B44BE8"}], "q": [157, 307, 1513, 693], "i": "<svg  viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"44\" fill=\"#451A4C\"/><path fill=\"#EFE4F1\" fill-rule=\"evenodd\" d=\"M39.0 170.0L61.0 170.0L61.0 30.0L39.0 30.0Z\"/><path fill=\"#EFE4F1\" fill-rule=\"evenodd\" d=\"M139.0 170.0L161.0 170.0L161.0 30.0L139.0 30.0Z\"/><path fill=\"#B44BE8\" fill-rule=\"evenodd\" d=\"M127.0 100.0L126.9 97.4L126.5 94.7L125.8 92.2L124.9 89.7L123.8 87.3L122.4 85.0L120.9 82.9L119.1 80.9L117.1 79.1L115.0 77.6L112.7 76.2L110.3 75.1L107.8 74.2L105.3 73.5L102.6 73.1L100.0 73.0L97.4 73.1L94.7 73.5L92.2 74.2L89.7 75.1L87.3 76.2L85.0 77.6L82.9 79.1L80.9 80.9L79.1 82.9L77.6 85.0L76.2 87.3L75.1 89.7L74.2 92.2L73.5 94.7L73.1 97.4L73.0 100.0L73.1 102.6L73.5 105.3L74.2 107.8L75.1 110.3L76.2 112.7L77.6 115.0L79.1 117.1L80.9 119.1L82.9 120.9L85.0 122.4L87.3 123.8L89.7 124.9L92.2 125.8L94.7 126.5L97.4 126.9L100.0 127.0L102.6 126.9L105.3 126.5L107.8 125.8L110.3 124.9L112.7 123.8L115.0 122.4L117.1 120.9L119.1 119.1L120.9 117.1L122.4 115.0L123.8 112.7L124.9 110.3L125.8 107.8L126.5 105.3L126.9 102.6Z\"/><path fill=\"#EFE4F1\" fill-rule=\"evenodd\" d=\"M61.0 96.0L61.0 104.0L70.0 104.0L70.0 96.0ZM130.0 96.0L130.0 104.0L139.0 104.0L139.0 96.0Z\"/><\/svg>"}};
-
-/* ── La tapa: las letras del logo son cuerpos que se corren y vuelven a su lugar ── */
-const lz=$('#letras'),c=lz.getContext('2d');
-let M,let_=[],bola,pie={x:0,y:0,vx:0,vy:0,on:false},k=1,ox=0,oy=0,tw=0,th=0,viva=false,golpe=false,raf=0;
-const armar=()=>{
-  let_=M.l.map((l)=>({p:new Path2D(l.d),c:l.c,b:l.b,cx:(l.b[0]+l.b[2])/2,cy:(l.b[1]+l.b[3])/2,w:l.b[2]-l.b[0],h:l.b[3]-l.b[1],x:0,y:0,a:0,vx:0,vy:0,va:0}));
-  M.fp=M.f.map((f)=>[new Path2D(f.d),f.c]);
-  bola={...M.b,x0:M.b.x,y0:M.b.y,vx:0,vy:0,quieta:0};
-};
-const encuadrar=()=>{
-  const r=Math.min(2,devicePixelRatio||1);tw=lz.clientWidth;th=lz.clientHeight;lz.width=Math.round(tw*r);lz.height=Math.round(th*r);
-  const q=M.q,ancho=q[2]-q[0],alto=Math.max(q[3],M.b.y+M.b.r)-Math.min(q[1],M.b.y-M.b.r)+60;
-  k=Math.min(tw*.955/ancho,(th-(tw<760?330:250))/alto);
-  ox=tw/2-(q[0]+q[2])/2*k;oy=(th-(tw<760?250:120))/2-(Math.min(q[1],M.b.y-M.b.r)+Math.max(q[3],M.b.y+M.b.r))/2*k+(tw<760?-10:10);
-  lz._r=r;pintar();
-};
-const pintar=()=>{
-  const r=lz._r||1;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,lz.width,lz.height);
-  const base=()=>c.setTransform(r*k,0,0,r*k,r*ox,r*oy);
-  base();const lejos=Math.hypot(bola.x-bola.x0,bola.y-bola.y0)>4;
-  for(const[p,col]of M.fp){if(lejos&&col==='#4B4163')continue;c.fillStyle=col;c.fill(p,'evenodd')}
-  for(const l of let_){base();c.translate(l.cx+l.x,l.cy+l.y);c.rotate(l.a);c.translate(-l.cx,-l.cy);c.fillStyle=l.c;c.fill(l.p,'evenodd')}
-  base();c.beginPath();c.arc(bola.x,bola.y,bola.r,0,7);c.fillStyle=bola.c;c.fill();
-  if(pie.on){c.beginPath();c.arc(pie.x,pie.y,PR,0,7);c.lineWidth=golpe?16:9;c.strokeStyle=M.p.w;c.stroke()}
-};
-const PR=46;
-/* Contra una letra: se miran puntos del borde del círculo adentro de la forma. */
-const contra=(d,rad,masa)=>{
-  for(const l of let_){
-    const mx=d.x-l.cx-l.x,my=d.y-l.cy-l.y,R=Math.hypot(l.w,l.h)/2+rad;if(mx*mx+my*my>R*R)continue;
-    const co=Math.cos(-l.a),si=Math.sin(-l.a),px=mx*co-my*si+l.cx,py=mx*si+my*co+l.cy;
-    let nx=0,ny=0,n=0;
-    c.setTransform(1,0,0,1,0,0);
-    for(let i=0;i<20;i++){const a=i*Math.PI/10,ux=Math.cos(a),uy=Math.sin(a);
-      for(const f of[1,.55])if(c.isPointInPath(l.p,px+ux*rad*f,py+uy*rad*f,'evenodd')){nx-=ux*f;ny-=uy*f;n++}}
-    if(!n)continue;
-    const q=Math.hypot(nx,ny);if(q<.01){nx=mx;ny=my}
-    const z=Math.hypot(nx,ny)||1,c2=Math.cos(l.a),s2=Math.sin(l.a),ex=(nx/z)*c2-(ny/z)*s2,ey=(nx/z)*s2+(ny/z)*c2;
-    const v=(d.vx-l.vx)*ex+(d.vy-l.vy)*ey,hund=Math.min(rad*.5,n/40*rad*.7);
-    d.x+=ex*hund*.6;d.y+=ey*hund*.6;
-    if(v<0){d.vx-=1.55*v*ex*.92;d.vy-=1.55*v*ey*.92;
-      l.vx+=v*ex*masa;l.vy+=v*ey*masa;
-      l.va+=Math.max(-.05,Math.min(.05,((d.x-l.cx-l.x)*ey-(d.y-l.cy-l.y)*ex)*v*masa*-.00012));}
-  }
-};
-const pasoTapa=()=>{
-  const x0=-ox/k,x1=(tw-ox)/k,y0=-oy/k,y1=(th-oy)/k;
-  if(pie.on){
-    const dx=pie.mx-pie.x,dy=pie.my-pie.y;pie.vx=dx*.34;pie.vy=dy*.34;const v=Math.hypot(pie.vx,pie.vy);if(v>60){pie.vx*=60/v;pie.vy*=60/v}
-    pie.x+=pie.vx;pie.y+=pie.vy;
-    const bx=bola.x-pie.x,by=bola.y-pie.y,d=Math.hypot(bx,by)||.01,s=PR+bola.r-d;
-    if(s>0){bola.x+=bx/d*s;bola.y+=by/d*s;const r=(pie.vx-bola.vx)*bx/d+(pie.vy-bola.vy)*by/d;if(r>0){bola.vx+=bx/d*r*1.35;bola.vy+=by/d*r*1.35}}
-    if(golpe&&s>-34){bola.vx+=bx/d*34;bola.vy+=by/d*34;golpe=false}
-  }
-  const v=Math.hypot(bola.vx,bola.vy);if(v>62){bola.vx*=62/v;bola.vy*=62/v}
-  const n=Math.max(1,Math.ceil(v/(bola.r*.45)));
-  for(let i=0;i<n;i++){bola.x+=bola.vx/n;bola.y+=bola.vy/n;contra(bola,bola.r,.34)}
-  bola.vx*=.988;bola.vy*=.988;
-  if(bola.x<x0+bola.r){bola.x=x0+bola.r;bola.vx=Math.abs(bola.vx)*.8}if(bola.x>x1-bola.r){bola.x=x1-bola.r;bola.vx=-Math.abs(bola.vx)*.8}
-  if(bola.y<y0+bola.r){bola.y=y0+bola.r;bola.vy=Math.abs(bola.vy)*.8}if(bola.y>y1-bola.r){bola.y=y1-bola.r;bola.vy=-Math.abs(bola.vy)*.8}
-  let mov=Math.hypot(bola.vx,bola.vy)>.05;
-  for(const l of let_){
-    l.vx-=l.x*.035;l.vy-=l.y*.035;l.va-=l.a*.045;l.vx*=.9;l.vy*=.9;l.va*=.9;l.x+=l.vx;l.y+=l.vy;l.a+=l.va;
-    if(Math.abs(l.x)+Math.abs(l.y)+Math.abs(l.a)*200+Math.abs(l.vx)+Math.abs(l.vy)>.08)mov=true;else{l.x=l.y=l.a=0}
-  }
-  /* Si la dejan sola, la pelota vuelve a completar el logo. */
-  if(!pie.on){if(++bola.quieta>150){bola.vx*=.8;bola.vy*=.8;bola.x+=(bola.x0-bola.x)*.07;bola.y+=(bola.y0-bola.y)*.07;if(Math.hypot(bola.x-bola.x0,bola.y-bola.y0)<.5){bola.x=bola.x0;bola.y=bola.y0;bola.vx=bola.vy=0;return false}}return true}
-  bola.quieta=0;return mov||Math.hypot(pie.mx-pie.x,pie.my-pie.y)>.2;
-};
-let tu=0,tr=0;
-const girar=(t)=>{raf=0;tr+=Math.min(50,t-tu);tu=t;let sigue=true;while(tr>=1000/60){sigue=pasoTapa();tr-=1000/60}pintar();if(sigue&&tapaVista&&!document.hidden)raf=requestAnimationFrame(girar)};
-const mover=()=>{if(!raf){tu=performance.now();tr=1000/60;raf=requestAnimationFrame(girar)}};
-let tapaVista=true;const ojoTapa=new IntersectionObserver((l)=>{tapaVista=l[0].isIntersecting});ojoTapa.observe(lz);
-lz.addEventListener('pointermove',(e)=>{const x=(e.offsetX-ox)/k,y=(e.offsetY-oy)/k;if(!pie.on){pie.x=x;pie.y=y;pie.on=true}pie.mx=x;pie.my=y;mover()});
-lz.addEventListener('pointerdown',(e)=>{pie.mx=(e.offsetX-ox)/k;pie.my=(e.offsetY-oy)/k;if(!pie.on){pie.x=pie.mx;pie.y=pie.my;pie.on=true}golpe=true;setTimeout(()=>{golpe=false},180);mover()});
-for(const ev of['pointerleave','pointercancel'])lz.addEventListener(ev,()=>{pie.on=false;mover()});
-const reglaTapa=new ResizeObserver(()=>M&&encuadrar());reglaTapa.observe(lz);
-
-const ponerMarca=(id)=>{
-  M=MARCAS[id];for(const v in M.p)document.documentElement.style.setProperty('--'+v,M.p[v]);
-  lz.setAttribute('aria-label',M.n);document.title=M.n;document.querySelectorAll('[data-marca]').forEach((e)=>{e.textContent=M.n});
-  document.querySelectorAll('#cambio button').forEach((b)=>b.setAttribute('aria-pressed',b.dataset.k===id));
-  armar();encuadrar();
-};
-/* El selector es sólo para elegir el nombre: en la página de verdad no aparece. */
-if(!location.hostname.endsWith('github.io')){
-  const caja=$('#cambio');caja.hidden=false;
-  for(const id in MARCAS){const b=document.createElement('button');b.type='button';b.dataset.k=id;b.textContent=MARCAS[id].n;b.onclick=()=>ponerMarca(id);caja.append(b)}
-}
-
-/* ── Versión y peso, si GitHub contesta ── */
-fetch('https://api.github.com/repos/JO1SE0/TLAPP/releases/latest').then((r)=>r.ok?r.json():null).then((r)=>{
-  const a=r&&(r.assets||[]).find((x)=>x.name==='TL-App-Setup.exe');
-  if(a)$('#dato').textContent=`Versión ${String(r.tag_name).replace(/^v/,'')}, ${Math.round(a.size/1048576)} MB, Windows 10 y 11`;
-}).catch(()=>{});
-
-/* ── Tres pelotas iguales a distinto ritmo ── */
-const pz=$('#pistas'),q=pz.getContext('2d');let hz=0,mu=[],pv=false,pr=0,ua=0;
-const pista=(t)=>{
-  const r=Math.min(2,devicePixelRatio||1),w=pz.clientWidth,h=pz.clientHeight;
-  if(pz.width!==Math.round(w*r)||pz.height!==Math.round(h*r)){pz.width=Math.round(w*r);pz.height=Math.round(h*r)}
-  q.setTransform(r,0,0,r,0,0);q.clearRect(0,0,w,h);
-  const e=getComputedStyle(document.documentElement),a=e.getPropertyValue('--a').trim(),fh=h/3,R=fh*.3,F=[['30 FPS',30,'#26242C'],['60 FPS',60,'#312E39'],[hz?`Tu pantalla: ${hz}`:'Tu pantalla',0,a]];
-  F.forEach(([n,f,col],i)=>{
-    q.font=`900 ${Math.min(fh*.62,w*.09)}px Archivo,sans-serif`;q.fontStretch='extra-condensed';q.x0=Math.max(18,w*.034)*1.6+q.measureText('TU PANTALLA: 144 HZ').width;
-    q.fillStyle=col;q.fillRect(0,i*fh,w,fh+1);
-    const tt=f?Math.floor(t/1000*f)/f:t/1000,ini=q.x0||w*.4,rec=w-ini-R*2,vel=Math.max(300,w*.55),z=(tt*vel)%(rec*2),x=ini+R+(z>rec?rec*2-z:z);
-    q.fillStyle=i===2?'#0F0E11':'#fff';q.globalAlpha=i===2?1:.92;q.textBaseline='middle';q.font=`900 ${Math.min(fh*.62,w*.09)}px Archivo,sans-serif`;q.fontStretch='extra-condensed';
-    q.fillText(n.toUpperCase(),Math.max(18,w*.034),i*fh+fh*.53);q.globalAlpha=1;
-    q.beginPath();q.arc(x,i*fh+fh/2,R,0,7);q.fillStyle=i===2?'#fff':a;q.fill();q.lineWidth=Math.max(3,R*.1);q.strokeStyle='#0F0E11';q.stroke();
-  });
-};
-const correr=(t)=>{
-  pr=0;if(ua){mu.push(t-ua);if(mu.length===90){mu.sort((x,y)=>x-y);const d=1000/mu[45];hz=[60,75,90,100,120,144,165,180,200,240,280,360].reduce((m,v)=>Math.abs(v-d)<Math.abs(m-d)?v:m,60);if(Math.abs(hz-d)>6)hz=Math.round(d);hz+=' Hz'}}ua=t;
-  pista(t);if(pv&&!document.hidden&&!calmo.matches)pr=requestAnimationFrame(correr);
-};
-const ojoPista=new IntersectionObserver((l)=>{pv=l[0].isIntersecting;ua=0;if(calmo.matches)pista(900);else if(pv&&!pr)pr=requestAnimationFrame(correr)});ojoPista.observe(pz);
-document.addEventListener('visibilitychange',()=>{ua=0;if(!document.hidden&&pv&&!pr&&!calmo.matches)pr=requestAnimationFrame(correr)});
-
-/* ── La canchita ── */
-const W=840,H=420,cv=$('#cancha'),g=cv.getContext('2d'),quieto=matchMedia('(prefers-reduced-motion:reduce)');
-const F={x:60,y:44,w:W-120,h:H-88,arco:66};
-const cfg={color:0,ficha:15,pelota:9,linea:3};
-const COLORES=[['Grafito','#26242C','#2C2A33','#C9B4FF'],['Uva','#3A1A52','#43205F','#D9C2F2'],['Pasto','#3F6B34','#46743A','#DDF0D2'],['Hielo','#B9D3E2','#C4DBE8','#FFFFFF']];
-const nuevo=(x,y,m,f)=>({x,y,vx:0,vy:0,m,f});
-let yo,ri,pe,goles=[0,0],fiesta=0,mouse=null,patea=false,activo=false,toque=0,visto=true,sigue=false,ultimo=0,resto=0;
-const tecla={};
-const saque=()=>{yo=nuevo(W*.3,H/2,1,.94);ri=nuevo(W*.72,H/2,1,.94);pe=nuevo(W/2,H/2,.45,.988)};
-saque();
-const choque=(a,b,ra,rb,reb)=>{
-  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,s=ra+rb-d;if(s<=0)return;
-  const nx=dx/d,ny=dy/d,t=a.m+b.m;
-  a.x-=nx*s*b.m/t;a.y-=ny*s*b.m/t;b.x+=nx*s*a.m/t;b.y+=ny*s*a.m/t;
-  const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(v>0)return;
-  const j=-(1+reb)*v/(1/a.m+1/b.m);
-  a.vx-=j*nx/a.m;a.vy-=j*ny/a.m;b.vx+=j*nx/b.m;b.vy+=j*ny/b.m;
-};
-const patada=(d)=>{
-  const dx=pe.x-d.x,dy=pe.y-d.y,l=Math.hypot(dx,dy)||.01;
-  if(l<cfg.ficha+cfg.pelota+7){pe.vx+=dx/l*6.2;pe.vy+=dy/l*6.2;return true}
-};
-const empujar=(d,ax,ay,f)=>{const l=Math.hypot(ax,ay);if(l>.01){d.vx+=ax/l*f;d.vy+=ay/l*f}};
-const paso=()=>{
-  if(fiesta>0){if(--fiesta===0)saque()}
-  let ax=(tecla.ArrowRight?1:0)-(tecla.ArrowLeft?1:0),ay=(tecla.ArrowDown?1:0)-(tecla.ArrowUp?1:0);
-  if(!ax&&!ay&&mouse){ax=mouse.x-yo.x;ay=mouse.y-yo.y;const l=Math.hypot(ax,ay);empujar(yo,ax,ay,.2*Math.min(1,l/26))}
-  else empujar(yo,ax,ay,.2);
-  if(patea&&patada(yo))patea=false;
-  /* El rival va a ponerse del lado de su arco y empuja hacia el tuyo. */
-  const bx=pe.x+18,by=pe.y+(pe.y-H/2)*.08,detras=ri.x>pe.x+6;
-  empujar(ri,(detras?pe.x-6:bx+30)-ri.x,(detras?by:by+(pe.y>H/2?-34:34))-ri.y,.1);
-  if(detras&&Math.abs(ri.y-pe.y)<14&&Math.random()<.015)patada(ri);
-  for(const d of[yo,ri,pe]){d.x+=d.vx;d.y+=d.vy;d.vx*=d.f;d.vy*=d.f}
-  choque(yo,ri,cfg.ficha,cfg.ficha,.3);choque(yo,pe,cfg.ficha,cfg.pelota,.5);choque(ri,pe,cfg.ficha,cfg.pelota,.5);
-  for(const d of[yo,ri]){d.x=Math.max(cfg.ficha,Math.min(W-cfg.ficha,d.x));d.y=Math.max(cfg.ficha,Math.min(H-cfg.ficha,d.y))}
-  const r=cfg.pelota,enArco=Math.abs(pe.y-H/2)<F.arco-r*.4;
-  if(pe.y<F.y+r){pe.y=F.y+r;pe.vy=Math.abs(pe.vy)*.6}
-  if(pe.y>F.y+F.h-r){pe.y=F.y+F.h-r;pe.vy=-Math.abs(pe.vy)*.6}
-  const izq=pe.x<F.x+r,der=pe.x>F.x+F.w-r;
-  if((izq||der)&&!enArco&&!fiesta){pe.x=izq?F.x+r:F.x+F.w-r;pe.vx*=-.6}
-  if(izq||der)pe.x=Math.max(F.x-34+r,Math.min(F.x+F.w+34-r,pe.x));
-  if(!fiesta&&(pe.x<F.x-r||pe.x>F.x+F.w+r)){
-    const mio=pe.x>W/2;goles[mio?0:1]++;fiesta=95;
-    $('#tanteador').textContent=`${mio?'¡Gol! ':''}Vos ${goles[0]}, rival ${goles[1]}`;
-  }
-};
-const disco=(d,r,c,borde)=>{g.beginPath();g.arc(d.x,d.y,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2.5;g.strokeStyle=borde;g.stroke()};
-const dibujar=()=>{
-  const k=cv.width/W,[,a,b,li]=COLORES[cfg.color];
-  g.setTransform(k,0,0,k,0,0);
-  g.fillStyle=a;g.fillRect(0,0,W,H);
-  g.fillStyle=b;for(let i=0;i<8;i+=2)g.fillRect(F.x+i*F.w/8,F.y,F.w/8,F.h);
-  g.strokeStyle=li;g.lineWidth=cfg.linea;
-  g.strokeRect(F.x,F.y,F.w,F.h);
-  g.beginPath();g.moveTo(W/2,F.y);g.lineTo(W/2,F.y+F.h);g.stroke();
-  g.beginPath();g.arc(W/2,H/2,62,0,7);g.stroke();
-  for(const s of[-1,1]){
-    const x=s<0?F.x:F.x+F.w;
-    g.globalAlpha=.55;g.strokeRect(s<0?x-34:x,H/2-F.arco,34,F.arco*2);g.globalAlpha=1;
-    for(const q of[-1,1]){g.beginPath();g.arc(x,H/2+q*F.arco,7,0,7);g.fillStyle=s<0?'#8437F0':'#F4F0FF';g.fill();g.stroke()}
-  }
-  if(patea){g.beginPath();g.arc(yo.x,yo.y,cfg.ficha+5,0,7);g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}
-  disco(ri,cfg.ficha,'#F4F0FF','#0F0E11');disco(yo,cfg.ficha,'#8437F0','#0F0E11');disco(pe,cfg.pelota,'#fff','#0F0E11');
-  if(fiesta){
-    g.fillStyle='#0F0E11';g.fillRect(0,H/2-58,W,116);
-    g.fillStyle='#F4F0FF';g.textAlign='center';g.textBaseline='middle';g.font='900 104px Archivo,sans-serif';
-    g.fillText('GOL',W/2,H/2+5);
-  }
-};
-const cuadro=(t)=>{
-  if(!sigue)return;
-  if(t-toque>4000&&!Object.values(tecla).some(Boolean))activo=false; /* nadie juega: no gasta */
-  resto+=Math.min(60,t-ultimo);ultimo=t;
-  while(resto>=1000/60){paso();resto-=1000/60}
-  dibujar();revisar();if(sigue)requestAnimationFrame(cuadro);
-};
-/* Arranca recién cuando alguien la toca, y para si no se ve. */
-const revisar=()=>{const va=activo&&visto&&!document.hidden;if(va&&!sigue){sigue=true;ultimo=performance.now();requestAnimationFrame(cuadro)}else if(!va)sigue=false};
-const empezar=()=>{activo=true;toque=performance.now();revisar()};
-const medir=()=>{const r=Math.min(2,devicePixelRatio||1),w=Math.max(300,Math.round(cv.clientWidth*r));cv.width=w;cv.height=Math.round(w*H/W);dibujar()};
-const lugar=(e)=>{ /* la cancha puede sobrar a los costados por el alto máximo */
-  const cw=cv.clientWidth,ch=cv.clientHeight,k=Math.min(cw/W,ch/H);
-  return{x:(e.offsetX-(cw-W*k)/2)/k,y:(e.offsetY-(ch-H*k)/2)/k};
-};
-cv.addEventListener('pointermove',(e)=>{mouse=lugar(e);empezar()});
-cv.addEventListener('pointerdown',(e)=>{mouse=lugar(e);patea=true;empezar();cv.focus({preventScroll:true})});
-addEventListener('pointerup',()=>{patea=false});
-cv.addEventListener('pointerleave',()=>{mouse=null});
-const DE={w:'ArrowUp',a:'ArrowLeft',s:'ArrowDown',d:'ArrowRight'};
-cv.addEventListener('keydown',(e)=>{
-  const k=DE[e.key.toLowerCase()]||e.key;
-  if(k.startsWith('Arrow')){tecla[k]=true;mouse=null}else if(e.key===' '||e.key.toLowerCase()==='x')patea=true;else return;
-  e.preventDefault();empezar();
-});
-addEventListener('keyup',(e)=>{const k=DE[e.key.toLowerCase()]||e.key;tecla[k]=false;if(e.key===' '||e.key.toLowerCase()==='x')patea=false});
-cv.addEventListener('blur',()=>{for(const k in tecla)tecla[k]=false;patea=false});
-const ojo=new IntersectionObserver((l)=>{visto=l[0].isIntersecting;revisar()});ojo.observe(cv);
-document.addEventListener('visibilitychange',revisar);
-const regla=new ResizeObserver(medir);regla.observe(cv);
-
-COLORES.forEach(([n,c],i)=>{
-  const b=document.createElement('button');b.type='button';b.style.backgroundColor=c;b.setAttribute('aria-label',n);b.title=n;b.setAttribute('aria-pressed',i===0);
-  b.onclick=()=>{cfg.color=i;[...$('#colores').children].forEach((x,j)=>x.setAttribute('aria-pressed',i===j));dibujar()};
-  $('#colores').append(b);
-});
-for(const k of['ficha','pelota','linea'])$('#'+k).addEventListener('input',(e)=>{cfg[k]=+e.target.value;dibujar()});
-$('#vista').onclick=(e)=>{const on=cv.classList.toggle('tres');e.currentTarget.setAttribute('aria-pressed',on)};
-document.fonts.ready.then(dibujar);
-
-ponerMarca(MARCA);
-document.fonts.ready.then(()=>pista(900));
-}
-</script>
+<script src="cancha.js"></script>
 </body>
 </html>
