@@ -9326,7 +9326,7 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 .splash { background-color: #0d0b12; background-image: radial-gradient(120% 90% at 50% 40%, #1d1430 0%, #0d0b12 70%); }
 .splash__shine { display: none !important; }
 .splash__logo { height: 132px; }
-.splash__word { margin: 26px 0 0; padding: 0; letter-spacing: 0; line-height: 0; }
-.splash__word img { display: block; height: 104px; width: auto; }
+.splash__word { margin: 14px 0 0; padding: 0; letter-spacing: 0; line-height: 0; }
+.splash__word img { display: block; width: 400px; height: auto; }
 .splash__sub { margin-top: 0; letter-spacing: .06em; padding-left: 0; font-size: 14px; text-transform: none; color: #b9adcf; }
 .splash__foot .splash__version, .splash__foot .splash__status { color: #8a7fa0; }
