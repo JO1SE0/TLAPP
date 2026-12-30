@@ -208,6 +208,7 @@ contextBridge.exposeInMainWorld('tvm', {
     remove: (name) => call('tracks:remove', name)
   },
   clubTheme: () => call('club:theme'),
+  introSound: () => call('intro:sound'),
   sfxSamples: (kind) => call('sfx:samples', kind),
 
   admin: {

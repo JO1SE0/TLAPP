@@ -11,6 +11,7 @@ window.TL_NEWS = {
   title: { es: 'La TL App ahora es Haxtral' },
   items: { es: [
     'Nombre, logo y colores nuevos. Tus ajustes, tu clave y tus amigos siguen igual.',
+    'Intro nueva al abrir, con sonido. Se salta con un clic y se apaga en Personalización.',
     'Si preferís el azul y dorado, está en Personalización › Estilo, en el tema «Toda la Lecce».',
     'Tu imagen de césped se ve con sus colores de verdad.',
     'Las actualizaciones pesan mucho menos: la música del club se baja una sola vez.',

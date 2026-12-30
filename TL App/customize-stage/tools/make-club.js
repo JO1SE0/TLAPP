@@ -122,6 +122,8 @@ function make(club, outDir, base) {
         // El tema azul y dorado, las novedades y la limpieza del nombre viejo son sólo de acá.
         if (e.name === 'themes.js') t = t.replace(/ {2}\/\* club:inicio \*\/[\s\S]*?\/\* club:fin \*\/\r?\n/, '');
         if (e.name === 'novedades.js') t = 'window.TL_NEWS = null;\n';
+        // La intro dibuja el nombre y el logo de Haxtral: otro club arranca directo en el menú.
+        if (e.name === 'welcome.js') t = 'window.TLWelcome = null;\n';
         if (e.name === 'installer.iss') t = t.replace(/\[InstallDelete\][\s\S]*?(?=\[Icons\])/, '');
         if (e.name === 'index.html') t = t.replace(/<img src="[^"]*haxtral-nombre\.svg"[^>]*>/, c.app);
         // Los nombres del plantel que decoran el inicio.

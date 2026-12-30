@@ -2560,6 +2560,9 @@ handle('sfx:samples', async (_e, kind) => {
 });
 
 /** El tema de la página Club (va aparte de assets/music: no es un tema del menú). */
+/** El sonido de la intro (welcome.js). */
+handle('intro:sound', async () => fs.promises.readFile(path.join(ROOT, 'assets', 'sfx', 'intro.ogg')));
+
 handle('club:theme', async () => fs.promises.readFile(path.join(ROOT, 'assets', 'club-theme.ogg')));
 
 handle('tracks:add', async () => {

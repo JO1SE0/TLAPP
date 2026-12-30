@@ -719,7 +719,7 @@ function onAccess(st) {
   setTimeout(showNoticeIfReady, 900);
 }
 
-/** La bienvenida del club, una vez por arranque (ver welcome.js). */
+/** La intro de la marca, una vez por arranque (ver welcome.js). */
 function startWelcome() {
   if (state.access && state.access.state === 'locked') { welcomePending = true; return; }
   const cfg = state.config && state.config.appearance;
@@ -727,7 +727,6 @@ function startWelcome() {
   try {
     window.TLWelcome.play({
       sound: cfg.welcomeSound !== false,
-      nick: String((state.config.general && state.config.general.nickname) || '').trim(),
       english: isEn()
     });
   } catch (e) { startMusic(); /* una intro no puede romper el arranque */ }
@@ -5140,8 +5139,8 @@ const LOOK_SWITCHES = {
     { key: 'themeHover', label: 'Probar temas con el mouse', description: 'Al pasar el mouse sobre un tema se ve puesto; al salir vuelve al tuyo.' },
     { key: 'cleanMode', label: 'Sólo la cancha', description: 'Sin el menú ni los costados del sitio.' },
     { key: 'animations', label: 'Animaciones', description: 'Apagalo para que todo sea instantáneo.' },
-    { key: 'welcome', label: 'Bienvenida del club', description: 'Una intro corta con el escudo al abrir la app.' },
-    { key: 'welcomeSound', label: 'Sonido de la bienvenida', description: 'Se puede apagar sin quitar la animación.' },
+    { key: 'welcome', label: 'Intro al abrir', description: 'La animación de la marca al abrir la app. Dura 4 segundos y se salta con un clic o cualquier tecla.' },
+    { key: 'welcomeSound', label: 'Sonido de la intro', description: 'Se puede apagar sin quitar la animación.' },
     { key: 'sparks', label: 'Partículas de luz', description: 'Motitas de luz flotando en el menú. Se apagan solas en la partida.' },
     { key: 'music', label: 'Música del menú', description: 'Suena en el menú de salas y se silencia al entrar a jugar. El volumen está arriba, en la barra.' },
     { key: 'musicClub', label: 'Canciones del club en el menú', description: 'Apagalo si querés que suenen sólo las tuyas. El volumen y el apagado están arriba, en la barra.' },
@@ -5151,8 +5150,8 @@ const LOOK_SWITCHES = {
     { key: 'themeHover', label: 'Hover to try themes', description: 'Hovering a theme previews it; it goes back to yours when you leave.' },
     { key: 'cleanMode', label: 'Pitch only', description: "Hides HaxBall's site menu and side panels." },
     { key: 'animations', label: 'Animations', description: 'Turn it off to make everything instant.' },
-    { key: 'welcome', label: 'Club welcome', description: 'A short intro with the crest when the app opens.' },
-    { key: 'welcomeSound', label: 'Welcome sound', description: 'Turn it off without removing the animation.' },
+    { key: 'welcome', label: 'Opening intro', description: 'The brand animation when the app opens. It lasts 4 seconds; click or press any key to skip it.' },
+    { key: 'welcomeSound', label: 'Intro sound', description: 'Turn it off without removing the animation.' },
     { key: 'sparks', label: 'Light particles', description: 'Specks of light floating in the menu. They stop on their own during a match.' },
     { key: 'music', label: 'Menu music', description: 'Plays in the room menu and is silenced when you join a game. Volume is up in the top bar.' },
     { key: 'musicClub', label: 'Club songs in the menu', description: 'Turn it off to hear only your own. Volume and mute are up in the top bar.' },
