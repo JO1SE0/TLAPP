@@ -1,10 +1,10 @@
 {
   "app": "Haxtral",
-  "equipo": "Toda la Lecce",
-  "corto": "TL",
+  "equipo": "Haxtral",
+  "corto": "HX",
   "admin": "miclo",
   "repo": "JO1SE0/TLAPP",
-  "id": "TodaLaLecce.TLApp",
+  "id": "Miclo.Haxtral",
   "instalador": "A9682B83-0486-49E7-BF4D-03FA8D1C3E5D",
   "tema": "Negro y morado, los colores de la app.",
   "colores": {

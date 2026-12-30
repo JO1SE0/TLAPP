@@ -27,7 +27,7 @@ async function send(name, mode, why) {
   if (!access.isCaptain()) throw new Error('Sólo el admin puede hacer esto.');
   const url = presence.cleanUrl(access.presenceUrl());
   const key = access.getKey();
-  if (!url || !key) throw new Error('No hay conexión con la base de datos del club.');
+  if (!url || !key) throw new Error('No hay conexión con la base de datos.');
   const u = (access.getEffective().users || []).find((x) => String(x.name).toLowerCase() === String(name || '').toLowerCase());
   if (!u || !u.pub) throw new Error('No encontré a esa persona.');
   const me = identity.fromKey(key);

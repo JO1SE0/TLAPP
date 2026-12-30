@@ -1,5 +1,5 @@
 'use strict';
-/* Armado por club: TL sale idéntica, y otro club no arrastra nada de TL a la vista. */
+/* Armado por club: Haxtral sale idéntica, y otro club no arrastra nada de ella a la vista. */
 const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
 const { make } = require('../make-club');
 
@@ -10,7 +10,7 @@ module.exports = function club() {
   const files = (d, r = '') => fs.readdirSync(path.join(d, r), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(d, path.join(r, e.name)) : [path.join(r, e.name)]));
   try {
     make('tl', path.join(tmp, 'tl'));
-    ok('club: TL sale igual a la original', files(path.join(stage, 'src')).every((f) => fs.readFileSync(path.join(stage, 'src', f)).equals(fs.readFileSync(path.join(tmp, 'tl/src', f)))));
+    ok('club: Haxtral sale igual a la original', files(path.join(stage, 'src')).every((f) => fs.readFileSync(path.join(stage, 'src', f)).equals(fs.readFileSync(path.join(tmp, 'tl/src', f)))));
     const dir = path.join(tmp, 'clubes/otro');
     fs.mkdirSync(dir, { recursive: true });
     const tl = JSON.parse(fs.readFileSync(path.resolve(stage, '../../clubes/tl/club.json'), 'utf8'));
@@ -22,10 +22,10 @@ module.exports = function club() {
     for (const f of ['installer.iss', ...files(path.join(out, 'src')).map((x) => path.join('src', x))]) {
       if (!/\.(js|html|css|iss)$/.test(f) || /ball-photos/.test(f)) continue;
       const t = fs.readFileSync(path.join(out, f), 'utf8');
-      if (/Lecce|LECCE|JO1SE0|TL App|Haxtral|HAXTRAL|\bmiclo\b|\bMiclo\b|#c9a85c|#a974ff|marca TL|Miclovin|SOCIO TL|'TL'/.test(t)) left.push(f);
+      if (/Lecce|LECCE|JO1SE0|TL App|Haxtral|HAXTRAL|\bmiclo\b|\bMiclo\b|#c9a85c|#a974ff|Miclovin|'HX'|HX-/.test(t)) left.push(f);
       if (f.endsWith('.js')) { try { new vm.Script(`(function(){${t}\n})`); } catch (e) { broken.push(`${f}: ${e.message}`); } }
     }
-    ok('club: otro club sin nada de TL', !left.length, left.join(', '));
+    ok('club: otro club sin nada de Haxtral', !left.length, left.join(', '));
     ok('club: el código sigue siendo válido', !broken.length, broken.join(', '));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   return res;

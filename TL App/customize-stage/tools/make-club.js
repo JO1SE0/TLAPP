@@ -6,9 +6,9 @@
  *
  *   node tools/make-club.js <club> <carpeta de salida>
  *
- * Copia la app y cambia nombre, equipo, admin, colores, escudo, repositorio y
- * código del instalador. La de Toda la Lecce sale igual a la original: es la que
- * se usa de molde, y lo comprueba una prueba. No toca nada de cómo funciona.
+ * Copia la app y cambia nombre, equipo, admin, colores, logo, repositorio y
+ * código del instalador. Haxtral («tl») sale igual a la original: es la que se
+ * usa de molde, y lo comprueba una prueba. No toca nada de cómo funciona.
  */
 
 const fs = require('fs');
@@ -37,17 +37,13 @@ function read(club, base = CLUBS) {
 
 function rules(c, tl) {
   const up = (s) => s.toLocaleUpperCase('es');
-  const words = (s) => `[${up(s).split(/\s+/).map((w) => `'${w}'`).join(', ')}]`;
   const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const out = [
-    [esc(words(tl.equipo)), words(c.equipo)],
     [esc(tl.tema), c.tema],
     [esc(tl.id), c.id],
     [esc(tl.repo), c.repo],
     [esc(tl.instalador), c.instalador],
-    [esc(up(tl.equipo)), up(c.equipo)],
-    [esc(tl.equipo), c.equipo],
     // La mudanza de la carpeta vieja es sólo de TL: otro club no tiene que copiar esos datos.
     ["'TVM Client'", `'${c.app}'`],
     ["'TL App'", `'${c.app}'`],
@@ -126,8 +122,6 @@ function make(club, outDir, base) {
         if (e.name === 'welcome.js') t = 'window.TLWelcome = null;\n';
         if (e.name === 'installer.iss') t = t.replace(/\[InstallDelete\][\s\S]*?(?=\[Icons\])/, '');
         if (e.name === 'index.html') t = t.replace(/<img src="[^"]*haxtral-nombre\.svg"[^>]*>/, c.app);
-        // Los nombres del plantel que decoran el inicio.
-        if (e.name === 'index.html') t = t.replace(/(<ul class="roster__list">)[\s\S]*?(<\/ul>)/, (_m, a1, z) => a1 + (c.plantel || []).map((n) => `<li>${String(n).replace(/[<>&"]/g, '')}</li>`).join('') + z);
       }
       if (t !== src) changed++;
       fs.writeFileSync(b, t, 'utf8');
@@ -138,8 +132,7 @@ function make(club, outDir, base) {
   if (club !== 'tl') {
     for (const f of ['escudo.png', 'icono.ico']) if (!fs.existsSync(own(f))) throw new Error(`Falta clubes/${club}/${f}`);
     // Chromium mira el contenido y no la extensión: el mismo PNG sirve para los dos.
-    for (const f of ['haxtral.png', 'toda-la-lecce.png', 'toda-la-lecce.webp']) fs.copyFileSync(own('escudo.png'), path.join(outDir, 'assets', f));
-    if (fs.existsSync(own('tema.ogg'))) fs.copyFileSync(own('tema.ogg'), path.join(outDir, 'assets', 'club-theme.ogg'));
+    for (const f of ['haxtral.png']) fs.copyFileSync(own('escudo.png'), path.join(outDir, 'assets', f));
   }
   return { club: c, changed };
 }

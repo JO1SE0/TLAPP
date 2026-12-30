@@ -59,8 +59,8 @@ const BUILT_IN = {
   },
   /* club:inicio */
   toda: {
-    label: 'Toda la Lecce',
-    description: 'Azul marino y dorado del escudo de Toda la Lecce.',
+    label: 'Marino y dorado',
+    description: 'Azul marino y dorado.',
     dark: true,
     bg: '#0a1327', bg1: '#0f1d3a', panel: '#172a50', panelTop: '#203860',
     field: '#0b1630',
@@ -469,9 +469,9 @@ function scoreboardCss(p, style) {
   const sc = bar + ' > .scoreboard .score';
   switch (style) {
     case 'club':
-      return `${bar} { border: 1px solid #d0b878 !important; background: linear-gradient(180deg, #203860, #16284a) !important; box-shadow: 0 0 18px -4px rgba(208,184,120,.55) !important; }
-${sc} { color: #d0b878 !important; font-size: 24px !important; text-shadow: 0 0 10px rgba(208,184,120,.5); }
-${bar} > .game-timer-view { border-left-color: rgba(208,184,120,.45) !important; color: #f1e6c4 !important; }`;
+      return `${bar} { border: 1px solid #b48cff !important; background: linear-gradient(180deg, #2a1c49, #1b1130) !important; box-shadow: 0 0 18px -4px rgba(180,140,255,.55) !important; }
+${sc} { color: #b48cff !important; font-size: 24px !important; text-shadow: 0 0 10px rgba(180,140,255,.5); }
+${bar} > .game-timer-view { border-left-color: rgba(180,140,255,.45) !important; color: #e4d6ff !important; }`;
     case 'neon':
       return `${bar} { background: rgba(6,10,20,.88) !important; border: 1px solid #22e3ff !important; box-shadow: 0 0 16px rgba(34,227,255,.5), inset 0 0 12px rgba(34,227,255,.15) !important; }
 ${sc} { color: #22e3ff !important; font-size: 24px !important; text-shadow: 0 0 8px #22e3ff, 0 0 18px rgba(34,227,255,.7); }

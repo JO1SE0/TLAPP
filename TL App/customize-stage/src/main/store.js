@@ -9,7 +9,7 @@ const haxball = require('./haxball-settings');
 const FILE = 'config.json';
 
 const DEFAULTS = {
-  version: 34,
+  version: 36,
   general: {
     gameUrl: 'https://www.haxball.com/play',
     nickname: '',
@@ -104,8 +104,6 @@ const DEFAULTS = {
     profCard: 'normal',
     /** Avisos: `normal` · `pill` · `card` · `bar`. */
     toastStyle: 'normal',
-    /** Plantel del menú lateral: `normal` · `accent` · `glow` · `hidden`. */
-    rosterStyle: 'normal',
     /** Encabezado de las páginas: `normal` · `crest` · `flat`. */
     heroStyle: 'normal',
     /** Menús desplegables: `system` (los de Windows) · `glass` (los del cliente). */
@@ -282,22 +280,6 @@ const DEFAULTS = {
     invites: true,
     requests: true,
     volume: 0.5
-  },
-  /**
-   * Voz entre los que usan Haxtral (ver main/voice.js y renderer/js/voice.js).
-   * mode: 'ptt' (apretar para hablar) | 'open' (voz abierta, se abre sola al hablar).
-   * overlay: qué se ve sobre la cancha — 'all' | 'speaking' | 'off'.
-   * peers: volumen de cada uno (0 a 1), por pid.
-   */
-  voice: {
-    mode: 'ptt',
-    pttKey: 'KeyV',
-    device: '',
-    sensitivity: 0.5,
-    volume: 1,
-    noise: true,
-    overlay: 'all',
-    peers: {}
   },
   /** Tokens de salas marcadas como favoritas. */
   favorites: [],
@@ -647,7 +629,7 @@ const DEFAULTS = {
     /** Festejo extra cuando mete un gol alguien del plantel verificado. */
     goalClub: true,
     /** Con 2+ socios en un equipo, ese equipo se ve con la camiseta del club (sólo en tu pantalla). */
-    clubKit: true,
+    clubKit: false,
     /** Aro dorado en las fichas de los del club (sólo en tu pantalla). */
     clubGlow: false,
     /** Ver los efectos de ficha de los demás de Haxtral (burbuja, vidrio, neón…). Van pintados en su textura: no cuestan por cuadro. */
@@ -978,7 +960,14 @@ function migrate(stored) {
   // siempre (que venía puesto) pasa al nuevo una sola vez; está en Temas para volver cuando quiera.
   if (!(next.version >= 35) && next.appearance && next.appearance.theme === 'toda') next.appearance = { ...next.appearance, theme: 'haxtral' };
 
-  next.version = 35;
+  // v36: la voz y la lista de nombres del menú se sacaron, y la camiseta de Haxtral pasa a ser opcional.
+  if (!(next.version >= 36)) {
+    delete next.voice;
+    if (next.appearance && 'rosterStyle' in next.appearance) { const ap = { ...next.appearance }; delete ap.rosterStyle; next.appearance = ap; }
+    if (next.pitch && next.pitch.clubKit === true) next.pitch = { ...next.pitch, clubKit: false };
+  }
+
+  next.version = 36;
   return next;
 }
 

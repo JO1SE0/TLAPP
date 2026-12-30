@@ -82,12 +82,12 @@ async function sync() {
       const st = have.has(f.name) ? await fs.promises.stat(file).catch(() => null) : null;
       if (st && st.size === f.size && (st.mtimeMs < Date.now() - 86400000 || await shaOf(file) === f.sha256)) continue;
       while (opts.busy && opts.busy()) await wait(3000);
-      try { await fetchFile(f); changed++; if (opts.onChange) opts.onChange(); } catch (err) { if (opts.log) opts.log(`música del club: ${f.name}: ${err.message}`); }
+      try { await fetchFile(f); changed++; if (opts.onChange) opts.onChange(); } catch (err) { if (opts.log) opts.log(`música de Haxtral: ${f.name}: ${err.message}`); }
     }
     const keep = new Set(files.map((f) => f.name));
     for (const n of have) if (!keep.has(n)) { await fs.promises.unlink(path.join(dir, n)).catch(() => {}); changed++; }
     if (changed && opts.onChange) opts.onChange();
-  } catch (err) { if (opts.log) opts.log(`música del club: ${err.message}`); } finally { running = false; }
+  } catch (err) { if (opts.log) opts.log(`música de Haxtral: ${err.message}`); } finally { running = false; }
   return changed;
 }
 

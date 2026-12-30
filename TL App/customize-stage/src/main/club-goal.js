@@ -8,7 +8,7 @@
  *               ondas de oro, un abanico de chispas y cintas que caen.
  *   · `socio` — cuando mete un socio con la app. Lo mismo en plata: «GOL»
  *               plateado, su nombre con filetes, dos ondas, chispas y la
- *               franja «SOCIO TL». Sin escudo ni cintas (son del plantel).
+ *               franja «INVITADO». Sin escudo ni cintas (son del plantel).
  *   · `lite`  — cuando mete cualquier otro. Un cartel con el color del equipo
  *               que convirtió, una onda chica y un brillo que lo recorre.
  *
@@ -23,58 +23,58 @@
   var BOX_ID = 'tvm-cg';
   var STREAK = ['DOBLETE', 'TRIPLETE', 'PÓKER', 'MANITA'];
   var FONT = '"Bahnschrift","Segoe UI Black","Segoe UI",system-ui,-apple-system,sans-serif';
-  var GOLD = ['#f4f0df', '#e9d49a', '#d0b878', '#8a6f3a'];
-  var CONF = ['#e9d49a', '#f4f0df', '#d0b878', '#3a5a9a', '#e9d49a'];
+  var GOLD = ['#f4f0fa', '#d9c2ff', '#b48cff', '#6b3ac4'];
+  var CONF = ['#d9c2ff', '#f4f0fa', '#b48cff', '#5a35a0', '#d9c2ff'];
 
   var CSS = [
     '#tvm-cg{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;font-family:' + FONT + ';contain:layout paint style}',
     '#tvm-cg *{box-sizing:border-box}',
     /* bordes: azul noche hacia afuera y un halo dorado en el filo */
-    '.cg-vig{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(19,36,63,0) 40%,rgba(19,36,63,.58) 100%),radial-gradient(ellipse at center,rgba(208,184,120,0) 60%,rgba(208,184,120,.26) 100%);animation:cgVig 3.1s ease both;will-change:opacity}',
+    '.cg-vig{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(24,16,44,0) 40%,rgba(24,16,44,.58) 100%),radial-gradient(ellipse at center,rgba(180,140,255,0) 60%,rgba(180,140,255,.26) 100%);animation:cgVig 3.1s ease both;will-change:opacity}',
     '.cg-vig.lite{animation-duration:2s;filter:none;opacity:0}',
     '@keyframes cgVig{0%{opacity:0}12%{opacity:1}68%{opacity:.85}100%{opacity:0}}',
     /* destello inicial, rayos de luz y barras al costado del GOL */
-    '.cg-flash{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 46%,rgba(244,240,223,.85),rgba(233,212,154,.35) 28%,rgba(233,212,154,0) 60%);animation:cgFlash .7s ease-out both;will-change:opacity}',
+    '.cg-flash{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 46%,rgba(244,240,250,.85),rgba(217,194,255,.35) 28%,rgba(217,194,255,0) 60%);animation:cgFlash .7s ease-out both;will-change:opacity}',
     '@keyframes cgFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}',
     /* Los rayos son un lienzo dibujado una sola vez (ver `raysCanvas`): antes era un
        degradé cónico de pantalla entera con máscara, que se rehacía en cada gol y
        obligaba a componer una capa enmascarada en cada cuadro (medido: lo más caro del festejo). */
     '.cg-rays{position:absolute;left:50%;top:46%;width:64vmax;height:64vmax;margin:-32vmax 0 0 -32vmax;opacity:0;animation:cgRays 3.1s ease both;will-change:transform,opacity}',
     '@keyframes cgRays{0%{opacity:0;transform:rotate(0) scale(.6)}15%{opacity:1}80%{opacity:.8}100%{opacity:0;transform:rotate(40deg) scale(1.15)}}',
-    '.cg-bar{position:absolute;top:calc(36% + 8.2vmin);height:.55vmin;width:30vw;opacity:0;background:linear-gradient(90deg,transparent,#e9d49a 55%,#f4f0df);animation:cgBar 3s cubic-bezier(.2,.8,.2,1) .15s both;will-change:transform,opacity;transform-origin:right center;right:calc(50% + 24vmin)}',
-    '.cg-bar.r{right:auto;left:calc(50% + 24vmin);transform-origin:left center;background:linear-gradient(270deg,transparent,#e9d49a 55%,#f4f0df)}',
+    '.cg-bar{position:absolute;top:calc(36% + 8.2vmin);height:.55vmin;width:30vw;opacity:0;background:linear-gradient(90deg,transparent,#d9c2ff 55%,#f4f0fa);animation:cgBar 3s cubic-bezier(.2,.8,.2,1) .15s both;will-change:transform,opacity;transform-origin:right center;right:calc(50% + 24vmin)}',
+    '.cg-bar.r{right:auto;left:calc(50% + 24vmin);transform-origin:left center;background:linear-gradient(270deg,transparent,#d9c2ff 55%,#f4f0fa)}',
     '@keyframes cgBar{0%{opacity:0;transform:scaleX(0)}18%{opacity:1;transform:scaleX(1)}80%{opacity:.9;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}',
     /* marco dorado en los bordes */
-    '.cg-frame{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 0 .35vmin rgba(233,212,154,.6);background:linear-gradient(90deg,rgba(233,212,154,.5),transparent 7vmin,transparent calc(100% - 7vmin),rgba(233,212,154,.5)),linear-gradient(180deg,rgba(233,212,154,.5),transparent 7vmin,transparent calc(100% - 7vmin),rgba(233,212,154,.5));animation:cgFrame 3s ease both;will-change:opacity}',
+    '.cg-frame{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 0 .35vmin rgba(217,194,255,.6);background:linear-gradient(90deg,rgba(217,194,255,.5),transparent 7vmin,transparent calc(100% - 7vmin),rgba(217,194,255,.5)),linear-gradient(180deg,rgba(217,194,255,.5),transparent 7vmin,transparent calc(100% - 7vmin),rgba(217,194,255,.5));animation:cgFrame 3s ease both;will-change:opacity}',
     '@keyframes cgFrame{0%{opacity:0}10%{opacity:1}30%{opacity:.5}45%{opacity:.9}80%{opacity:.5}100%{opacity:0}}',
     /* ondas */
-    '.cg-ring{position:absolute;left:50%;top:46%;width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;border:.55vmin solid #e9d49a;background:radial-gradient(closest-side,transparent 74%,rgba(208,184,120,.3) 95%,rgba(208,184,120,.06) 100%);opacity:0;animation:cgRing 1.35s cubic-bezier(.16,.8,.3,1) both;will-change:transform,opacity}',
-    '.cg-ring.r2{border-width:.25vmin;border-color:#f4f0df;animation-delay:.16s}',
-    '.cg-ring.r3{border-color:#3a5a9a;animation-delay:.34s}',
+    '.cg-ring{position:absolute;left:50%;top:46%;width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;border:.55vmin solid #d9c2ff;background:radial-gradient(closest-side,transparent 74%,rgba(180,140,255,.3) 95%,rgba(180,140,255,.06) 100%);opacity:0;animation:cgRing 1.35s cubic-bezier(.16,.8,.3,1) both;will-change:transform,opacity}',
+    '.cg-ring.r2{border-width:.25vmin;border-color:#f4f0fa;animation-delay:.16s}',
+    '.cg-ring.r3{border-color:#5a35a0;animation-delay:.34s}',
     '.cg-ring.lite{width:22vmin;height:22vmin;margin:-11vmin 0 0 -11vmin;border-width:.35vmin;animation-duration:1.1s}',
     '@keyframes cgRing{0%{transform:scale(.15);opacity:.95}100%{transform:scale(3.3);opacity:0}}',
     /* escudo */
     '.cg-crest{position:absolute;left:50%;top:15%;width:15vmin;height:auto;margin-left:-7.5vmin;opacity:0;animation:cgCrest 3.1s cubic-bezier(.2,.9,.25,1) both;will-change:transform,opacity}',
     /* halo del escudo: degradé en vez de una sombra difuminada por gol */
-    '.cg-halo{position:absolute;left:50%;top:15%;width:23vmin;height:23vmin;margin:-4vmin 0 0 -11.5vmin;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(208,184,120,.5) 0%,rgba(208,184,120,.28) 45%,rgba(208,184,120,0) 100%);animation:cgCrest 3.1s cubic-bezier(.2,.9,.25,1) both;will-change:transform,opacity}',
+    '.cg-halo{position:absolute;left:50%;top:15%;width:23vmin;height:23vmin;margin:-4vmin 0 0 -11.5vmin;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(180,140,255,.5) 0%,rgba(180,140,255,.28) 45%,rgba(180,140,255,0) 100%);animation:cgCrest 3.1s cubic-bezier(.2,.9,.25,1) both;will-change:transform,opacity}',
     '@keyframes cgCrest{0%{opacity:0;transform:translateY(3vmin) scale(.45)}13%{opacity:1;transform:translateY(-.6vmin) scale(1.1)}22%{transform:translateY(0) scale(1)}80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-2vmin) scale(1.04)}}',
     /* GOL */
     '.cg-word{position:absolute;left:0;right:0;top:36%;text-align:center;font:900 17vmin/1 ' + FONT + ';letter-spacing:.12em;text-indent:.12em;white-space:nowrap}',
-    '.cg-word span{position:relative;display:inline-block;opacity:0;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%),linear-gradient(180deg,#f4f0df 0%,#e9d49a 38%,#d0b878 62%,#8a6f3a 100%);background-size:320% 100%,100% 100%;background-position:160% 0,0 0;animation:cgLetter 3s cubic-bezier(.2,.8,.2,1) both;will-change:transform,opacity}',
+    '.cg-word span{position:relative;display:inline-block;opacity:0;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%),linear-gradient(180deg,#f4f0fa 0%,#d9c2ff 38%,#b48cff 62%,#6b3ac4 100%);background-size:320% 100%,100% 100%;background-position:160% 0,0 0;animation:cgLetter 3s cubic-bezier(.2,.8,.2,1) both;will-change:transform,opacity}',
     '@keyframes cgLetter{0%{opacity:0;transform:translateY(6vmin) scale(.82)}16%{opacity:1;transform:translateY(-1vmin) scale(1.05)}24%{transform:translateY(0) scale(1)}80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-3.5vmin) scale(1.02)}}',
     '@keyframes cgShine{from{background-position:160% 0,0 0}to{background-position:-60% 0,0 0}}',
     /* nombre y asistencia */
-    '.cg-name{position:absolute;left:0;right:0;top:60%;display:flex;justify-content:center;align-items:center;gap:2.2vmin;font:700 3.6vmin/1 ' + FONT + ';letter-spacing:.24em;text-transform:uppercase;color:#f4f0df;text-shadow:0 .3vmin 0 rgba(10,20,40,.8)}',
+    '.cg-name{position:absolute;left:0;right:0;top:60%;display:flex;justify-content:center;align-items:center;gap:2.2vmin;font:700 3.6vmin/1 ' + FONT + ';letter-spacing:.24em;text-transform:uppercase;color:#f4f0fa;text-shadow:0 .3vmin 0 rgba(10,20,40,.8)}',
     '.cg-name b{font-weight:700;opacity:0;animation:cgUp 3s ease .35s both}',
-    '.cg-name i{display:block;height:.28vmin;width:11vmin;opacity:0;transform:scaleX(0);transform-origin:right center;background:linear-gradient(90deg,transparent,#e9d49a);animation:cgLine 3s ease .35s both}',
-    '.cg-name i:last-child{transform-origin:left center;background:linear-gradient(270deg,transparent,#e9d49a)}',
+    '.cg-name i{display:block;height:.28vmin;width:11vmin;opacity:0;transform:scaleX(0);transform-origin:right center;background:linear-gradient(90deg,transparent,#d9c2ff);animation:cgLine 3s ease .35s both}',
+    '.cg-name i:last-child{transform-origin:left center;background:linear-gradient(270deg,transparent,#d9c2ff)}',
     '@keyframes cgLine{0%{transform:scaleX(0);opacity:0}20%{transform:scaleX(1);opacity:1}80%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}',
     '@keyframes cgUp{0%{opacity:0;transform:translateY(1.6vmin)}16%{opacity:1;transform:translateY(0)}80%{opacity:1}100%{opacity:0;transform:translateY(-1vmin)}}',
-    '.cg-sub{position:absolute;left:0;right:0;top:66%;text-align:center;font:600 2.3vmin/1 ' + FONT + ';letter-spacing:.2em;text-transform:uppercase;color:#d0b878;opacity:0;animation:cgUp 3s ease .55s both;text-shadow:0 .2vmin 0 rgba(10,20,40,.8)}',
-    '.cg-pill{position:absolute;left:50%;top:71%;transform:translateX(-50%);padding:.9vmin 2.6vmin;border-radius:99px;background:linear-gradient(180deg,#e9d49a,#c9a95c);color:#13243f;font:800 2.3vmin/1 ' + FONT + ';letter-spacing:.2em;opacity:0;animation:cgPill 3s cubic-bezier(.2,.9,.25,1.2) .7s both;will-change:transform,opacity}',
+    '.cg-sub{position:absolute;left:0;right:0;top:66%;text-align:center;font:600 2.3vmin/1 ' + FONT + ';letter-spacing:.2em;text-transform:uppercase;color:#b48cff;opacity:0;animation:cgUp 3s ease .55s both;text-shadow:0 .2vmin 0 rgba(10,20,40,.8)}',
+    '.cg-pill{position:absolute;left:50%;top:71%;transform:translateX(-50%);padding:.9vmin 2.6vmin;border-radius:99px;background:linear-gradient(180deg,#d9c2ff,#a974ff);color:#1b1130;font:800 2.3vmin/1 ' + FONT + ';letter-spacing:.2em;opacity:0;animation:cgPill 3s cubic-bezier(.2,.9,.25,1.2) .7s both;will-change:transform,opacity}',
     '@keyframes cgPill{0%{opacity:0;transform:translateX(-50%) scale(.6)}14%{opacity:1;transform:translateX(-50%) scale(1.08)}22%{transform:translateX(-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1)}}',
     /* franja del club */
-    '.cg-club{position:absolute;left:0;right:0;bottom:10%;text-align:center;font:800 2.4vmin/1 ' + FONT + ';letter-spacing:.7em;text-indent:.7em;color:#d0b878;opacity:0;transform:scaleX(.6);animation:cgClub 3s cubic-bezier(.3,.7,.2,1) both;will-change:transform,opacity}',
+    '.cg-club{position:absolute;left:0;right:0;bottom:10%;text-align:center;font:800 2.4vmin/1 ' + FONT + ';letter-spacing:.7em;text-indent:.7em;color:#b48cff;opacity:0;transform:scaleX(.6);animation:cgClub 3s cubic-bezier(.3,.7,.2,1) both;will-change:transform,opacity}',
     '@keyframes cgClub{0%,12%{opacity:0;transform:scaleX(.6)}34%{opacity:1;transform:scaleX(1)}80%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}',
     /* chispas del centro */
     '.cg-sp{position:absolute;left:50%;top:46%;width:1.1vmin;height:1.1vmin;margin:-.55vmin 0 0 -.55vmin;border-radius:50%;opacity:0;animation:cgSpark 1.15s cubic-bezier(.1,.7,.3,1) both}',
@@ -83,16 +83,16 @@
     '.cg-rb{position:absolute;top:-5vmin;width:.8vmin;height:2.6vmin;border-radius:1px;opacity:0;animation:cgFall var(--d) cubic-bezier(.3,.1,.55,1) var(--w) both}',
     '@keyframes cgFall{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}8%{opacity:1}100%{opacity:.9;transform:translate3d(var(--sx),118vh,0) rotate(var(--r))}}',
     /* versión corta */
-    '.cgl{position:absolute;left:50%;top:11%;display:flex;align-items:center;gap:1.8vmin;padding:1.2vmin 3.2vmin 1.2vmin 2.4vmin;border-radius:.8vmin;background:linear-gradient(90deg,rgba(var(--cg-t),.38),rgba(19,36,63,.9) 32%,rgba(19,36,63,.8));border-left:.7vmin solid rgb(var(--cg-t));box-shadow:0 .4vmin 0 rgba(10,20,40,.35);opacity:0;animation:cgLite 2.1s cubic-bezier(.2,.9,.25,1) both;will-change:transform,opacity;overflow:hidden}',
-    '.cgl::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(244,240,223,.28) 50%,transparent 65%);transform:translateX(-120%);animation:cgLiteShine 1.1s ease .25s both}',
+    '.cgl{position:absolute;left:50%;top:11%;display:flex;align-items:center;gap:1.8vmin;padding:1.2vmin 3.2vmin 1.2vmin 2.4vmin;border-radius:.8vmin;background:linear-gradient(90deg,rgba(var(--cg-t),.38),rgba(24,16,44,.9) 32%,rgba(24,16,44,.8));border-left:.7vmin solid rgb(var(--cg-t));box-shadow:0 .4vmin 0 rgba(10,20,40,.35);opacity:0;animation:cgLite 2.1s cubic-bezier(.2,.9,.25,1) both;will-change:transform,opacity;overflow:hidden}',
+    '.cgl::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(244,240,250,.28) 50%,transparent 65%);transform:translateX(-120%);animation:cgLiteShine 1.1s ease .25s both}',
     '@keyframes cgLiteShine{to{transform:translateX(120%)}}',
-    '.cgl b{font:900 4.2vmin/1 ' + FONT + ';letter-spacing:.14em;background:linear-gradient(180deg,#f4f0df,#d0b878);-webkit-background-clip:text;background-clip:text;color:transparent}',
-    '.cgl span{font:700 2.5vmin/1 ' + FONT + ';letter-spacing:.16em;text-transform:uppercase;color:#f4f0df;padding-left:1.8vmin;border-left:.2vmin solid rgba(208,184,120,.5)}',
+    '.cgl b{font:900 4.2vmin/1 ' + FONT + ';letter-spacing:.14em;background:linear-gradient(180deg,#f4f0fa,#b48cff);-webkit-background-clip:text;background-clip:text;color:transparent}',
+    '.cgl span{font:700 2.5vmin/1 ' + FONT + ';letter-spacing:.16em;text-transform:uppercase;color:#f4f0fa;padding-left:1.8vmin;border-left:.2vmin solid rgba(180,140,255,.5)}',
     '.cgl-line{position:absolute;left:50%;top:calc(11% + 7.6vmin);height:.3vmin;width:18vmin;margin-left:0;background:linear-gradient(90deg,rgb(var(--cg-t)),transparent);opacity:0;animation:cgLiteLine 2.1s ease .2s both}',
     '@keyframes cgLiteLine{0%{opacity:0;transform:translateX(-50%) scaleX(0)}25%{opacity:.9;transform:translateX(-50%) scaleX(1)}80%{opacity:.7;transform:translateX(-50%) scaleX(1)}100%{opacity:0;transform:translateX(-50%) scaleX(1)}}',
     /* lo nuevo de la corta: el GOL entra de a una letra, una onda chica del color
        del equipo y seis chispitas debajo del cartel. Todo transform/opacity. */
-    '.cgl b i{display:inline-block;font-style:normal;background:linear-gradient(180deg,#f4f0df,#d0b878);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:cgLiteL 2.1s cubic-bezier(.2,.9,.25,1.3) both;will-change:transform,opacity}',
+    '.cgl b i{display:inline-block;font-style:normal;background:linear-gradient(180deg,#f4f0fa,#b48cff);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:cgLiteL 2.1s cubic-bezier(.2,.9,.25,1.3) both;will-change:transform,opacity}',
     '@keyframes cgLiteL{0%{opacity:0;transform:translateY(1.6vmin) scale(.6)}18%{opacity:1;transform:translateY(-.3vmin) scale(1.15)}28%{transform:none}80%{opacity:1}100%{opacity:0}}',
     '.cgl-ring{position:absolute;left:50%;top:calc(11% + 3.4vmin);width:14vmin;height:14vmin;margin:-7vmin 0 0 -7vmin;border-radius:50%;border:.3vmin solid rgb(var(--cg-t));opacity:0;animation:cgRing 1.1s cubic-bezier(.16,.8,.3,1) .12s both;will-change:transform,opacity}',
     '.cgl-sp{position:absolute;left:50%;top:calc(11% + 3.4vmin);width:.8vmin;height:.8vmin;margin:-.4vmin 0 0 -.4vmin;border-radius:50%;background:rgb(var(--cg-t));opacity:0;animation:cgSpark .9s cubic-bezier(.1,.7,.3,1) .1s both;will-change:transform,opacity}',
@@ -155,9 +155,9 @@
       var g = c.getContext('2d');
       var R = 256;
       var grad = g.createRadialGradient(R, R, 0, R, R, R * 0.665);
-      grad.addColorStop(0, 'rgba(233,212,154,0.14)');
-      grad.addColorStop(0.34, 'rgba(233,212,154,0.063)');
-      grad.addColorStop(1, 'rgba(233,212,154,0)');
+      grad.addColorStop(0, 'rgba(217,194,255,0.14)');
+      grad.addColorStop(0.34, 'rgba(217,194,255,0.063)');
+      grad.addColorStop(1, 'rgba(217,194,255,0)');
       g.fillStyle = grad;
       var step = Math.PI / 12;
       for (var k = 0; k < 24; k++) {
@@ -221,7 +221,7 @@
 
     if (!club) {
       // Color del equipo que convirtió (el dorado del club si no se sabe).
-      box.style.setProperty('--cg-t', o.team === 'Red' ? '229,110,86' : o.team === 'Blue' ? '86,137,229' : '208,184,120');
+      box.style.setProperty('--cg-t', o.team === 'Red' ? '229,110,86' : o.team === 'Blue' ? '86,137,229' : '180,140,255');
       var pill = el(doc, 'cgl');
       var gol = el(doc, '', 'b');
       'GOL'.split('').forEach(function (ch, idx) {
@@ -308,7 +308,7 @@
       box.append(el(doc, 'cg-pill', 'div', count - 2 < STREAK.length ? STREAK[count - 2] : 'x' + count));
     }
 
-    box.append(el(doc, 'cg-club', 'div', 'TODA LA LECCE'));
+    box.append(el(doc, 'cg-club', 'div', 'HAXTRAL'));
     doc.body.append(box);
     timer = setTimeout(function () { stop(doc); }, 3400);
     return true;
@@ -329,7 +329,7 @@
       sp.style.animationDelay = (0.05 + (i % 3) * 0.04).toFixed(2) + 's';
       box.append(sp);
     }
-    box.append(el(doc, 'cg-tag', 'div', 'SOCIO'));
+    box.append(el(doc, 'cg-tag', 'div', 'INVITADO'));
     var word = el(doc, 'cg-word');
     'GOL'.split('').forEach(function (ch, idx) {
       var s = el(doc, '', 'span', ch);
@@ -343,7 +343,7 @@
       box.append(nm);
     }
     if (assist) box.append(el(doc, 'cg-sub', 'div', 'Asist. ' + assist));
-    box.append(el(doc, 'cg-club', 'div', 'SOCIO TL'));
+    box.append(el(doc, 'cg-club', 'div', 'INVITADO'));
     doc.body.append(box);
     timer = setTimeout(function () { stop(doc); }, 2800);
     return true;

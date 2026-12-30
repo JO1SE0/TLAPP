@@ -337,37 +337,14 @@
             <span><b id="pcA">0</b><em>A</em></span>
           </span>
         </button>
-        <!-- Plantel: llena el hueco del riel con los nombres del club. Es sólo
-             decoración (aria-hidden, sin eventos) y se esconde en ventanas bajas. -->
-        <div class="roster" aria-hidden="true">
-          <span class="roster__crest">Toda la Lecce</span>
-          <span class="roster__orn"><i></i></span>
-          <ul class="roster__list">
-            <li>Miclovin</li>
-            <li>Abiss</li>
-            <li>Paco Amoroso</li>
-            <li>Atuvi</li>
-            <li>Cuti</li>
-            <li>Paxe</li>
-            <li>Kag</li>
-            <li>Nardo</li>
-            <li>Mudryk</li>
-            <li>Ñandu</li>
-            <li>MG</li>
-            <li>Bruno</li>
-            <li>CGL</li>
-          </ul>
-          <span class="roster__orn"><i></i></span>
-        </div>
+        <!-- El hueco del medio del menú: separa lo de arriba de las páginas. -->
+        <div class="roster" aria-hidden="true"></div>
         <span class="rail__hr" aria-hidden="true"></span>
 
         <!-- La antigua sección Cuenta se conserva como origen de controles
              reubicados en Aspecto y Ajustes. -->
         <button class="railitem" data-view="cuenta">
           <svg data-icon viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.9"/><path d="M4.6 20.2c0-3.6 3.3-5.9 7.4-5.9s7.4 2.3 7.4 5.9"/></svg><span data-i18n="nav.account">Cuenta</span>
-        </button>
-        <button class="railitem" data-view="club">
-          <svg data-icon viewBox="0 0 24 24"><circle cx="9" cy="8.6" r="3.2"/><path d="M3.2 19.2c0-3.1 2.6-5 5.8-5s5.8 1.9 5.8 5"/><circle cx="17.2" cy="9.6" r="2.5"/><path d="M16.6 14.3c2.7 0 4.2 1.6 4.2 4.2"/></svg><span data-i18n="nav.club">Club</span>
         </button>
         <button class="railitem" data-view="musica">
           <svg data-icon viewBox="0 0 24 24"><path d="M9 17.5V6.2l10-2v11.3"/><circle cx="6.6" cy="17.6" r="2.4"/><circle cx="16.6" cy="15.6" r="2.4"/></svg><span>Música</span>
@@ -563,7 +540,7 @@
               <button type="button" class="roommode" data-mode="all" data-i18n="rooms.mode.all">Todas</button>
               <button type="button" class="roommode" data-mode="play" data-i18n="rooms.mode.play">Para jugar</button>
               <button type="button" class="roommode" data-mode="favs" data-i18n="rooms.mode.favs">★ Favoritas</button>
-              <button type="button" class="roommode" data-mode="club" data-i18n="rooms.mode.club">Del club</button>
+              <button type="button" class="roommode" data-mode="club" data-i18n="rooms.mode.club">De Haxtral</button>
               <button type="button" class="roommode" data-mode="full" data-i18n="rooms.mode.full">Llenas</button>
             </div>
             <span class="greet" id="greet" aria-live="off"></span>
@@ -1106,10 +1083,6 @@
                 <div class="row__ctl"><div class="chips" id="pcChips"></div></div>
               </div>
               <div class="row">
-                <div class="row__text"><span class="row__label" id="rsLabel">Plantel del menú</span></div>
-                <div class="row__ctl"><div class="chips" id="rsChips"></div></div>
-              </div>
-              <div class="row">
                 <div class="row__text"><span class="row__label" id="hsLabel">Encabezado de páginas</span></div>
                 <div class="row__ctl"><div class="chips" id="hsChips"></div></div>
               </div>
@@ -1236,7 +1209,7 @@
 
           <section class="sec" data-sec="goles">
             <header class="sec__head">
-              <h2 class="sec__title" data-i18n="pitch.goals.title">Goles y club</h2>
+              <h2 class="sec__title" data-i18n="pitch.goals.title">Goles y Haxtral</h2>
               <span class="tag" data-i18n="skin.tag">Sólo lo ves vos</span>
             </header>
             <div class="sec__body">
@@ -1725,65 +1698,6 @@
       </section>
 
       <!-- ═══════════════════════════════════════════════════════════════
-           CLUB: quién está conectado, estadísticas de todos e informes
-           ═══════════════════════════════════════════════════════════════ -->
-      <section class="page" data-page="club">
-        <div class="page__inner club">
-          <header class="club__hero">
-            <span class="club__crest"><i class="club__ring"></i><i class="club__ring club__ring--2"></i><img src="../../assets/toda-la-lecce.png" alt="" draggable="false"></span>
-            <span class="club__eyebrow">Toda la Lecce</span>
-            <h1 class="club__title" data-i18n="club.title">Club</h1>
-            <div class="club__kpis">
-              <div class="kpi"><b id="kpiOnline">0</b><span data-i18n="club.kpiOnline">conectados</span></div>
-              <div class="kpi"><b id="kpiPlayers">0</b><span data-i18n="club.kpiPlayers">jugadores</span></div>
-              <div class="kpi"><b id="kpiGoals">0</b><span data-i18n="club.kpiGoals">goles</span></div>
-              <div class="kpi"><b id="kpiMatches">0</b><span data-i18n="club.kpiMatches">partidos</span></div>
-            </div>
-          </header>
-
-
-
-          <section class="csec" id="clubNowSec">
-            <header class="csec__head">
-              <h2 data-i18n="clubnow.title">Club conectado</h2>
-              <span class="csec__tag" id="clubNowCount">—</span>
-            </header>
-            <div class="clubnow" id="clubNowList"></div>
-          </section>
-
-          <section class="csec" id="clubRankSec">
-            <header class="csec__head">
-              <h2 data-i18n="clubrank.title">Estadísticas del club</h2>
-              <span class="csec__tag" id="clubRankState">—</span>
-            </header>
-            <div class="cr__bar">
-              <div class="seg" id="clubRankSeg" role="tablist">
-                <button type="button" class="is-on" data-key="goals">Goleadores</button>
-                <button type="button" data-key="assists">Asistidores</button>
-                <button type="button" data-key="matches">Partidos</button>
-                <button type="button" data-key="gpm">Gol / partido</button>
-              </div>
-              <button class="btn btn--ghost btn--sm" id="clubRankRefresh" type="button">Actualizar</button>
-            </div>
-            <div class="podium" id="clubPodium"></div>
-            <div class="cr__table" id="clubRankList"></div>
-            <p class="note" id="clubRankNote"></p>
-          </section>
-
-          <section class="csec" id="kingsSec">
-            <header class="csec__head">
-              <h2>Los reyes del x7</h2>
-              <span class="csec__tag" id="kingsState">—</span>
-            </header>
-            <div class="cr__bar"><span class="note" id="kingsNote"></span><button class="btn btn--ghost btn--sm" id="kingsRefresh" type="button">Actualizar</button></div>
-            <div class="cr__table" id="kingsList"></div>
-          </section>
-
-
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════════════
            MÚSICA: ahora suena, interruptores y la lista de temas
            ═══════════════════════════════════════════════════════════════ -->
       <section class="page" data-page="musica">
@@ -1899,12 +1813,11 @@
            ═══════════════════════════════════════════════════════════════ -->
       <!-- ═══════════════════════════════════════════════════════════════
            INFORMES: los partidos registrados, listos para armar el informe
-           (sólo para el admin y quien él habilite)
            ═══════════════════════════════════════════════════════════════ -->
       <section class="page" data-page="informes">
         <div class="page__inner club">
           <header class="club__hero">
-            <span class="club__eyebrow">Toda la Lecce</span>
+            <span class="club__eyebrow">Haxtral</span>
             <h1 class="club__title">Informes</h1>
           </header>
 
@@ -1930,13 +1843,12 @@
       </section>
 
       <!-- ═══════════════════════════════════════════════════════════════
-           HOSTEAR: salas de interno y amistoso con script
-           (sólo para el admin y quien él habilite)
+           HOSTEAR: tu sala con comandos, mapas, mutadores o tu script
            ═══════════════════════════════════════════════════════════════ -->
       <section class="page" data-page="hostear">
         <div class="page__inner club">
           <header class="club__hero">
-            <span class="club__eyebrow">Toda la Lecce</span>
+            <span class="club__eyebrow">Haxtral</span>
             <h1 class="club__title">Hostear</h1>
           </header>
 
@@ -1945,12 +1857,8 @@
               <h2>Hostear sala</h2>
               <span class="csec__tag" id="hostTag">—</span>
             </header>
-            <p class="note">Armá una sala con script desde acá. <b>Interno</b> guarda replays y cuenta victorias, goles y asistencias para «Los reyes del x7». <b>Amistoso</b> es una sala con comandos (<code>!x1 !x3 !x5 !x7 !swap !camis</code>…), sin registrar nada.</p>
+            <p class="note">Abrí tu propia sala desde acá. Usa el script de Haxtral, con comandos (<code>!x1 !x3 !x5 !x7 !swap !mezclar !camis !stats</code> y más), o el script que vos cargues.</p>
             <div class="hostform" id="hostForm">
-              <div class="seg hostmode" id="hostMode" role="tablist">
-                <button type="button" class="is-on" data-mode="interno">Interno</button>
-                <button type="button" data-mode="amistoso">Amistoso</button>
-              </div>
               <div class="hcard"><h3 class="hcard__t">Sala</h3>
               <div class="hostgrid">
                 <div class="field"><label for="hostName">Nombre de la sala</label><input type="text" id="hostName" maxlength="40" /></div>
@@ -1969,7 +1877,7 @@
                 <p class="note">Elegí un archivo <code>.hbs</code> para cada modo, o dejalos en la carpeta con los nombres <code>x1.hbs</code>, <code>x3.hbs</code>… y se cargan solos. Lo que elijas acá pisa a la carpeta.</p></div></div>
               <div class="hcard"><h3 class="hcard__t">Opciones</h3>
               <label class="hostchk" id="hostRecordRow"><input type="checkbox" id="hostRecord" checked /> Grabar replay de cada partido</label>
-              <div class="hostmut" id="hostMutRow" hidden>
+              <div class="hostmut" id="hostMutRow">
                 <label class="hostchk"><input type="checkbox" id="hostMut" /> Mutadores de gol</label>
                 <p class="note">Después de cada gol la sala cambia una regla al azar durante un rato (la pelota, los discos o el viento). Vale para los dos equipos por igual y todo vuelve a la normalidad solo. Con <code>!mutadores</code> lo prendés o apagás en pleno partido.</p>
                 <div class="hostmut__body" id="hostMutBody" hidden>
@@ -1987,7 +1895,7 @@
                 </div>
               </div>
               <label class="hostchk"><input type="checkbox" id="hostListed" checked /> Sala pública (aparece en la lista)</label>
-              <div class="field" id="hostScriptRow" hidden>
+              <div class="field" id="hostScriptRow">
                 <label>Script propio (opcional)</label>
                 <div class="hostscript"><span id="hostScriptName" class="note">Usa el script de Haxtral</span>
                   <button class="btn btn--ghost btn--sm" id="hostScriptPick" type="button">Elegir .js</button>
@@ -2111,12 +2019,6 @@
             <div class="sec__body">
               <div class="rows" id="gameSound"></div>
             </div>
-          </section>
-
-          <!-- ═══ Voz con el club (ver js/voice-ui.js) ═══ -->
-          <section class="sec" data-sec="voz">
-            <header class="sec__head"><h2 class="sec__title" data-i18n="voice.section">Voz con el club</h2></header>
-            <div class="sec__body"><div class="rows" id="voiceSettings"></div></div>
           </section>
 
           <!-- ═══ Actualizaciones (bucket de Cloudflare R2) ═══ -->
@@ -2402,14 +2304,11 @@
   <script src="js/welcome.js"></script>
   <script src="js/sparks.js"></script>
   <script src="js/music.js"></script>
-  <script src="js/club-theme.js"></script>
   <script src="js/sfx.js"></script>
   <script src="js/goal-sfx.js"></script>
   <script src="js/novedades.js"></script>
   <script src="js/captain.js"></script>
   <script src="js/app.js"></script>
   <script src="js/favorites.js"></script>
-  <script src="js/voice.js"></script>
-  <script src="js/voice-ui.js"></script>
 </body>
 </html>

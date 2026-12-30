@@ -53,7 +53,6 @@ function build(adminMid, closed) {
       online: { '.read': r(M), $pid: { '.write': r(own('$pid')), ...shape(['t', 's'], { t: N, r: S(40), v: S(20), x: N, s: S(100) }, PID) } },
       stats: { '.read': r(M), $pid: { '.write': r(own('$pid')), ...shape(['g', 'a', 'o', 'm', 's', 't', 'sig'],
         { ...Object.fromEntries(['g', 'a', 'o', 'm', 's'].map((k) => [k, `${N} && newData.val() >= 0`])), t: N, sig: S(100) }, PID) } },
-      interno: { '.read': r(M), $id: { '.write': closed ? `${M} && !data.exists()` : '!data.exists()', ...shape(['t', 'by', 'd', 'sig'], { t: N, by: 'newData.isString() && newData.val().length == 16', d: S(6000), sig: S(100) }) } },
       admin: { state: { '.read': r(M), '.write': r(A), ...shape(['p', 's'], { p: S(60000), s: S(200) }) } },
       devices: { $pid: { '.read': r(`${A} || ${own('$pid')}`), '.write': r(`${A} || ${own('$pid')}`), ...shape(['d', 'e', 't', 's'], { d: S(20), e: N, t: N, s: S(100) }, PID) } },
       alerts: { '.read': r(A), $pid: { '.read': r(`${A} || ${own('$pid')}`), '.write': r(`${A} || (${own('$pid')} && newData.exists())`), ...shape(['d', 'e', 't', 's'], { d: S(20), e: N, t: N, s: S(100) }, PID) } },
@@ -61,13 +60,6 @@ function build(adminMid, closed) {
       attempts: { '.read': r(A), $d: { '.write': r(`${A} || newData.exists()`), ...shape(['n', 't'], { n: `${N} && newData.val() < 100000`, t: `${N} && newData.val() <= now + 86400000` }, '$d.matches(/^[0-9a-f]{16}$/)') } },
       avatars: { $pid: { '.read': r(M), '.write': r(own('$pid')), ...shape(['i', 'h', 't', 's'],
         { i: `${S(12000)} && newData.val().beginsWith('data:image/jpeg;base64,')`, h: 'newData.isString() && newData.val().matches(/^[0-9a-f]{16}$/)', t: N, s: S(100) }, PID) } },
-      voice: { $ch: {
-        '.validate': '$ch.matches(/^(club|r[0-9a-f]{16})$/)',
-        m: { '.read': r(M), $pid: { '.write': r(`${own('$pid')} || ${old('t', 0.15)}`), ...shape(['n', 't', 'i', 'u', 's'], { n: S(40), t: N, i: S(24), u: N, s: S(100) }, PID) } },
-        q: { $to: { '.read': r(own('$to')), '.write': r(own('$to')), '.validate': '$to.length == 16', $msg: {
-          ...(closed ? { '.write': `${M} && !data.exists() && ${own("newData.child('f').val()")}` } : {}),
-          ...shape(['f', 'i', 'd', 't', 's'], { f: 'newData.isString() && newData.val().length == 16', i: S(24), d: S(12000), t: N, s: S(100) }, '$msg.length <= 24') } } },
-        $other: REST } },
       kicks: { $pid: { '.read': r(`${A} || ${own('$pid')}`), '.write': r(`${A} || (${own('$pid')} && !newData.exists())`),
         ...shape(['m', 'w', 't', 's'], { m: "newData.isString() && (newData.val() == 'room' || newData.val() == 'app')", w: S(120), t: N, s: S(100) }, PID) } },
       tel: { '.read': r(A), $pid: { $day: { '.write': r(`${own('$pid')} || (${A} && !newData.exists())`), ...shape(['p', 's'], { p: S(40000), s: S(100) }, `${PID} && ${DAY}`) } } },

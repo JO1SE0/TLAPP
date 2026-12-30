@@ -42,8 +42,6 @@ let notice = null;
 /** Plantel con llave pública y dirección de la base de presencia (de access.json). */
 let roster = [];
 let presence = '';
-/** Servidores para la voz (STUN/TURN) que puede publicar el club en access.json → `voiceIce`. */
-let voiceIce = [];
 /** Versión de esta app (para la «versión mínima»). La pasa main al iniciar. */
 let appVersion = '0.0.0';
 /** Última lista de GitHub que se pudo leer, para reevaluar sin volver a bajarla. */
@@ -187,19 +185,9 @@ function rebuild(list) {
       legacyNotice: cleanNotice(base.announcement), seq: 0, source: 'github', removed: [], forceUpdate: false, history: [], hooks: {}, bannedPcs: []
     };
   }
-  roster = eff.users.filter((u) => u && HEX64.test(String(u.pub || ''))).map((u) => ({ name: String(u.name || '').slice(0, 40), pub: String(u.pub).toLowerCase(), trial: Number(u.trial) > 0, rep: u.rep === true, host: u.host === true, ext: u.ext === true || u.soc === true, soc: u.soc === true || u.ext === true,
-    // Voz: el plantel la tiene salvo que el admin se la saque; los socios, sólo si el admin se la da.
-    voz: (u.soc === true || u.ext === true) ? u.voz === true : u.voz !== false }));
+  roster = eff.users.filter((u) => u && HEX64.test(String(u.pub || ''))).map((u) => ({ name: String(u.name || '').slice(0, 40), pub: String(u.pub).toLowerCase(), trial: Number(u.trial) > 0, rep: u.rep === true, host: u.host === true, ext: u.ext === true || u.soc === true, soc: u.soc === true || u.ext === true }));
   presence = typeof base.presence === 'string' ? base.presence : '';
   fbauth.configure({ apiKey: base.firebaseKey, base: presenceMod.cleanUrl(presence) });
-  voiceIce = (Array.isArray(base.voiceIce) ? base.voiceIce : []).slice(0, 6).map((x) => {
-    const urls = [].concat(x && x.urls || []).map(String).filter((u) => /^(stun|turns?):[^\s]{3,200}$/i.test(u)).slice(0, 4);
-    if (!urls.length) return null;
-    const out = { urls };
-    if (typeof x.username === 'string') out.username = x.username.slice(0, 200);
-    if (typeof x.credential === 'string') out.credential = x.credential.slice(0, 200);
-    return out;
-  }).filter(Boolean);
 }
 
 /** Baja lo del admin. Devuelve true si cambió algo respecto de lo guardado. */
@@ -278,17 +266,6 @@ function isSocioKey(key) {
   } catch { return false; }
 }
 
-/** ¿Esta clave puede ver los informes? El admin siempre; los demás si él se lo dio. */
-function reportsAllowed(key) {
-  try {
-    if (!key) return false;
-    const pub = identity.fromKey(key).pub;
-    if (eff.captains.includes(pub)) return true;
-    const me = eff.users.find((u) => u && String(u.pub || '').toLowerCase() === pub);
-    return !!(me && me.rep === true);
-  } catch { return false; }
-}
-
 /** ¿Recibe las versiones beta? El admin siempre; los demás si él los anotó. */
 function betaAllowed(key) {
   try {
@@ -298,24 +275,6 @@ function betaAllowed(key) {
     const me = eff.users.find((u) => u && String(u.pub || '').toLowerCase() === pub);
     return !!(me && me.bt === true);
   } catch { return false; }
-}
-
-/** ¿Esta clave puede hostear internos? El admin siempre; los demás si él se lo dio. */
-function hostAllowed(key) {
-  try {
-    if (!key) return false;
-    const pub = identity.fromKey(key).pub;
-    if (eff.captains.includes(pub)) return true;
-    const me = eff.users.find((u) => u && String(u.pub || '').toLowerCase() === pub);
-    return !!(me && me.host === true && me.ext !== true && me.soc !== true);
-  } catch { return false; }
-}
-
-/** Las llaves públicas cuyos resultados de interno valen: el admin y los habilitados. */
-function hostPubs() {
-  const out = new Set((eff.captains || []).map((p) => String(p).toLowerCase()));
-  for (const u of eff.users) if (u && u.host === true && u.ext !== true && u.soc !== true && HEX64.test(String(u.pub || ''))) out.add(String(u.pub).toLowerCase());
-  return out;
 }
 
 function set(next) {
@@ -328,8 +287,8 @@ function set(next) {
   next.minVersion = eff.minVersion || '';
   next.captain = next.state === 'ok' && isCaptainKey(saved.key);
   next.forceUpdate = eff.forceUpdate === true;
-  next.reports = next.state === 'ok' && reportsAllowed(saved.key);
-  next.host = next.state === 'ok' && hostAllowed(saved.key);
+  next.reports = next.state === 'ok';
+  next.host = next.state === 'ok';
   next.external = next.state === 'ok' && isExternalKey(saved.key);
   next.socio = next.state === 'ok' && isSocioKey(saved.key);
   next.trialEnd = next.state === 'ok' && saved.trialMins && saved.trialStart ? saved.trialStart + saved.trialMins * MIN : 0;
@@ -559,7 +518,6 @@ const recheck = async () => { await evaluate(null); return status; };
 const getKey = () => (status.state === 'ok' && saved.key && saved.enabled ? saved.key : '');
 const getRoster = () => roster;
 const presenceUrl = () => presence;
-const getVoiceIce = () => voiceIce.map((x) => ({ ...x }));
 
 /** Copia de lo que rige hoy (para el panel del admin). */
 const getEffective = () => JSON.parse(JSON.stringify({
@@ -590,4 +548,4 @@ async function adoptAdmin(raw) {
   await evaluate(null, { skipGithub: true });
 }
 
-module.exports = { getEffective, isCaptain, canReports, canHost, isBeta, baseState, hostPubs, isExternal, isSocio, adoptAdmin, getKey, getRoster, presenceUrl, getVoiceIce, init, get, isLocked, submit, recheck, hashKey, normalize, ACCESS_URL };
+module.exports = { getEffective, isCaptain, canReports, canHost, isBeta, baseState, isExternal, isSocio, adoptAdmin, getKey, getRoster, presenceUrl, init, get, isLocked, submit, recheck, hashKey, normalize, ACCESS_URL };

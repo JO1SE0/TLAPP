@@ -107,7 +107,7 @@ const PANEL_TABS = {
     { id: 'red', group: 'tabg.perf', label: 'tab.net', hint: 'tab.netHint', secs: ['latencia', 'sistemaperf', 'red'] },
     { id: 'controles', group: 'tabg.game', label: 'tab.controls', hint: 'tab.controlsHint', secs: ['teclas'] },
     { id: 'cliente', group: 'tabg.game', label: 'tab.client', hint: 'tab.clientHint', secs: ['cliente'] },
-    { id: 'sonido', group: 'tabg.game', label: 'tab.sound', hint: 'tab.soundHint', secs: ['mezclador', 'audio', 'voz', 'sonidos'] },
+    { id: 'sonido', group: 'tabg.game', label: 'tab.sound', hint: 'tab.soundHint', secs: ['mezclador', 'audio', 'sonidos'] },
     { id: 'cuentas', group: 'tabg.game', label: 'tab.accounts', hint: 'tab.accountsHint', secs: ['identidades', 'discord'] },
     { id: 'sistema', group: 'tabg.game', label: 'tab.system', hint: 'tab.systemHint', secs: ['actualizaciones', 'config'] }
   ]
@@ -308,7 +308,7 @@ window.addEventListener('tl:welcome-done', startMusic);
 /* ── Lista de acceso (main/access.js) ───────────────────────────────────── */
 const GATE_TEXT = {
   es: {
-    title: 'Acceso del equipo', sub: 'Poné tu clave personal para usar Haxtral.', ph: 'TL-XXXX-XXXX-XXXX', go: 'Entrar', checking: 'Verificando…',
+    title: 'Entrar a Haxtral', sub: 'Poné tu clave personal para usar Haxtral.', ph: 'HX-XXXX-XXXX-XXXX', go: 'Entrar', checking: 'Verificando…',
     'need-key': '', 'bad-key': 'Esa clave no está en la lista.', revoked: 'Tu acceso fue quitado. No podés usar la app.',
     pending: 'Tu clave está bien, pero falta que miclo habilite esta cuenta. Apenas lo haga, entrás solo.',
     offline: 'No se pudo verificar la clave: hace falta conexión.', expired: 'Hace más de 3 días que no se verifica tu acceso. Conectate a internet.',
@@ -321,7 +321,7 @@ const GATE_TEXT = {
     banned: 'Esta PC no está autorizada.', bannedSub: 'Esta computadora no puede usar esa clave. Si es un error, hablá con miclo.'
   },
   en: {
-    title: 'Team access', sub: 'Enter your personal key to use Haxtral.', ph: 'TL-XXXX-XXXX-XXXX', go: 'Enter', checking: 'Checking…',
+    title: 'Sign in to Haxtral', sub: 'Enter your personal key to use Haxtral.', ph: 'HX-XXXX-XXXX-XXXX', go: 'Enter', checking: 'Checking…',
     'need-key': '', 'bad-key': 'That key is not on the list.', revoked: 'Your access was removed. You cannot use the app.',
     pending: 'Your key is fine, but miclo still has to enable this account. You will get in on your own once he does.',
     offline: 'Could not verify the key: a connection is required.', expired: 'Your access has not been verified for over 3 days. Please go online.',
@@ -505,8 +505,8 @@ function showUrgentIfAny() {
 
 /* «Te extrañamos»: si hacía varios días que no abrías la app (lo avisa el proceso principal). */
 const BACK_MSGS = {
-  es: ['Te extrañamos en la cancha. Qué bueno verte de vuelta.', 'El club no es lo mismo sin vos. Bienvenido de vuelta.', 'Pasaron {d} días y la camiseta te seguía esperando.'],
-  en: ['We missed you on the pitch. Good to have you back.', 'The club is not the same without you. Welcome back.', '{d} days went by and your shirt kept waiting for you.']
+  es: ['Te extrañamos en la cancha. Qué bueno verte de vuelta.', 'La cancha no es lo mismo sin vos. Bienvenido de vuelta.', 'Pasaron {d} días y la camiseta te seguía esperando.'],
+  en: ['We missed you on the pitch. Good to have you back.', 'The pitch is not the same without you. Welcome back.', '{d} days went by and your shirt kept waiting for you.']
 };
 function showBack(info) {
   if (!info || $('#backcard')) return;
@@ -696,13 +696,6 @@ function onAccess(st) {
   const capBtn = $('#captainBtn');
   if (capBtn) capBtn.hidden = !(st && st.captain);
   paintTrialChip(st);
-  const clubBtn = $('#rail [data-view="club"]');
-  if (clubBtn) {
-    // Los socios también entran: ven quién está conectado, las estadísticas y los reyes del plantel.
-    clubBtn.hidden = false;
-    const clubPage = $('.page[data-page="club"]');
-    if (clubPage) clubPage.classList.toggle('is-socio', !!(st && st.external));
-  }
   const hostRail = $('#hostRailBtn');
   if (hostRail) {
     hostRail.hidden = !(st && st.host);
@@ -980,11 +973,9 @@ function applyConfig(config) {
   paintPreview();
   // Partículas del menú: dependen de su interruptor y de que las animaciones estén prendidas.
   if (window.TLMusic) { window.TLMusic.configure(config.appearance.music !== false, config.appearance.musicVolume, config.appearance.musicClub !== false, config.appearance.musicSource); window.TLMusic.setLists(config.appearance.musicLikes, config.appearance.musicHidden); window.TLMusic.setInGameMusic(config.appearance.musicInGame !== false); }
-  if (window.TLClubTheme) { if (config.appearance.music === false) window.TLClubTheme.stop(); else window.TLClubTheme.setVolume(config.appearance.musicVolume); }
   try { paintNowLike(); } catch (e) { /* la tarjeta todavía no se armó */ }
   try { if (state.view === 'musica') paintMusicPage(); } catch (e) { /* la página todavía no se armó */ }
   if (window.TLSfx) window.TLSfx.configure(config.appearance.uiSounds !== false, config.appearance.uiSoundStyle);
-  if (window.TLVoiceUI) { try { window.TLVoiceUI.onConfig(config); } catch (e) { /* la voz no frena la config */ } }
   try { paintGreeting(); } catch (e) { /* todavía no se armó */ }
   try { renderMiniPanel(); } catch (e) { /* la página todavía no se armó */ }
   if (typeof paintAudio === 'function' && document.getElementById('audMusic')) paintAudio();
@@ -1010,7 +1001,6 @@ function applyConfig(config) {
   if (['lift', 'glow', 'scale', 'none'].includes(config.appearance.hoverFx)) rd.hover = config.appearance.hoverFx; else delete rd.hover;
   if (['compact', 'carnet', 'minimal'].includes(config.appearance.profCard)) rd.pc = config.appearance.profCard; else delete rd.pc;
   if (['pill', 'card', 'bar'].includes(config.appearance.toastStyle)) rd.toast = config.appearance.toastStyle; else delete rd.toast;
-  if (['accent', 'glow', 'hidden'].includes(config.appearance.rosterStyle)) rd.roster = config.appearance.rosterStyle; else delete rd.roster;
   if (['crest', 'flat'].includes(config.appearance.heroStyle)) rd.hero = config.appearance.heroStyle; else delete rd.hero;
   if (config.appearance.dropdowns === 'glass') rd.dd = 'glass'; else { delete rd.dd; closeGlassSelect(); }
   if (config.appearance.tilt !== false) rd.tilt = 'on'; else delete rd.tilt;
@@ -2393,15 +2383,12 @@ function setView(name) {
 
   if (name === 'replays') loadReplays();
   if (name === 'cuenta') loadAuth();
-  if (name === 'club') { loadClubRank(); loadKings(); }
   // Una ventana a la vez: abrir cualquier pestaña cierra las demás ventanas.
   if (name !== 'play') soloWindow('panel');
-  const bare = name === 'club' || name === 'informes' || name === 'hostear' || name === 'replays';
+  const bare = name === 'informes' || name === 'hostear' || name === 'replays';
   if (!bare) clubCloseOut(false);
   if (name === 'musica') musicPageOpen(); else musicPageClose();
   if (bare) clubCloseOut(true);
-  // El tema del club suena sólo con la página Club abierta y en el menú.
-  if (window.TLClubTheme) { if (name === 'club' && state.stage !== 'game') window.TLClubTheme.start(); else window.TLClubTheme.stop(); }
   if (name === 'hostear') loadHostState();
   if (name === 'informes') loadReports();
   /*
@@ -2490,10 +2477,6 @@ function setStage(kind) {
     state.trimTimer = setTimeout(() => { if (state.stage === 'game' && window.tvm && window.tvm.trimMemory) window.tvm.trimMemory(); }, 3000);
   }
   if (window.TLMusic) window.TLMusic.setInGame(kind === 'game');
-  if (window.TLClubTheme) {
-    if (kind === 'game') window.TLClubTheme.stop();
-    else if (state.view === 'club') window.TLClubTheme.start();
-  }
   // Al volver al menú reaparece la tarjeta del tema que sigue sonando.
   try { if (kind !== 'game' && npPlaying) setTimeout(() => showNowPlaying(6000), 450); } catch (e) { /* todavía no se armó el cartel */ }
   if (kind === 'browser') setTimeout(showNoticeIfReady, 600);
@@ -3418,8 +3401,8 @@ function paintClubChip() {
   chip.hidden = n === 0;
   if (!n) return;
   const en = isEn();
-  $('#topClubChipText').textContent = en ? `${n} from the club playing` : `${n} del club jugando`;
-  chip.title = en ? `${rooms} room(s) with club players. Click to see the list.` : `${rooms} sala(s) con gente del club. Tocá para ver la lista.`;
+  $('#topClubChipText').textContent = en ? `${n} from Haxtral playing` : `${n} de Haxtral jugando`;
+  chip.title = en ? `${rooms} room(s) with Haxtral players. Click to see the list.` : `${rooms} sala(s) con gente de Haxtral. Tocá para ver la lista.`;
 }
 $('#topClubChip').addEventListener('click', () => {
   setView('play');
@@ -3568,7 +3551,7 @@ function showRoomTip(row, x) {
 
   const mates = clubRoomMap.get(String(room.name || '').trim().slice(0, 40).toLowerCase()) || [];
   const clubRow = mk('div', 'roomtip__row roomtip__row--club');
-  clubRow.append(mk('span', 'roomtip__k', en ? 'From the club' : 'Del club'));
+  clubRow.append(mk('span', 'roomtip__k', en ? 'On Haxtral' : 'De Haxtral'));
   if (mates.length) {
     const list = mk('span', 'roomtip__mates');
     for (const n of mates.slice(0, 8)) list.append(mk('i', 'roomtip__mate', n));
@@ -4979,7 +4962,7 @@ function renderToggleKeys() {
   const rows = [
     ['keyFlat', en ? 'Flat graphics' : 'Gráficos planos', en ? 'Turns flat graphics on and off mid-match.' : 'Prende y apaga los gráficos planos en plena partida.', 'F3'],
     ['keyMirror', en ? 'Fixed side' : 'Lado fijo', en ? 'Cycles: off → always red side → always blue side.' : 'Va pasando: No → siempre del lado rojo → siempre del lado azul.', 'F7'],
-    ['keyTeamColors', en ? 'Plain kits' : 'Camisetas lisas', en ? 'Turns the kits the room set on or off. The club kit still shows.' : 'Prende o apaga las camisetas que puso la sala. La del club sigue saliendo.', 'F10']
+    ['keyTeamColors', en ? 'Plain kits' : 'Camisetas lisas', en ? 'Turns the kits the room set on or off. The Haxtral kit still shows.' : 'Prende o apaga las camisetas que puso la sala. La de Haxtral sigue saliendo.', 'F10']
   ];
   const curOf = (k, def) => (typeof g[k] === 'string' ? g[k] : def);
   host.replaceChildren(...rows.map(([k, label, hint, def]) => {
@@ -5143,7 +5126,7 @@ const LOOK_SWITCHES = {
     { key: 'welcomeSound', label: 'Sonido de la intro', description: 'Se puede apagar sin quitar la animación.' },
     { key: 'sparks', label: 'Partículas de luz', description: 'Motitas de luz flotando en el menú. Se apagan solas en la partida.' },
     { key: 'music', label: 'Música del menú', description: 'Suena en el menú de salas y se silencia al entrar a jugar. El volumen está arriba, en la barra.' },
-    { key: 'musicClub', label: 'Canciones del club en el menú', description: 'Apagalo si querés que suenen sólo las tuyas. El volumen y el apagado están arriba, en la barra.' },
+    { key: 'musicClub', label: 'Canciones de Haxtral en el menú', description: 'Apagalo si querés que suenen sólo las tuyas. El volumen y el apagado están arriba, en la barra.' },
     { key: 'musicInGame', label: 'Música dentro de la sala', description: 'Sigue sonando más bajito mientras jugás. Apagala si la PC va justa: es un poco menos de trabajo para el procesador.' }
   ],
   en: [
@@ -5154,7 +5137,7 @@ const LOOK_SWITCHES = {
     { key: 'welcomeSound', label: 'Intro sound', description: 'Turn it off without removing the animation.' },
     { key: 'sparks', label: 'Light particles', description: 'Specks of light floating in the menu. They stop on their own during a match.' },
     { key: 'music', label: 'Menu music', description: 'Plays in the room menu and is silenced when you join a game. Volume is up in the top bar.' },
-    { key: 'musicClub', label: 'Club songs in the menu', description: 'Turn it off to hear only your own. Volume and mute are up in the top bar.' },
+    { key: 'musicClub', label: 'Haxtral songs in the menu', description: 'Turn it off to hear only your own. Volume and mute are up in the top bar.' },
     { key: 'musicInGame', label: 'Music inside the room', description: 'Keeps playing quieter while you play. Turn it off if your PC is tight: it is a bit less work for the processor.' }
   ]
 };
@@ -5187,24 +5170,24 @@ const PITCH_SWITCHES = {
   es: [
     { key: 'selfRing', label: 'Marcar tu disco', description: 'Un aro de tu color sobre tu disco.', hint: 'En un 4v4 es lo que te ahorra tener que buscarte.' },
     { key: 'teamRings', label: 'Modo daltónico', description: 'Un aro por equipo, lleno o punteado.', hint: 'Se distinguen por la forma y no por el color, así que sirve con cualquier color que le ponga la sala.' },
-    { key: 'goalFlash', label: 'Efecto de gol', description: 'Onda dorada, escudo y chispas con los colores del club.', hint: 'Dura poco más de un segundo y no tapa la cancha.' },
+    { key: 'goalFlash', label: 'Efecto de gol', description: 'Onda violeta, logo y chispas con los colores de Haxtral.', hint: 'Dura poco más de un segundo y no tapa la cancha.' },
     { key: 'goalShake', label: 'Sacudón en el gol', description: 'La cancha pega un golpe.', hint: 'No mueve la cámara del juego ni te cambia lo que podés ver.' },
-    { key: 'goalClub', label: 'Festejo del plantel', description: 'Lluvia dorada y «Toda la Lecce» cuando mete un gol alguien del plantel.', hint: 'Sólo se activa con jugadores verificados con su clave, así que nadie puede fingirlo.' },
-    { key: 'clubKit', label: 'Camiseta del club', description: 'Si en un equipo hay dos o más socios, ese equipo se ve con la camiseta de Toda la Lecce.', hint: 'Sólo en tu pantalla y sólo con socios verificados. Si elegiste colores propios para los equipos, mandan los tuyos.' },
-    { key: 'clubArrival', label: 'Llegada del club', description: 'Un cartel con el escudo cuando hay tres o más socios en la sala.', hint: 'Sale una vez por sala y dura unos segundos.' },
-    { key: 'matchSummary', label: 'Final del partido', description: 'Al terminar, el marcador baja, se agranda en dorado y dice FINAL.', hint: 'Dura unos segundos y vuelve a su lugar.' },
+    { key: 'goalClub', label: 'Festejo de Haxtral', description: 'Lluvia violeta y el logo cuando mete un gol alguien que usa Haxtral.', hint: 'Sólo se activa con jugadores verificados con su clave, así que nadie puede fingirlo.' },
+    { key: 'clubKit', label: 'Camiseta de Haxtral', description: 'Si en un equipo hay dos o más que usan Haxtral, ese equipo se ve con su camiseta.', hint: 'Sólo en tu pantalla y sólo con jugadores verificados. Si elegiste colores propios para los equipos, mandan los tuyos.' },
+    { key: 'clubArrival', label: 'Llegada de Haxtral', description: 'Un cartel con el logo cuando hay tres o más de Haxtral en la sala.', hint: 'Sale una vez por sala y dura unos segundos.' },
+    { key: 'matchSummary', label: 'Final del partido', description: 'Al terminar, el marcador baja, se agranda en violeta y dice FINAL.', hint: 'Dura unos segundos y vuelve a su lugar.' },
     { key: 'matchFull', label: 'Resumen completo al final', description: 'En vez del marcador con FINAL: el resultado, cada gol en su minuto y la figura del partido.', hint: 'Dura unos segundos; se cierra tocándolo o con Esc. La figura sale de 3 puntos por gol y 2 por asistencia.' },
     { key: 'possessionBar', label: 'Posesión en el marcador', description: 'Una línea roja y azul abajo del marcador con quién tuvo más la pelota.', hint: 'Se actualiza una vez por segundo y aparece a los pocos segundos de empezar.' },
   ],
   en: [
     { key: 'selfRing', label: 'Mark your disc', description: 'A ring in your colour on your disc.', hint: 'In a 4v4 it saves you from hunting for yourself.' },
     { key: 'teamRings', label: 'Colourblind mode', description: 'One ring per team, solid or dashed.', hint: 'They are told apart by shape and not by colour, so it works with whatever colours the room picks.' },
-    { key: 'goalFlash', label: 'Goal effect', description: 'Golden shockwave, crest and sparks in the club colours.', hint: 'It lasts just over a second and does not cover the pitch.' },
+    { key: 'goalFlash', label: 'Goal effect', description: 'Violet shockwave, logo and sparks in the Haxtral colours.', hint: 'It lasts just over a second and does not cover the pitch.' },
     { key: 'goalShake', label: 'Goal shake', description: 'The pitch takes a hit.', hint: 'It does not move the game camera or change what you can see.' },
-    { key: 'goalClub', label: 'Squad celebration', description: 'Golden rain and "Toda la Lecce" when a squad member scores.', hint: 'Only fires for players verified with their key, so nobody can fake it.' },
-    { key: 'clubKit', label: 'Club kit', description: 'If a team has two or more club members, that team shows the Toda la Lecce kit.', hint: 'Only on your screen and only with verified members. If you picked your own team colours, yours win.' },
-    { key: 'clubArrival', label: 'Club arrival', description: 'A banner with the crest when three or more club members are in the room.', hint: 'Shows once per room and lasts a few seconds.' },
-    { key: 'matchSummary', label: 'Match end', description: 'When the match ends, the scoreboard drops down, grows in gold and reads FINAL.', hint: 'Lasts a few seconds and goes back to its place.' },
+    { key: 'goalClub', label: 'Haxtral celebration', description: 'Violet rain and the logo when someone on Haxtral scores.', hint: 'Only fires for players verified with their key, so nobody can fake it.' },
+    { key: 'clubKit', label: 'Haxtral kit', description: 'If a team has two or more Haxtral players, that team shows its kit.', hint: 'Only on your screen and only with verified members. If you picked your own team colours, yours win.' },
+    { key: 'clubArrival', label: 'Haxtral arrival', description: 'A banner with the logo when three or more Haxtral players are in the room.', hint: 'Shows once per room and lasts a few seconds.' },
+    { key: 'matchSummary', label: 'Match end', description: 'When the match ends, the scoreboard drops down, grows in violet and reads FINAL.', hint: 'Lasts a few seconds and goes back to its place.' },
     { key: 'matchFull', label: 'Full summary at the end', description: 'Instead of the FINAL scoreboard: the score, every goal at its minute and the man of the match.', hint: 'Lasts a few seconds; tap it or press Esc to close. Man of the match: 3 points per goal, 2 per assist.' },
     { key: 'possessionBar', label: 'Possession on the scoreboard', description: 'A red and blue line under the scoreboard showing who had the ball more.', hint: 'Updates once a second and shows up a few seconds into the match.' },
   ]
@@ -5848,7 +5831,7 @@ function renderMiniPanel(force) {
     key: 'minimap',
     label: en ? 'Minimap' : 'Mapa chico',
     description: en ? 'The whole pitch in a corner, with every disc and the ball.' : 'La cancha entera en una esquina, con todas las fichas y la pelota.',
-    hint: en ? 'Also from the crest menu during a match.' : 'También se prende desde el menú del escudo, en la partida.',
+    hint: en ? 'Also from the Haxtral menu during a match.' : 'También se prende desde el menú de Haxtral, en la partida.',
     value: () => !!live('minimap', false)
   }, (item, v) => save('minimap', v)));
   if (!p.minimap) return;
@@ -5859,7 +5842,7 @@ function renderMiniPanel(force) {
   }));
   box.append(selectRow({
     label: en ? 'Corner' : 'Esquina',
-    hint: en ? 'Top right is the crest menu.' : 'Arriba a la derecha está el menú del escudo.',
+    hint: en ? 'Top right is the Haxtral menu.' : 'Arriba a la derecha está el menú de Haxtral.',
     options: en ? [['br', 'Bottom right'], ['bl', 'Bottom left'], ['tl', 'Top left']] : [['br', 'Abajo a la derecha'], ['bl', 'Abajo a la izquierda'], ['tl', 'Arriba a la izquierda']],
     value: live('miniCorner', 'br'), onChange: (v) => save('miniCorner', v)
   }));
@@ -5869,12 +5852,12 @@ function renderMiniPanel(force) {
   }));
   box.append(selectRow({
     label: en ? 'Style' : 'Estilo',
-    options: en ? [['grass', 'Classic grass'], ['dark', 'Dark TL blue'], ['lines', 'Lines only']] : [['grass', 'Clásico de pasto'], ['dark', 'Oscuro azul TL'], ['lines', 'Sólo líneas']],
+    options: en ? [['grass', 'Classic grass'], ['dark', 'Dark blue'], ['lines', 'Lines only']] : [['grass', 'Clásico de pasto'], ['dark', 'Azul oscuro'], ['lines', 'Sólo líneas']],
     value: live('miniStyle', 'grass'), onChange: (v) => save('miniStyle', v)
   }));
   const sw = [
     ['miniFade', true, en ? 'Fade when something passes under' : 'Transparente cuando algo pasa por debajo', en ? 'So it never covers the play.' : 'Para que nunca te tape la jugada.'],
-    ['miniClub', true, en ? 'Club on the map' : 'Club en el mapa', en ? 'Club members get a golden dot.' : 'Los del club llevan un puntito dorado.'],
+    ['miniClub', true, en ? 'Haxtral on the map' : 'Haxtral en el mapa', en ? 'Haxtral players get a violet dot.' : 'Los que usan Haxtral llevan un puntito violeta.'],
     ['miniBigMe', false, en ? 'Bigger me' : 'Mi ficha más grande', en ? 'To find yourself at a glance.' : 'Para encontrarte al toque.'],
     ['miniBigBall', false, en ? 'More visible ball' : 'Pelota más visible', en ? 'Bigger, with a yellow ring.' : 'Más grande, con un aro amarillo.']
   ];
@@ -6048,7 +6031,7 @@ async function renderMusicOwn() {
   });
   box.append(settingRow({
     label: en ? 'My songs' : 'Mis canciones',
-    description: en ? 'Add mp3 files from your PC; they play along with the club songs.' : 'Sumá mp3 de tu PC: suenan junto con las del club.',
+    description: en ? 'Add mp3 files from your PC; they play along with the Haxtral songs.' : 'Sumá mp3 de tu PC: suenan junto con las de Haxtral.',
     control: add
   }));
   // Temas ocultos: se pueden volver a sumar.
@@ -6094,13 +6077,13 @@ let musQuery = '';
 let musCoverFor = '';
 const MUS_TXT = {
   es: { eyebrow: 'Ahora suena', idle: 'Nada suena', idleSub: 'Prendé la música o elegí un tema', sw: 'Ajustes de música', list: 'Tus temas', add: 'Agregar canciones…', search: 'Buscar tema…',
-    music: 'Música del menú', musicD: 'Prende o apaga todo el sonido de la música.', club: 'Canciones del club', clubD: 'Apagalo y suenan sólo las tuyas.', game: 'Dentro de la sala', gameD: 'Sigue sonando más bajito mientras jugás.',
-    all: 'Todos', clubF: 'Del club', mine: 'Míos', fav: 'Favoritos', off: 'Desactivados', mineTag: 'Mío', clubTag: 'Club',
+    music: 'Música del menú', musicD: 'Prende o apaga todo el sonido de la música.', club: 'Canciones de Haxtral', clubD: 'Apagalo y suenan sólo las tuyas.', game: 'Dentro de la sala', gameD: 'Sigue sonando más bajito mientras jugás.',
+    all: 'Todos', clubF: 'De Haxtral', mine: 'Míos', fav: 'Favoritos', off: 'Desactivados', mineTag: 'Mío', clubTag: 'Haxtral',
     empty: 'No hay temas con ese filtro.', noteA: 'Sumá mp3, ogg, m4a, wav, flac u opus de tu PC (hasta 60 archivos). El corazón hace que un tema suene más seguido; el interruptor lo saca de la rotación.',
     remove: 'Quitar de mi lista', play: 'Reproducir', fav1: 'Favorito', on: 'Suena', offTip: 'No suena', songs: (n, a) => `${a} de ${n} suenan` },
   en: { eyebrow: 'Now playing', idle: 'Nothing playing', idleSub: 'Turn music on or pick a song', sw: 'Music settings', list: 'Your songs', add: 'Add songs…', search: 'Search song…',
-    music: 'Menu music', musicD: 'Turns all music sound on or off.', club: 'Club songs', clubD: 'Turn it off to hear only your own.', game: 'Inside the room', gameD: 'Keeps playing quieter while you play.',
-    all: 'All', clubF: 'Club', mine: 'Mine', fav: 'Favorites', off: 'Disabled', mineTag: 'Mine', clubTag: 'Club',
+    music: 'Menu music', musicD: 'Turns all music sound on or off.', club: 'Haxtral songs', clubD: 'Turn it off to hear only your own.', game: 'Inside the room', gameD: 'Keeps playing quieter while you play.',
+    all: 'All', clubF: 'Haxtral', mine: 'Mine', fav: 'Favorites', off: 'Disabled', mineTag: 'Mine', clubTag: 'Haxtral',
     empty: 'No songs match this filter.', noteA: 'Add mp3, ogg, m4a, wav, flac or opus files from your PC (up to 60). The heart makes a song play more often; the switch takes it out of the rotation.',
     remove: 'Remove from my list', play: 'Play', fav1: 'Favorite', on: 'Plays', offTip: 'Does not play', songs: (n, a) => `${a} of ${n} playing` }
 };
@@ -7174,24 +7157,24 @@ $('#audVol').addEventListener('change', (e) => {
 /* Animaciones del menú: interruptores, transición, estilo y cantidad de partículas. */
 const ANIM_SWITCHES = {
   es: [
-    { key: 'crestBreath', label: 'Escudo que respira', description: 'Un latido muy suave del escudo en la barra y la pantalla de inicio.' },
-    { key: 'roomCurtain', label: 'Cortina al entrar a una sala', description: 'Aparece el escudo y la cancha se abre desde el centro.' },
+    { key: 'crestBreath', label: 'Logo que respira', description: 'Un latido muy suave del logo en la barra y la pantalla de inicio.' },
+    { key: 'roomCurtain', label: 'Cortina al entrar a una sala', description: 'Aparece el logo y la cancha se abre desde el centro.' },
     { key: 'toggleBounce', label: 'Interruptores con rebote', description: 'Los interruptores dan un saltito al cambiar.' },
     { key: 'listStagger', label: 'Filas que entran de a una', description: 'Las salas y los ajustes aparecen en cascada al abrir la pantalla.' },
     { key: 'musicGlow', label: 'Fondo con la música', description: 'Un resplandor suave del color de acento late abajo mientras suena la música del menú.' },
     { key: 'accentDrift', label: 'Acento que cambia solo', description: 'El color de acento pasa despacio por el arcoíris (un paso cada 20 s). Se apaga solo al cerrar la app.' },
     { key: 'goalEdge', label: 'Destello de gol en los bordes', description: 'Un pulso con el color del equipo que anotó, en el borde de la pantalla.' },
-    { key: 'joinSparkle', label: 'Chispas al entrar un compañero', description: 'Brilla el nombre cuando entra a la sala alguien verificado del club.' }
+    { key: 'joinSparkle', label: 'Chispas al entrar un compañero', description: 'Brilla el nombre cuando entra a la sala alguien de Haxtral.' }
   ],
   en: [
-    { key: 'crestBreath', label: 'Breathing crest', description: 'A very soft pulse on the crest in the sidebar and start screen.' },
-    { key: 'roomCurtain', label: 'Curtain when entering a room', description: 'The crest shows up and the pitch opens from the centre.' },
+    { key: 'crestBreath', label: 'Breathing logo', description: 'A very soft pulse on the logo in the sidebar and start screen.' },
+    { key: 'roomCurtain', label: 'Curtain when entering a room', description: 'The logo shows up and the pitch opens from the centre.' },
     { key: 'toggleBounce', label: 'Bouncy switches', description: 'Switches give a little hop when toggled.' },
     { key: 'listStagger', label: 'Rows that enter one by one', description: 'Rooms and settings cascade in when a screen opens.' },
     { key: 'musicGlow', label: 'Background with the music', description: 'A soft glow in the accent colour pulses at the bottom while the menu music plays.' },
     { key: 'accentDrift', label: 'Self-changing accent', description: 'The accent colour slowly walks the rainbow (one step every 20 s). It turns itself off when the app closes.' },
     { key: 'goalEdge', label: 'Goal glow on the screen edges', description: 'A pulse in the scoring team’s colour around the screen edge.' },
-    { key: 'joinSparkle', label: 'Sparkles when a teammate joins', description: 'The name glows when a verified club member joins the room.' }
+    { key: 'joinSparkle', label: 'Sparkles when a teammate joins', description: 'The name glows when a Haxtral player joins the room.' }
   ]
 };
 const PAGE_TRANS = [['off', 'Sin transición', 'None'], ['rail', 'Rayita', 'Line'], ['fade', 'Fundido', 'Fade'], ['slide', 'Deslizar', 'Slide'], ['zoom', 'Zoom', 'Zoom']];
@@ -7284,7 +7267,7 @@ function syncAccentDrift() {
 
 /* Sonido de gol incluido y estilo del cartel de marcador. */
 const SCOREBOARDS = [
-  ['default', 'Normal', 'Default'], ['club', 'Club dorado', 'Gold club'], ['neon', 'Neón', 'Neon'],
+  ['default', 'Normal', 'Default'], ['club', 'Haxtral', 'Haxtral'], ['neon', 'Neón', 'Neon'],
   ['minimal', 'Minimal', 'Minimal'], ['tv', 'Clásico TV', 'TV classic'],
   ['match', 'Partido', 'Match'], ['cream', 'Crema', 'Cream'], ['split', 'Mitad y mitad', 'Split'],
   ['led', 'Tablero LED', 'LED board'], ['float', 'Flotante', 'Floating'], ['outline', 'Contorno', 'Outline']
@@ -9477,7 +9460,7 @@ function paintFriendChat(data, friend) {
 /* ── Acciones ───────────────────────────────────────────── */
 
 function friendAction(payload) {
-  return Promise.reject(new Error('Las funciones sociales no están disponibles en esta edición del club.'));
+  return Promise.reject(new Error('Las funciones sociales no están disponibles en esta edición.'));
 }
 
 /* ── El código de amigo ─────────────────────────────────────────── *
@@ -11728,7 +11711,7 @@ const LOOK_SECTIONS = {
         ['Clásicas', 'Classic', ['default', 'sphere', 'glass', 'neon', 'metal', 'bubble', 'target', 'stripes', 'gem', 'cartoon', 'dots']],
         ['Con brillo', 'Glossy', ['bevel', 'satin', 'rimlight', 'window', 'crystal', 'jelly', 'chrome']],
         ['Oro', 'Gold', ['golddrip', 'goldleaf', 'goldsplash', 'kintsugi', 'enamel', 'crown']],
-        ['Del club', 'Club', ['treerelief', 'goldtree', 'nightwolf', 'crestpin']],
+        ['De Haxtral', 'Haxtral', ['treerelief', 'goldtree', 'nightwolf', 'crestpin']],
         ['Con dibujo', 'Patterned', ['half', 'sash', 'eclipse', 'galaxy', 'sunset', 'ink', 'embers', 'tigereye']]
       ] },
     { key: 'softShadows', type: 'switch', label: 'look.softShadows', desc: 'look.softShadowsHelp' },
@@ -13036,14 +13019,14 @@ boot()
   .finally(hideSplash);
 
 
-/* ── Club conectado ──────────────────────────────────────────────────────────
+/* ── Conectados ahora ──────────────────────────────────────────────────────────
  * Quién del club tiene la app abierta y en qué sala está. Los datos ya viajan
  * (el pulso de presencia cada 30 s): acá sólo se pintan, y sólo cuando llega
  * una lista nueva. Nada corre por cuadro ni por temporizador propio.
  */
 /*
  * «Ir»: entra a la sala donde está un compañero. El link de la sala NO viaja por
- * la base del club (es de lectura abierta y una sala privada se filtraría): se
+ * la base (es de lectura abierta y una sala privada se filtraría): se
  * busca por nombre en la lista pública de salas, igual que el resaltado de
  * «hay gente del club» en cada fila.
  */
@@ -13067,21 +13050,6 @@ async function goToClubRoom(member) {
 
 window.TLGoToRoom = (m) => goToClubRoom(m);
 
-/* Plantel del riel: los del club conectados ahora van en verde con un punto.
-   Se empareja por nombre sin mayúsculas, tildes ni espacios («Ñandu» = «nandu»). */
-const rosterKey = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').toLowerCase();
-function paintRosterOnline(online) {
-  const on = new Map();
-  for (const m of online) if (m && m.name) on.set(rosterKey(m.name), m);
-  for (const li of document.querySelectorAll('.roster__list li')) {
-    const m = on.get(rosterKey(li.textContent));
-    li.classList.toggle('is-on', !!m);
-    li.classList.toggle('is-playing', !!(m && m.room));
-  }
-  rosterFit(true);
-  paintRailGame(online);
-}
-
 /* El pie del menú de la sala (ver `.railgame` en app.css): caritas de los del
    club conectados (sin vos) y el puntito verde de Club. */
 const RAIL_FACE_COLORS = ['#e2483d', '#3b7be0', '#2fb36b', '#b05be0', '#e08a2f', '#2fb3b3'];
@@ -13102,7 +13070,7 @@ function paintRailGame(online) {
     return f;
   }));
   const en = isEn();
-  document.getElementById('railGameTxt').textContent = en ? `${others.length} from the club` : `${others.length} del club`;
+  document.getElementById('railGameTxt').textContent = en ? `${others.length} from Haxtral` : `${others.length} de Haxtral`;
 }
 $('#railGameOut').addEventListener('click', () => {
   if (state.stage !== 'game') return;
@@ -13116,74 +13084,10 @@ $('#railGameOut').addEventListener('click', () => {
 
 function paintClubNow(list) {
   try { updateClubRooms(list); } catch (e) { /* adorno */ }
-  const host = $('#clubNowList');
-  if (!host) return;
-  const en = isEn();
-  const members = (Array.isArray(list) ? list : []).filter((m) => m && !m.trial);
-  const online = members.filter((m) => m.online);
-  const off = members.filter((m) => !m.online);
-  const count = $('#clubNowCount');
-  if (count) count.textContent = en ? `${online.length} online` : `${online.length} conectados`;
-  const k = $('#kpiOnline');
-  if (k) k.textContent = String(online.length);
+  const online = (Array.isArray(list) ? list : []).filter((m) => m && !m.trial && m.online);
   state.clubOnline = online.length;
-  paintRosterOnline(online);
+  paintRailGame(online);
   try { paintStatusBar(); if (state.hub) paintHub(); } catch (e) { /* adorno */ }
-
-  const nodes = [];
-  for (const m of online) {
-    const card = document.createElement('div');
-    card.className = 'cn__card' + (m.self ? ' is-self' : '');
-    const av = document.createElement('span');
-    av.className = 'cn__av';
-    av.textContent = (m.name || '?').trim().charAt(0).toUpperCase();
-    const live = document.createElement('i');
-    live.className = 'cn__live';
-    av.append(live);
-    const txt = document.createElement('div');
-    txt.className = 'cn__txt';
-    const name = document.createElement('b');
-    name.textContent = m.name + (m.self ? (en ? ' (you)' : ' (vos)') : '');
-    // Socio: la misma chapita plateada que lleva en la sala.
-    if (m.soc || m.ext) { const s = document.createElement('i'); s.className = 'cn__soc'; s.textContent = en ? 'PARTNER' : 'SOCIO'; name.append(s); card.classList.add('is-soc'); }
-    const where = document.createElement('span');
-    where.textContent = m.room ? (en ? `Playing in “${m.room}”` : `Jugando en «${m.room}»`) : (en ? 'In the menu' : 'En el menú');
-    if (m.room) where.classList.add('is-room');
-    txt.append(name, where);
-    card.append(av, txt);
-    if (m.room && !m.self) {
-      const go = document.createElement('button');
-      go.type = 'button';
-      go.className = 'btn btn--sm cn__go';
-      go.textContent = en ? 'Join' : 'Ir';
-      go.title = en ? `Go to ${m.name}'s room` : `Ir a la sala de ${m.name}`;
-      go.addEventListener('click', () => goToClubRoom(m));
-      card.append(go);
-    }
-    nodes.push(card);
-  }
-  if (!online.length) {
-    const none = document.createElement('p');
-    none.className = 'note';
-    none.textContent = en ? 'Nobody connected right now.' : 'No hay nadie conectado ahora.';
-    nodes.push(none);
-  }
-  if (off.length) {
-    const wrap = document.createElement('div');
-    wrap.className = 'cn__off';
-    const label = document.createElement('span');
-    label.textContent = en ? 'Offline' : 'Desconectados';
-    wrap.append(label);
-    for (const m of off) {
-      const chip = document.createElement('em');
-      chip.textContent = m.name;
-      if (m.ext || m.soc) { const s = document.createElement('i'); s.className = 'cn__soc'; s.textContent = en ? 'PARTNER' : 'SOCIO'; chip.append(s); }
-      chip.title = m.lastSeen ? (en ? 'last seen ' : 'visto ') + new Date(m.lastSeen).toLocaleDateString(en ? 'en' : 'es', { day: 'numeric', month: 'short' }) : (en ? 'never seen' : 'sin conexión');
-      wrap.append(chip);
-    }
-    nodes.push(wrap);
-  }
-  host.replaceChildren(...nodes);
 }
 if (window.tvm.presence && window.tvm.presence.onRoster) {
   window.tvm.presence.onRoster(paintClubNow);
@@ -13191,139 +13095,8 @@ if (window.tvm.presence && window.tvm.presence.onRoster) {
 }
 
 
-/* ── Estadísticas del club ───────────────────────────────────────────────────
- * Los números que midió cada app, firmados y subidos a la base del club. Se
- * piden al abrir Cuenta o con el botón: no hay temporizador. */
-let clubRank = null;
-
-async function loadClubRank() {
-  const stateEl = $('#clubRankState');
-  if (!window.tvm.club) return;
-  if (stateEl) stateEl.textContent = isEn() ? 'loading…' : 'cargando…';
-  let list = null;
-  try { list = await window.tvm.club.stats(); } catch (e) { list = null; }
-  clubRank = Array.isArray(list) ? list : null;
-  paintClubRank();
-}
-
-let clubRankKey = 'goals';
-
-function paintClubRank() {
-  const host = $('#clubRankList');
-  const podium = $('#clubPodium');
-  if (!host || !podium) return;
-  const en = isEn();
-  const stateEl = $('#clubRankState');
-  const note = $('#clubRankNote');
-  if (note) note.textContent = en
-    ? 'Numbers are measured by each member’s own app and signed with their key. Only matches played to the end count.'
-    : 'Cada número lo mide la app de cada jugador y viaja firmado con su clave. Sólo cuentan los partidos jugados hasta el final.';
-  for (const b of $$('#clubRankSeg button')) b.classList.toggle('is-on', b.dataset.key === clubRankKey);
-
-  if (!clubRank) {
-    host.replaceChildren();
-    podium.replaceChildren();
-    if (stateEl) stateEl.textContent = en ? 'unavailable' : 'sin datos';
-    return;
-  }
-
-  const gpm = (m) => (m.matches ? m.goals / m.matches : 0);
-  const value = (m) => (clubRankKey === 'gpm' ? gpm(m) : m[clubRankKey]);
-  const fmt = (v) => (clubRankKey === 'gpm' ? v.toFixed(2) : String(v));
-  const rows = clubRank.slice().sort((a, b) => (value(b) - value(a)) || (b.goals - a.goals) || a.name.localeCompare(b.name, 'es'));
-  if (stateEl) stateEl.textContent = en ? `${rows.length} players` : `${rows.length} jugadores`;
-
-  const kp = (id, v) => { const e = $(id); if (e) e.textContent = String(v); };
-  kp('#kpiPlayers', rows.length);
-  kp('#kpiGoals', rows.reduce((n, m) => n + m.goals, 0));
-  kp('#kpiMatches', rows.reduce((n, m) => n + m.matches, 0));
-
-  const unit = { goals: en ? 'goals' : 'goles', assists: en ? 'assists' : 'asist.', matches: en ? 'matches' : 'partidos', gpm: en ? 'goals/match' : 'gol/partido' }[clubRankKey];
-  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-  const label = (m) => m.name + ((m.ext || m.soc) ? (en ? ' · partner' : ' · socio') : '');
-
-  // Podio: los tres primeros, el primero más alto.
-  const top = rows.filter((m) => value(m) > 0).slice(0, 3);
-  const order = top.length === 3 ? [1, 0, 2] : top.map((_, i) => i);
-  podium.replaceChildren(...order.map((i) => {
-    const m = top[i];
-    const card = mk('div', `pod pod--${i + 1}${m.self ? ' is-self' : ''}`);
-    card.append(
-      mk('span', 'pod__rank', i === 0 ? '1' : String(i + 1)),
-      mk('span', 'pod__av', (m.name || '?').trim().charAt(0).toUpperCase()),
-      mk('b', 'pod__name', label(m)),
-      mk('span', 'pod__val', fmt(value(m))),
-      mk('span', 'pod__unit', unit),
-      mk('span', 'pod__sub', `${m.goals} G · ${m.assists} A · ${m.matches} ${en ? 'GP' : 'PJ'}`)
-    );
-    return card;
-  }));
-
-  // El resto, con una barra proporcional al líder.
-  const max = Math.max(1e-9, ...rows.map(value));
-  const head = mk('div', 'cr__row cr__row--head');
-  for (const h of ['#', en ? 'Player' : 'Jugador', '', en ? 'G' : 'G', en ? 'A' : 'A', en ? 'GP' : 'PJ', en ? 'OG' : 'GC']) head.append(mk('span', '', h));
-  const start = top.length;
-  const nodes = rows.slice(start).map((m, n) => {
-    const row = mk('div', 'cr__row' + (m.self ? ' is-self' : ''));
-    const bar = mk('span', 'cr__bar2');
-    const fill = mk('i');
-    fill.style.width = `${Math.max(2, Math.round((value(m) / max) * 100))}%`;
-    bar.append(fill);
-    row.append(mk('span', 'cr__pos', String(start + n + 1)), mk('span', 'cr__name', label(m)), bar,
-      mk('span', clubRankKey === 'goals' ? 'is-key' : '', String(m.goals)),
-      mk('span', clubRankKey === 'assists' ? 'is-key' : '', String(m.assists)),
-      mk('span', clubRankKey === 'matches' ? 'is-key' : '', String(m.matches)),
-      mk('span', '', String(m.ownGoals)));
-    return row;
-  });
-  host.replaceChildren(...(nodes.length ? [head, ...nodes] : []));
-}
-for (const b of $$('#clubRankSeg button')) {
-  b.addEventListener('click', () => { clubRankKey = b.dataset.key; paintClubRank(); });
-}
-if ($('#clubRankRefresh')) $('#clubRankRefresh').addEventListener('click', loadClubRank);
-
-/* ── Los reyes del x7 y hostear salas ────────────────────────────────────────
- * Los partidos de los internos viajan firmados por quien hosteó; acá sólo se
- * leen y se muestran. Se piden al abrir Club o con el botón: no hay temporizador. */
-let kings = null;
-
-async function loadKings() {
-  if (!window.tvm.club || !window.tvm.club.interno) return;
-  const st = $('#kingsState');
-  if (st) st.textContent = 'cargando…';
-  try { kings = await window.tvm.club.interno(); } catch (e) { kings = null; }
-  paintKings();
-}
-
-function paintKings() {
-  const host = $('#kingsList');
-  if (!host) return;
-  const st = $('#kingsState');
-  const note = $('#kingsNote');
-  if (!kings) { host.replaceChildren(); if (st) st.textContent = 'sin datos'; if (note) note.textContent = ''; return; }
-  if (st) st.textContent = `${kings.matches} ${kings.matches === 1 ? 'partido' : 'partidos'}`;
-  if (note) note.textContent = 'Cuentan todos los que juegan los internos de x7, usen o no Haxtral. Los que la usan llevan la marca TL.';
-  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-  if (!kings.kings.length) { host.replaceChildren(mk('p', 'note', 'Todavía no hay internos registrados.')); return; }
-  const head = mk('div', 'cr__row cr__row--head kings__row');
-  for (const t of ['#', 'Jugador', 'Ganados', 'Goles', 'Asist.']) head.append(mk('span', '', t));
-  const rows = kings.kings.map((k, i) => {
-    const r = mk('div', 'cr__row kings__row' + (i === 0 ? ' is-king' : ''));
-    const nm = mk('span', 'cr__name', k.name);
-    if (k.app) { const tag = mk('em', 'kings__tl', 'TL'); tag.title = 'Juega con Haxtral'; nm.append(' ', tag); r.classList.add('is-app'); }
-    r.append(mk('span', 'cr__pos', i === 0 ? '👑' : String(i + 1)), nm,
-      mk('span', 'is-key', String(k.wins)), mk('span', '', String(k.goals)), mk('span', '', String(k.assists)));
-    return r;
-  });
-  host.replaceChildren(head, ...rows);
-}
-if ($('#kingsRefresh')) $('#kingsRefresh').addEventListener('click', loadKings);
-if (window.tvm.club && window.tvm.club.onInterno) window.tvm.club.onInterno(() => loadKings());
-
+/* ── Hostear salas ───────────────────────────────────────────────────────── */
 let hostSt = null;
-let hostMode = 'interno';
 let hostScript = '';
 
 function paintHostAccess() {
@@ -13343,7 +13116,7 @@ function paintHost() {
   if ($('#hostGo')) $('#hostGo').hidden = live;
   if ($('#hostStop')) $('#hostStop').hidden = !live;
   if ($('#hostLiveName')) $('#hostLiveName').textContent = s.name || '';
-  if ($('#hostLiveInfo')) $('#hostLiveInfo').textContent = `${s.mode === 'interno' ? 'Interno' : 'Amistoso'} · ${s.size || ''} · ${s.players || 0} adentro` + (s.custom ? ' · script propio' : '');
+  if ($('#hostLiveInfo')) $('#hostLiveInfo').textContent = `${s.size || ''} · ${s.players || 0} adentro` + (s.custom ? ' · script propio' : '');
   if ($('#hostLink')) $('#hostLink').value = s.link || (s.starting ? 'esperando que HaxBall la publique…' : '');
   if ($('#hostCopy')) $('#hostCopy').disabled = !s.link;
   const err = $('#hostErr');
@@ -13400,44 +13173,39 @@ async function loadHostState() {
 }
 
 function paintHostMode() {
-  for (const b of $$('#hostMode button')) b.classList.toggle('is-on', b.dataset.mode === hostMode);
-  if ($('#hostRecordRow')) $('#hostRecordRow').hidden = hostMode !== 'interno';
-  if ($('#hostMutRow')) $('#hostMutRow').hidden = hostMode !== 'interno';
-  if ($('#hostMutBody') && $('#hostMut')) $('#hostMutBody').hidden = hostMode !== 'interno' || !$('#hostMut').checked;
-  if ($('#hostScriptRow')) $('#hostScriptRow').hidden = hostMode === 'interno';
+  // Con un script propio, los comandos, los mutadores y la grabación los maneja ese script.
+  const own = !!hostScript;
+  if ($('#hostRecordRow')) $('#hostRecordRow').hidden = own;
+  if ($('#hostMutRow')) $('#hostMutRow').hidden = own;
+  if ($('#hostMutBody') && $('#hostMut')) $('#hostMutBody').hidden = !$('#hostMut').checked;
   const nameEl = $('#hostName');
-  if (nameEl && (!nameEl.value || nameEl.dataset.auto === '1')) { nameEl.value = hostMode === 'interno' ? 'Interno TL' : 'Amistoso TL'; nameEl.dataset.auto = '1'; }
-  const size = $('#hostSize');
-  if (size && size.dataset.touched !== '1') size.value = hostMode === 'interno' ? '7' : '3';
-  const tr = $('#hostTrainOpt');
-  if (tr) { tr.hidden = hostMode === 'interno'; tr.disabled = hostMode === 'interno'; if (hostMode === 'interno' && size && size.value === 'train') size.value = '7'; }
+  if (nameEl && !nameEl.value) nameEl.value = 'Sala Haxtral';
 }
 
 function bindHost() {
   if (!window.tvm.host || !$('#hostSec')) return;
-  for (const b of $$('#hostMode button')) b.addEventListener('click', () => { hostMode = b.dataset.mode; paintHostMode(); });
-  if ($('#hostName')) $('#hostName').addEventListener('input', (e) => { e.target.dataset.auto = '0'; });
   if ($('#hostMut')) $('#hostMut').addEventListener('change', paintHostMode);
-  if ($('#hostSize')) $('#hostSize').addEventListener('change', (e) => { e.target.dataset.touched = '1'; });
   if ($('#hostScriptPick')) $('#hostScriptPick').addEventListener('click', async () => {
     try { hostScript = (await window.tvm.host.pickScript()) || hostScript; } catch (e) { /* cancelado */ }
     if ($('#hostScriptName')) $('#hostScriptName').textContent = hostScript ? hostScript.split(/[\\/]/).pop() : 'Usa el script de Haxtral';
     if ($('#hostScriptClear')) $('#hostScriptClear').hidden = !hostScript;
+    paintHostMode();
   });
   if ($('#hostScriptClear')) $('#hostScriptClear').addEventListener('click', () => {
     hostScript = '';
     $('#hostScriptName').textContent = 'Usa el script de Haxtral';
     $('#hostScriptClear').hidden = true;
+    paintHostMode();
   });
   $('#hostGo').addEventListener('click', async () => {
     const g = $('#hostGo');
     g.disabled = true;
     try {
       hostSt = await window.tvm.host.start({
-        mode: hostMode, name: $('#hostName').value, size: ($('#hostSize').value === 'train' ? 'train' : Number($('#hostSize').value)), maxPlayers: Number($('#hostMax').value),
+        name: $('#hostName').value, size: ($('#hostSize').value === 'train' ? 'train' : Number($('#hostSize').value)), maxPlayers: Number($('#hostMax').value),
         password: $('#hostPass').value, adminKey: $('#hostAdminKey').value, hostNick: $('#hostNick').value,
         record: $('#hostRecord').checked, listed: $('#hostListed').checked,
-        mutators: { on: hostMode === 'interno' && $('#hostMut').checked, secs: Number($('#hostMutSecs').value), list: $$('#hostMutList input:checked').map((i) => i.dataset.mut) }, mapFiles: hostMapFiles, customPath: hostMode === 'amistoso' ? hostScript : ''
+        mutators: { on: $('#hostMut').checked, secs: Number($('#hostMutSecs').value), list: $$('#hostMutList input:checked').map((i) => i.dataset.mut) }, mapFiles: hostMapFiles, customPath: hostScript
       });
       try { localStorage.setItem('tl_host_prefs', JSON.stringify({ nick: $('#hostNick').value, adminKey: $('#hostAdminKey').value })); } catch (e) { /* sin guardar */ }
     } catch (e) {
@@ -13485,8 +13253,8 @@ function loadReports() { paintReports(); }
 function paintReports() {
   const en = isEn();
   $('#reportsHelp').textContent = en
-    ? 'Load a replay from your computer and its match report is built from it: who played, substitutions, goals and assists, own goals and the moment each team conceded its first goal. Nothing is saved. Only the captain and whoever he delegates can see this section.'
-    : 'Cargá una replay desde tu PC y se arma el informe a partir de ella: quiénes jugaron, los cambios, goles y asistencias, goles en contra y el momento en que a cada equipo le hicieron el primer gol. No se guarda nada. Esta sección sólo la ven el admin y quien él habilite.';
+    ? 'Load a replay from your computer and its match report is built from it: who played, substitutions, goals and assists, own goals and the moment each team conceded its first goal. Nothing is saved.'
+    : 'Cargá una replay desde tu PC y se arma el informe a partir de ella: quiénes jugaron, los cambios, goles y asistencias, goles en contra y el momento en que a cada equipo le hicieron el primer gol. No se guarda nada.';
   const btn = $('#reportsLoad');
   if (btn) { btn.disabled = reportBusy; btn.textContent = en ? 'Load replay…' : 'Cargar replay…'; }
 }
@@ -13940,7 +13708,7 @@ function paintStatusBar() {
   const en = isEn();
   const n = state.clubOnline;
   const club = bar.querySelector('.statusbar__club');
-  club.textContent = typeof n === 'number' ? `● ${n} ${en ? 'of the club online' : 'del club conectados'}` : '';
+  club.textContent = typeof n === 'number' ? `● ${n} ${en ? 'on Haxtral online' : 'de Haxtral conectados'}` : '';
   club.classList.toggle('is-live', typeof n === 'number' && n > 0);
   const r = state.rooms;
   bar.querySelector('.statusbar__rooms').textContent = r && r.totalRooms
@@ -13957,14 +13725,13 @@ function paintStatusBar() {
 const NAV_DESTS = [
   { view: 'play', es: 'Salas', en: 'Rooms' },
   { view: 'replays', es: 'Replays', en: 'Replays' },
-  { view: 'club', es: 'Club', en: 'Club' },
   { view: 'musica', es: 'Música', en: 'Music' },
   { view: 'aspecto', es: 'Personalización', en: 'Personalization' },
   { view: 'ajustes', es: 'Configuración', en: 'Settings' },
   { view: 'informes', es: 'Informes', en: 'Reports', only: 'reports' },
   { view: 'hostear', es: 'Hostear', en: 'Host', only: 'host' }
 ];
-/** Los destinos que esta persona puede ver (Informes sólo con permiso). */
+/** Los destinos que esta persona puede ver (las que dependen de la clave). */
 const navDests = () => NAV_DESTS.filter((d) => !d.only || (state.access && state.access[d.only]));
 function layoutIs(id) { return document.documentElement.dataset.layout === id; }
 function navIcon(view) {
@@ -13987,9 +13754,8 @@ function hubSub(view, en) {
     const n = state.replays && Array.isArray(state.replays.items) ? state.replays.items.length : null;
     return n === null ? (en ? 'Your library' : 'Tu biblioteca') : `${n} replays`;
   }
-  if (view === 'club') return typeof state.clubOnline === 'number' ? `${state.clubOnline} ${en ? 'online' : 'conectados'}` : (en ? 'Stats and roster' : 'Estadísticas y plantel');
   if (view === 'musica') return en ? 'Songs, volume and your own tracks' : 'Temas, volumen y tus canciones';
-  if (view === 'hostear') return hostSt && hostSt.running ? (en ? 'Room live' : 'Sala en el aire') : (en ? 'Interno and friendly rooms' : 'Salas de interno y amistoso');
+  if (view === 'hostear') return hostSt && hostSt.running ? (en ? 'Room live' : 'Sala en el aire') : (en ? 'Your room, your rules' : 'Tu sala, con tus reglas');
   if (view === 'informes') return en ? 'From any replay' : 'Desde cualquier replay';
   if (view === 'aspecto') return en ? 'Theme, colours and layout' : 'Tema, colores e interfaz';
   return en ? 'Client, network and controls' : 'Cliente, red y controles';
@@ -14011,7 +13777,7 @@ function paintHub() {
   }
   navDests().forEach((d, i) => tiles.push({ title: en ? d.en : d.es, sub: hubSub(d.view, en), icon: navIcon(d.view), key: String(i + 1), run: () => goView(d.view) }));
   const cap = $('#captainBtn');
-  if (cap && !cap.hidden) tiles.push({ title: en ? 'Admin' : 'Admin', sub: en ? 'Club admin' : 'Administración del club', icon: cap.querySelector('svg') && cap.querySelector('svg').cloneNode(true), run: () => cap.click() });
+  if (cap && !cap.hidden) tiles.push({ title: en ? 'Admin' : 'Admin', sub: en ? 'Haxtral admin' : 'Administración de Haxtral', icon: cap.querySelector('svg') && cap.querySelector('svg').cloneNode(true), run: () => cap.click() });
   grid.replaceChildren(...tiles.map((tile, i) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -14187,8 +13953,7 @@ const BTN_STYLES = [['normal', 'Como viene', 'Default'], ['flat', 'Plano', 'Flat
 const SW_STYLES = [['normal', 'Como viene', 'Default'], ['square', 'Cuadrados', 'Square'], ['check', 'Con tilde', 'With tick'], ['thin', 'Finitos', 'Thin']];
 const HOVER_FX = [['normal', 'Como viene', 'Default'], ['lift', 'Se elevan', 'Lift'], ['glow', 'Brillan', 'Glow'], ['scale', 'Crecen', 'Grow'], ['none', 'Nada', 'None']];
 const TOAST_STYLES = [['normal', 'Como viene', 'Default'], ['pill', 'Píldora', 'Pill'], ['card', 'Tarjeta', 'Card'], ['bar', 'Barra arriba', 'Top bar']];
-const ROSTER_STYLES = [['normal', 'Dorado', 'Gold'], ['accent', 'Color del tema', 'Theme colour'], ['glow', 'Con brillo', 'Glowing'], ['hidden', 'Esconder', 'Hide']];
-const HERO_STYLES = [['normal', 'Degradé', 'Gradient'], ['crest', 'Con escudo', 'With crest'], ['flat', 'Liso', 'Plain']];
+const HERO_STYLES = [['normal', 'Degradé', 'Gradient'], ['crest', 'Con logo', 'With logo'], ['flat', 'Liso', 'Plain']];
 const DD_STYLES = [['system', 'Del sistema', 'System'], ['glass', 'Vidrio', 'Glass']];
 const PROF_CARDS = [['normal', 'Como viene', 'Default'], ['compact', 'Compacta', 'Compact'], ['carnet', 'Carnet', 'ID card'], ['minimal', 'Mínima', 'Minimal']];
 function paintChipsInto(host, list, cur, attr) {
@@ -14220,16 +13985,14 @@ function paintPanelLook() {
   paintChipsInto($('#hovChips'), HOVER_FX, ap.hoverFx || 'normal', 'hov');
   paintChipsInto($('#pcChips'), PROF_CARDS, ap.profCard || 'normal', 'pcs');
   $('#tsLabel').textContent = en ? 'Notices' : 'Avisos';
-  $('#rsLabel').textContent = en ? 'Side menu roster' : 'Plantel del menú';
   $('#hsLabel').textContent = en ? 'Page headers' : 'Encabezado de páginas';
   $('#ddLabel').textContent = en ? 'Dropdown menus' : 'Menús desplegables';
   $('#ddDesc').textContent = en ? 'Glass opens the list with the client look instead of the Windows one.' : 'Vidrio abre la lista con el estilo del cliente en vez de la de Windows.';
   paintChipsInto($('#tsChips'), TOAST_STYLES, ap.toastStyle || 'normal', 'tss');
-  paintChipsInto($('#rsChips'), ROSTER_STYLES, ap.rosterStyle || 'normal', 'rss');
   paintChipsInto($('#hsChips'), HERO_STYLES, ap.heroStyle || 'normal', 'hss');
   paintChipsInto($('#ddChips'), DD_STYLES, ap.dropdowns === 'glass' ? 'glass' : 'system', 'dds');
   $('#tiltLabel').textContent = en ? '3D tilt' : 'Inclinación 3D';
-  $('#tiltDesc').textContent = en ? 'The Club crest, the podium, themes and your profile card lean towards the mouse.' : 'El escudo del Club, el podio, los temas y tu tarjeta de perfil se inclinan hacia el mouse.';
+  $('#tiltDesc').textContent = en ? 'The Community logo, the podium, themes and your profile card lean towards the mouse.' : 'El logo de Comunidad, el podio, los temas y tu tarjeta de perfil se inclinan hacia el mouse.';
   paintChipsInto($('#tiltChips'), [['on', 'Sí', 'On'], ['off', 'No', 'Off']], ap.tilt === false ? 'off' : 'on', 'tlt');
   $('#parLabel').textContent = en ? 'Background depth' : 'Fondo con profundidad';
   $('#parDesc').textContent = en ? 'The menu background shifts a little with the mouse.' : 'El fondo del menú se corre un poquito con el mouse.';
@@ -14370,7 +14133,6 @@ document.addEventListener('pointermove', (e) => {
 document.addEventListener('pointerleave', tiltRelease);
 window.addEventListener('blur', tiltRelease);
 $('#tsChips').addEventListener('click', (e) => { const b = e.target.closest('[data-tss]'); if (!b) return; patchConfig({ appearance: { toastStyle: b.dataset.tss } }).then(() => { paintPanelLook(); toast(isEn() ? 'This is how notices look' : 'Así se ven los avisos', 'ok'); }); });
-$('#rsChips').addEventListener('click', (e) => { const b = e.target.closest('[data-rss]'); if (b) patchConfig({ appearance: { rosterStyle: b.dataset.rss } }).then(paintPanelLook); });
 $('#hsChips').addEventListener('click', (e) => { const b = e.target.closest('[data-hss]'); if (b) patchConfig({ appearance: { heroStyle: b.dataset.hss } }).then(paintPanelLook); });
 $('#ddChips').addEventListener('click', (e) => { const b = e.target.closest('[data-dds]'); if (b) patchConfig({ appearance: { dropdowns: b.dataset.dds } }).then(paintPanelLook); });
 
@@ -14693,29 +14455,6 @@ function paintMixer() {
     row.querySelector('.row__val').textContent = `${Math.round(v * 100)}%`;
   }
 }
-
-/* Plantel del riel: en ventanas bajas la lista no entra y, como va centrada,
-   se cortaba arriba y abajo (medio nombre y sin el «Toda la Lecce»). Se
-   esconden nombres hasta que entre entera: primero los desconectados, del final
-   para arriba, así los que están en verde se ven siempre. Corre cuando cambia el
-   alto del riel o quién está conectado, nunca en una partida. */
-let rosterFit = () => {};
-(function fitRoster() {
-  const box = $('.roster');
-  if (!box || typeof ResizeObserver !== 'function') return;
-  const items = [...box.querySelectorAll('.roster__list li')];
-  let lastHeight = -1;
-  rosterFit = (force) => {
-    const h = box.clientHeight;
-    if (h === lastHeight && !force) return;
-    lastHeight = h;
-    for (const li of items) li.hidden = false;
-    if (!h) return;
-    const order = [...items.filter((li) => !li.classList.contains('is-on')).reverse(), ...items.filter((li) => li.classList.contains('is-on')).reverse()];
-    for (let i = 0; i < order.length - 1 && box.scrollHeight > box.clientHeight + 1; i++) order[i].hidden = true;
-  };
-  new ResizeObserver(() => requestAnimationFrame(() => rosterFit(false))).observe(box);
-})();
 
 /* Interruptores en grilla de a dos: si una tanda entre filas anchas es impar,
    el último quedaba en media columna con un hueco al lado. Se marca para que

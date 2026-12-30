@@ -563,17 +563,17 @@ function syncTeamPick() {
  * ── La camiseta del club ────────────────────────────────────────────────
  *
  * Con dos o más socios verificados en un equipo, ese equipo se pinta con la
- * camiseta de Toda la Lecce (sólo en la pantalla de quien tiene la app). Si los
+ * camiseta de Haxtral (sólo en la pantalla de quien tiene la app). Si los
  * dos equipos califican —un interno—, el rojo usa la titular y el azul la
  * alternativa, así no quedan iguales.
  *
  * Las camisetas van en el formato del comando /colors de HaxBall:
  *   «<ángulo> <color del número> <franja 1> [franja 2] [franja 3]»
- * PROVISORIAS hasta que lleguen las del club: azul marino y dorado del escudo.
+ * Violeta y blanco, los colores de la marca.
  */
 const CLUB_KITS = {
-  home: '60 C9A85C 0F1D3A 172A50 0F1D3A',
-  away: '60 0F1D3A C9A85C E9D49A C9A85C'
+  home: '45 F4F0FA 7B3FE4 9B5CFF 7B3FE4',
+  away: '45 7B3FE4 F4F0FA E4D6FF F4F0FA'
 };
 function parseKit(line) {
   const parts = String(line || '').trim().split(/\s+/);
@@ -2356,8 +2356,8 @@ function installQuickMenu(doc) {
   const btn = el('button', 'tvm-qm-btn');
   btn.type = 'button';
   btn.tabIndex = -1;
-  btn.title = 'Ajustes de TL';
-  btn.setAttribute('aria-label', 'Ajustes de TL');
+  btn.title = 'Ajustes de Haxtral';
+  btn.setAttribute('aria-label', 'Ajustes de Haxtral');
   btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>';
   const panel = el('div', 'qm-panel');
   panel.hidden = true;
@@ -2401,7 +2401,7 @@ function buildQuickMenu() {
    * un grupo por vez. La pestaña elegida se recuerda mientras dure el juego.
    */
   const header = el('div', 'qm-top');
-  header.append(el('span', 'qm-title', 'Ajustes de TL'));
+  header.append(el('span', 'qm-title', 'Ajustes de Haxtral'));
   const tabsBar = el('div', 'qm-tabs');
   const panes = el('div', 'qm-panes');
   panel.append(header, tabsBar, panes);
@@ -2584,7 +2584,7 @@ function buildQuickMenu() {
   strip('Cancha', QM_TEXTURES, () => cfg().visual.texture || 'none', (v) => quickSet({ visual: { texture: v } }));
   strip('Clima', QM_WEATHER, () => cfg().visual.pitchWeather || 'none', (v) => quickSet({ visual: { pitchWeather: v } }));
   strip('Luz', QM_LIGHTS, () => cfg().visual.pitchLight || 'none', (v) => quickSet({ visual: { pitchLight: v } }));
-  toggle('Escudo en la cancha', () => cfg().visual.crest, (v) => quickSet({ visual: { crest: v } }));
+  toggle('Logo en la cancha', () => cfg().visual.crest, (v) => quickSet({ visual: { crest: v } }));
   const ap = () => cfg().appearance || {};
   seg('Marcador', [['top', 'Arriba'], ['bottom', 'Abajo']], () => (ap().scoreboardPos === 'bottom' ? 'bottom' : 'top'),
     (v) => quickSet({ appearance: { scoreboardPos: v } }));
@@ -2601,9 +2601,9 @@ function buildQuickMenu() {
   strip('Estilo de tu ficha', qmDiscs(), () => cfg().visual.discStyle || 'default', (v) => quickSet({ visual: { discStyle: v } }), discThumb);
   swatches('Contorno', QM_OUTLINES, () => cfg().visual.discOutline, (v) => quickSet({ visual: { discOutline: v } }));
   toggle('Sombras suaves', () => cfg().visual.softShadows, (v) => quickSet({ visual: { softShadows: v } }));
-  toggle('Club resaltado', () => cfg().pitch.clubGlow, (v) => quickSet({ pitch: { clubGlow: v } }));
+  toggle('Haxtral resaltado', () => cfg().pitch.clubGlow, (v) => quickSet({ pitch: { clubGlow: v } }));
   toggle('Efectos de ficha de los demás', () => !!cfg().pitch.peerFx, (v) => quickSet({ pitch: { peerFx: v } }));
-  toggle('Camiseta del club', () => cfg().pitch.clubKit !== false, (v) => quickSet({ pitch: { clubKit: v } }));
+  toggle('Camiseta de Haxtral', () => cfg().pitch.clubKit !== false, (v) => quickSet({ pitch: { clubKit: v } }));
   toggle('Camisetas lisas', () => cfg().pitch.plainKits, (v) => quickSet({ pitch: { plainKits: v } }));
 
   head('PELOTA');
@@ -2721,7 +2721,7 @@ function buildQuickMenu() {
     box.append(inp, ok);
     row('Avatar fijo', box, () => { if (doc.activeElement !== inp) inp.value = (cfg().avatar || {}).static || ''; });
     // Los de un toque.
-    const QUICK_FACES = ['⚽', '🔥', '👑', '⭐', '😎', '🐐', '💀', 'TL', '10', '7'];
+    const QUICK_FACES = ['⚽', '🔥', '👑', '⭐', '😎', '🐐', '💀', 'HX', '10', '7'];
     const faces = el('div', 'qm-faces');
     const fbs = QUICK_FACES.map((f) => { const b = el('b', null, f); b.addEventListener('click', () => put(f)); faces.append(b); return [f, b]; });
     row('Rápidos', faces, () => { const cur = (cfg().avatar || {}).static || ''; for (const [f, b] of fbs) b.classList.toggle('on', f === cur); });
@@ -6510,7 +6510,7 @@ function selfPeer() {
   // Si el plantel te verificó, tu fila lleva el aura dorada (salvo que un VIP elija otra).
   // Sin degradado elegido, el aura del plantel es la dorada (igual que en la fila de los demás).
   // Un socio lleva el recuadro plateado de socio (el dorado es del plantel).
-  const base = selfClub && selfClub.soc ? 'medianoche' : 'oro';
+  const base = selfClub && selfClub.soc ? 'medianoche' : 'violeta';
   const cosmetics = (isVipNow() || selfClub) && looks
     ? { ...looks, gradient: looks.gradient || (selfClub ? base : '') }
     : selfClub ? { gradient: base } : null;
@@ -6676,12 +6676,12 @@ function clubArrival(doc, members) {
   img.src = assetUrl('crest');
   img.alt = '';
   const tl = el('b');
-  tl.textContent = 'TL';
+  tl.textContent = 'HX';
   gold.append(img, tl, el('div', 'a-shine'));
 
   const txt = el('div', 'a-text');
   const title = el('div', 'a-title');
-  title.textContent = 'Toda la Lecce está en la sala';
+  title.textContent = 'Hay gente de Haxtral en la sala';
   const row = el('div', 'a-row');
   const faces = members.slice(0, 6);
   faces.forEach((m, i) => {
@@ -6732,7 +6732,7 @@ function paintPeers(doc) {
     // Un socio se ve con su recuadro, pero sin el logo de TL.
     marks.logo.hidden = !!peer.noLogo;
     marks.logo.style.display = peer.noLogo ? 'none' : '';
-    const tip = peer.soc ? `Socio de Toda la Lecce${peer.name ? ` · ${peer.name}` : ''}` : peer.name ? `Toda la Lecce · ${peer.name}` : 'Está jugando con Haxtral';
+    const tip = peer.soc ? `Invitado de Haxtral${peer.name ? ` · ${peer.name}` : ''}` : peer.name ? `Haxtral · ${peer.name}` : 'Está jugando con Haxtral';
     marks.logo.title = tip;
     marks.logo.dataset.tvmTip = tip;
     if (peer.name || peer.soc) { name.title = tip; name.dataset.tvmTip = tip; } else delete name.dataset.tvmTip;
@@ -6940,7 +6940,7 @@ function ensureMarks(doc, row, wanted) {
  * online, firmados) recién al abrir: mientras se juega no cuesta nada. La
  * tarjeta es DOM quieto, con una entrada corta de transform/opacity.
  */
-const DISC_NAMES = {"sphere": "Esfera", "glass": "Cristal", "neon": "Neón", "bubble": "Burbuja", "target": "Diana", "stripes": "Rayas", "gem": "Gema", "cartoon": "Dibujo", "dots": "Lunares", "half": "Mitad y mitad", "sash": "Banda", "eclipse": "Eclipse", "galaxy": "Galaxia", "sunset": "Atardecer", "crystal": "Bola de cristal", "jelly": "Gelatina", "ink": "Mancha de tinta", "embers": "Brasas", "tigereye": "Ojo de tigre", "kintsugi": "Kintsugi", "enamel": "Pin esmaltado", "chrome": "Cromo líquido", "bevel": "Botón biselado", "satin": "Satinado", "rimlight": "Contraluz", "window": "Reflejo de ventana", "treerelief": "Árbol en relieve", "goldtree": "Árbol dorado", "nightwolf": "Lobo de noche", "crestpin": "Pin del escudo", "golddrip": "Oro chorreado", "goldleaf": "Pan de oro", "goldsplash": "Salpicón dorado", "crown": "Corona dorada", "metal": "Metálico"};
+const DISC_NAMES = {"sphere": "Esfera", "glass": "Cristal", "neon": "Neón", "bubble": "Burbuja", "target": "Diana", "stripes": "Rayas", "gem": "Gema", "cartoon": "Dibujo", "dots": "Lunares", "half": "Mitad y mitad", "sash": "Banda", "eclipse": "Eclipse", "galaxy": "Galaxia", "sunset": "Atardecer", "crystal": "Bola de cristal", "jelly": "Gelatina", "ink": "Mancha de tinta", "embers": "Brasas", "tigereye": "Ojo de tigre", "kintsugi": "Kintsugi", "enamel": "Pin esmaltado", "chrome": "Cromo líquido", "bevel": "Botón biselado", "satin": "Satinado", "rimlight": "Contraluz", "window": "Reflejo de ventana", "treerelief": "Logo en relieve", "goldtree": "Logo dorado", "nightwolf": "Logo de noche", "crestpin": "Pin del logo", "golddrip": "Oro chorreado", "goldleaf": "Pan de oro", "goldsplash": "Salpicón dorado", "crown": "Corona dorada", "metal": "Metálico"};
 let profileSeq = 0;
 const profileWait = new Map();
 ipcRenderer.on('game:profile', (_e, msg) => {
@@ -7000,7 +7000,7 @@ function openProfile(doc, nick) {
   wrap.id = 'tvm-profile';
   const card = el('div', 'pf');
   const cover = el('div', 'cover');
-  const role = el('span', 'role', 'TODA LA LECCE');
+  const role = el('span', 'role', 'HAXTRAL');
   const crest = el('img');
   crest.src = assetUrl('crest');
   crest.alt = '';
@@ -7023,7 +7023,7 @@ function openProfile(doc, nick) {
     clearTimeout(timer);
     if (!doc.getElementById('tvm-profile') || wrap.parentNode == null) return;
     if (!data) { body.textContent = 'No hay datos de este jugador.'; return; }
-    role.textContent = data.soc ? 'SOCIO' : data.host ? 'ANFITRIÓN' : 'PLANTEL';
+    role.textContent = data.soc ? 'INVITADO' : data.host ? 'ANFITRIÓN' : 'JUGADOR';
     body.remove();
     const who = el('div', 'who');
     let ph;
@@ -7032,7 +7032,7 @@ function openProfile(doc, nick) {
     const nm = el('div', 'nm');
     nm.append(el('b', null, data.name || nick));
     const disc = DISC_NAMES[data.disc] ? ` · Ficha: ${DISC_NAMES[data.disc]}` : '';
-    nm.append(el('span', null, `${data.nick && data.nick !== data.name ? `«${data.nick}»` : 'Toda la Lecce'}${disc}`));
+    nm.append(el('span', null, `${data.nick && data.nick !== data.name ? `«${data.nick}»` : 'Haxtral'}${disc}`));
     who.append(ph, nm);
     card.append(who);
     const s = data.stats;
@@ -7111,7 +7111,7 @@ const socioSeen = new Map();
 function socioMark(doc) {
   const mark = doc.createElement('span');
   mark.className = 'tvm-mark tvm-mark--socio';
-  mark.textContent = 'SOCIO';
+  mark.textContent = 'INVITADO';
   mark.hidden = true;
   return mark;
 }
@@ -11257,14 +11257,14 @@ function ensurePitchFxStyle(doc) {
     }
     #tvm-goal-flash .tvm-gr {
       width: 30vmin; height: 30vmin; margin: -15vmin 0 0 -15vmin;
-      border-radius: 50%; border: 3px solid #d0b878;
+      border-radius: 50%; border: 3px solid #b48cff;
       /* El resplandor es un degradé y no una sombra difuminada: la sombra se
          volvía a calcular en el cuadro de cada gol (medido: era la mitad del
          tirón). El degradé no cuesta nada y se ve igual sobre el aro. */
       background: radial-gradient(closest-side, transparent 72%, rgb(208 184 120 / 34%) 94%, rgb(208 184 120 / 8%) 100%);
     }
     #tvm-goal-flash.is-on .tvm-gr { animation: tvmGoalRing .95s cubic-bezier(.15,.7,.3,1) both; }
-    #tvm-goal-flash.is-on .tvm-gr + .tvm-gr { animation-delay: .14s; border-color: #f4f0df; }
+    #tvm-goal-flash.is-on .tvm-gr + .tvm-gr { animation-delay: .14s; border-color: #f4f0fa; }
     @keyframes tvmGoalLogo {
       0%   { opacity: 0; transform: scale(.4) rotate(-10deg); }
       20%  { opacity: 1; transform: scale(1.12) rotate(2deg); }
@@ -11296,8 +11296,8 @@ function ensurePitchFxStyle(doc) {
       margin-top: 12vmin;
       font: 900 clamp(32px, 9vmin, 92px)/1 Impact, "Arial Black", sans-serif;
       letter-spacing: .1em; white-space: nowrap;
-      color: #e9d49a; -webkit-text-stroke: 2px #0c1630; paint-order: stroke fill;
-      text-shadow: 0 4px 0 #0c1630;
+      color: #d9c2ff; -webkit-text-stroke: 2px #140c24; paint-order: stroke fill;
+      text-shadow: 0 4px 0 #140c24;
       transform: translate(-50%, 0);
     }
     #tvm-goal-flash.is-on .tvm-gt { animation: tvmGoalText 2.2s cubic-bezier(.2,.75,.25,1) both; }
@@ -11310,13 +11310,13 @@ function ensurePitchFxStyle(doc) {
     }
     #tvm-goal-flash .tvm-gn > span:first-child {
       font-size: clamp(18px, 4.4vmin, 44px); font-weight: 900; letter-spacing: .06em;
-      text-transform: uppercase; color: #f4f0df;
-      -webkit-text-stroke: 1.5px #0c1630; paint-order: stroke fill;
-      text-shadow: 0 3px 0 #0c1630;
+      text-transform: uppercase; color: #f4f0fa;
+      -webkit-text-stroke: 1.5px #140c24; paint-order: stroke fill;
+      text-shadow: 0 3px 0 #140c24;
     }
     #tvm-goal-flash .tvm-gn > span:last-child {
       font-size: clamp(12px, 2.5vmin, 24px); font-weight: 700; letter-spacing: .08em;
-      color: #d0b878; text-shadow: 0 2px 0 #0c1630;
+      color: #b48cff; text-shadow: 0 2px 0 #140c24;
     }
     #tvm-goal-flash.is-on .tvm-gn { animation: tvmGoalText 2.2s cubic-bezier(.2,.75,.25,1) .08s both; }
     @keyframes tvmGoalSpark {
@@ -11344,14 +11344,14 @@ function ensureFx2Style(doc) {
       /* Degradés y no una sombra difuminada: la sombra de pantalla completa se
          rasterizaba justo en el cuadro del gol (el tirón). Se ve igual. */
       background:
-        linear-gradient(90deg, var(--tvm-edge, #d0b878), transparent 9vmin, transparent calc(100% - 9vmin), var(--tvm-edge, #d0b878)),
-        linear-gradient(180deg, var(--tvm-edge, #d0b878), transparent 9vmin, transparent calc(100% - 9vmin), var(--tvm-edge, #d0b878));
+        linear-gradient(90deg, var(--tvm-edge, #b48cff), transparent 9vmin, transparent calc(100% - 9vmin), var(--tvm-edge, #b48cff)),
+        linear-gradient(180deg, var(--tvm-edge, #b48cff), transparent 9vmin, transparent calc(100% - 9vmin), var(--tvm-edge, #b48cff));
       background-blend-mode: normal; }
     #tvm-goal-edge.is-on { animation: tvmEdge 1.3s ease-out both; }
     @keyframes tvmEdge { 0% { opacity: 0; } 14% { opacity: .95; } 100% { opacity: 0; } }
     .tvm-spk { position: relative; display: inline-block; width: 0; height: 0; overflow: visible; pointer-events: none; vertical-align: middle; }
     .tvm-spk b { position: absolute; left: 0; top: 0; font: 700 11px/1 system-ui, sans-serif; color: #f6df98;
-      text-shadow: 0 0 6px #d0b878; opacity: 0; animation: tvmSpk 1.3s ease-out var(--w) both; }
+      text-shadow: 0 0 6px #b48cff; opacity: 0; animation: tvmSpk 1.3s ease-out var(--w) both; }
     @keyframes tvmSpk { 0% { opacity: 0; transform: translate(0, 4px) scale(.4); }
       30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.1) rotate(80deg); } }
     .tvm-spk-name { animation: tvmSpkName 1.4s ease-out both; }
@@ -11372,7 +11372,7 @@ function goalEdgeFx(doc) {
     doc.body.append(el);
   }
   const fresh = Date.now() - lastGoal.at < 1500;
-  const color = fresh && lastGoal.team === 'Red' ? '#e56e56' : fresh && lastGoal.team === 'Blue' ? '#5689e5' : '#d0b878';
+  const color = fresh && lastGoal.team === 'Red' ? '#e56e56' : fresh && lastGoal.team === 'Blue' ? '#5689e5' : '#b48cff';
   el.style.setProperty('--tvm-edge', color);
   restartFx(el, 'is-on');
   // Al terminar se saca la clase: así vuelve a display:none y no queda una capa
@@ -11579,7 +11579,7 @@ function buildGoalFlash(doc) {
   add('tvm-gr');
   add('tvm-gr');
   // Chispas: se reparten una sola vez y salen en abanico cada gol.
-  const palette = ['#d0b878', '#f4f0df', '#3a5a9a', '#e9d49a'];
+  const palette = ['#b48cff', '#f4f0fa', '#5a35a0', '#d9c2ff'];
   const n = 18;
   for (let i = 0; i < n; i++) {
     const spark = add('tvm-gp');
@@ -15131,24 +15131,6 @@ function watchKeystrokes(doc) {
   keyWatched.add(doc);
   doc.addEventListener('keydown', (e) => safe(trackKey, e.code, true), true);
   doc.addEventListener('keyup', (e) => safe(trackKey, e.code, false), true);
-  // Voz: la tecla de «apretar para hablar» también vale con el foco en la cancha.
-  // Sólo se mira; el juego recibe la tecla igual. Escribiendo en el chat no cuenta.
-  doc.addEventListener('keydown', (e) => safe(voicePttKey, e, true), true);
-  doc.addEventListener('keyup', (e) => safe(voicePttKey, e, false), true);
-  const w = doc.defaultView;
-  if (w) w.addEventListener('blur', () => { if (voicePttDown) { voicePttDown = false; ipcRenderer.send('game:voice-ptt', false); } });
-}
-
-let voicePttDown = false;
-function voicePttKey(e, down) {
-  const v = state.config && state.config.voice;
-  if (!v || v.mode === 'open' || !v.pttKey || e.code !== v.pttKey) return;
-  if (down && (e.repeat || voicePttDown)) return;
-  const t = e.target;
-  if (down && t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-  if (!down && !voicePttDown) return;
-  voicePttDown = down;
-  ipcRenderer.send('game:voice-ptt', down);
 }
 
 /* ── Moverlo por la pantalla ───────────────────────────────────────────────

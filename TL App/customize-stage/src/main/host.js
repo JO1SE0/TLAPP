@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * Hostear una sala desde el cliente (modo interno o amistoso).
+ * Hostear una sala desde el cliente, con el script de Haxtral o uno propio.
  *
  * Abre una ventana con la página headless de HaxBall, le inyecta el script de
- * la sala y traduce lo que éste avisa (link, partidos, replays) en callbacks.
+ * la sala y traduce lo que éste avisa (link, jugadores, replays) en callbacks.
  * Una sola sala a la vez. Cerrar la ventana cierra la sala.
  *
  * La página pide un captcha si no hay token: por eso la ventana se muestra
@@ -22,7 +22,6 @@ const MAP_EXT = ['.hbs', '.json', '.txt'];
 const MAX_MAP = 2 * 1024 * 1024;
 const MAX_REPLAY = 40 * 1024 * 1024;
 
-const MODES = new Set(['interno', 'amistoso']);
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
 
 /**
@@ -85,10 +84,10 @@ function loadMaps(dirs, picked) {
 }
 
 function create(deps) {
-  const { BrowserWindow, ipcMain, onMatch, onReplay, onState, mapDirs } = deps;
+  const { BrowserWindow, ipcMain, onReplay, onState, mapDirs } = deps;
   let win = null;
   let cfg = null;
-  let state = { running: false, starting: false, mode: '', size: '', link: '', players: 0, name: '', error: '', custom: false };
+  let state = { running: false, starting: false, size: '', link: '', players: 0, name: '', error: '', custom: false };
 
   const set = (patch) => { state = { ...state, ...patch }; try { onState && onState({ ...state }); } catch { /* sin panel */ } };
 
@@ -96,24 +95,23 @@ function create(deps) {
 
   function sanitize(raw) {
     const r = raw || {};
-    const mode = MODES.has(r.mode) ? r.mode : 'amistoso';
-    const size = r.size === 'train' && mode !== 'interno' ? 'train' : [1, 3, 4, 5, 7].includes(Number(r.size)) ? Number(r.size) : (mode === 'interno' ? 7 : 3);
+    const size = r.size === 'train' ? 'train' : [1, 3, 4, 5, 7].includes(Number(r.size)) ? Number(r.size) : 3;
     return {
-      mode, size,
-      name: clean(r.name, 40) || (mode === 'interno' ? 'Interno TL' : 'Amistoso TL'),
+      size,
+      name: clean(r.name, 40) || 'Sala Haxtral',
       maxPlayers: Math.max(2, Math.min(30, Math.round(Number(r.maxPlayers)) || (typeof size === 'number' ? size * 2 + 4 : 16))),
       password: clean(r.password, 30),
       listed: r.listed !== false,
       adminKey: clean(r.adminKey, 30),
       hostNick: clean(r.hostNick, 25),
       token: clean(r.token, 200),
-      record: mode === 'interno' && r.record !== false,
+      record: r.record !== false,
       customPath: clean(r.customPath, 500),
-      // Mutadores de gol: sólo existen en el interno.
+      // Mutadores de gol (sólo con el script de Haxtral).
       mutators: (() => {
         const m = r.mutators;
         const list = m && Array.isArray(m.list) ? MUT_IDS.filter((id) => m.list.includes(id)) : [];
-        if (mode !== 'interno' || !m || m.on !== true || !list.length) return { on: false, secs: 45, list: [] };
+        if (!m || m.on !== true || !list.length) return { on: false, secs: 45, list: [] };
         return { on: true, secs: Math.max(15, Math.min(180, Math.round(Number(m.secs)) || 45)), list };
       })(),
       mapFiles: MAP_KEYS.reduce((o, k) => { const v = r.mapFiles && clean(r.mapFiles[k], 500); if (v) o[k] = v; return o; }, {})
@@ -142,8 +140,6 @@ function create(deps) {
       set({ players: Math.max(0, Math.min(99, Number(data.count) || 0)) });
     } else if (type === 'mode' && data && typeof data.mode === 'string') {
       set({ size: data.mode.slice(0, 4) });
-    } else if (type === 'match' && data && cfg.mode === 'interno' && onMatch) {
-      Promise.resolve(onMatch(data)).catch(() => { /* queda en la cola */ });
     } else if (type === 'replay' && data && typeof data.data === 'string' && data.data.length < MAX_REPLAY * 1.4 && onReplay) {
       Promise.resolve(onReplay(clean(data.name, 80), Buffer.from(data.data, 'base64'))).catch(() => { /* sin carpeta */ });
     }
@@ -154,13 +150,14 @@ function create(deps) {
     const c = sanitize(raw);
     const source = readScript(c);
     cfg = { ...c, maps: loadMaps(mapDirs || [], c.mapFiles) };
-    set({ running: false, starting: true, mode: c.mode, size: 'x' + c.size, link: '', players: 0, name: c.name, error: '', custom: !!c.customPath });
+    set({ running: false, starting: true, size: 'x' + c.size, link: '', players: 0, name: c.name, error: '', custom: !!c.customPath });
     win = new BrowserWindow({
-      width: 520, height: 640, show: true, autoHideMenuBar: true, title: 'Sala TL — ' + c.name,
+      width: 520, height: 640, show: true, autoHideMenuBar: true, title: 'Sala Haxtral — ' + c.name,
       webPreferences: {
         preload: path.join(__dirname, 'host-preload.js'),
         partition: 'persist:tl-host',
-        nodeIntegration: false, contextIsolation: false, sandbox: false,
+        // El script puede ser de cualquiera: corre encerrado, sin llegar a la app ni a la PC.
+        nodeIntegration: false, contextIsolation: true, sandbox: true,
         backgroundThrottling: false, enableRemoteModule: false
       }
     });

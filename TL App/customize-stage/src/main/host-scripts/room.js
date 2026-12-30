@@ -6,10 +6,8 @@
  *   · __TL_HOST — la configuración (nombre, cupo, modo, clave de admin…).
  *   · TLHost    — el puente con el cliente: TLHost.emit(tipo, datos).
  *
- * Dos modos, un solo script:
- *   · «interno»  — registra cada partido (ganador, goles, asistencias) y graba
- *                  el replay. Es lo que alimenta «Los reyes del x7».
- *   · «amistoso» — sólo comandos para manejar la sala; no registra nada.
+ * Maneja la sala con comandos, lleva la tabla de la sesión y, si se pidió,
+ * graba el replay de cada partido y cambia reglas después de cada gol.
  *
  * Todo lo que se escribe con «!» es comando y no se muestra en el chat.
  */
@@ -18,12 +16,11 @@
 
   var CFG = window.__TL_HOST || {};
   var BR = window.TLHost || { emit: function () {} };
-  var MODE = CFG.mode === 'interno' ? 'interno' : 'amistoso';
   var RECORD = CFG.record === true;
   var ADMIN_KEY = String(CFG.adminKey || '');
   var HOST_NICK = String(CFG.hostNick || '').toLowerCase();
-  // Mutadores de gol: sólo en el interno. Se pueden prender y apagar con !mutadores.
-  var MUT_LIST = (CFG.mutators && CFG.mutators.on && MODE === 'interno') ? CFG.mutators.list : [];
+  // Mutadores de gol. Se pueden prender y apagar con !mutadores.
+  var MUT_LIST = (CFG.mutators && CFG.mutators.on) ? CFG.mutators.list : [];
   var MUT_SECS = Math.max(15, Math.min(180, Number(CFG.mutators && CFG.mutators.secs) || 45));
   var mutOn = MUT_LIST.length > 0;
 
@@ -48,7 +45,7 @@
     brasil: [0, 0x1B6B2F, [0xFFDF00]],
     boca: [0, 0xF7D117, [0x0A2A66, 0xF7D117, 0x0A2A66]],
     river: [45, 0xE30613, [0xFFFFFF, 0xE30613, 0xFFFFFF]],
-    lecce: [90, 0x111111, [0xF4D100, 0xC8102E, 0xF4D100]],
+    haxtral: [45, 0xF4F0FA, [0x7B3FE4, 0x9B5CFF, 0x7B3FE4]],
     racing: [90, 0x111111, [0x7FC6F0, 0xFFFFFF, 0x7FC6F0]],
     independiente: [0, 0xFFFFFF, [0xD7141A]],
     sanlorenzo: [90, 0xFFFFFF, [0x0A2A66, 0xC8102E, 0x0A2A66]],
@@ -63,7 +60,7 @@
   };
 
   var room = HBInit({
-    roomName: String(CFG.name || 'Sala TL'),
+    roomName: String(CFG.name || 'Sala Haxtral'),
     maxPlayers: Math.max(2, Math.min(30, Number(CFG.maxPlayers) || 16)),
     public: CFG.listed !== false,
     noPlayer: true,
@@ -71,7 +68,7 @@
     token: CFG.token ? String(CFG.token) : undefined
   });
 
-  var sizeKey = CFG.size === 'train' && MODE !== 'interno' ? 'train' : SIZES['x' + CFG.size] ? 'x' + CFG.size : (MODE === 'interno' ? 'x7' : 'x3');
+  var sizeKey = CFG.size === 'train' ? 'train' : SIZES['x' + CFG.size] ? 'x' + CFG.size : 'x3';
   var uniforms = { 1: null, 2: null };
   var game = null;
   var session = {}; // por nombre: { w, l, g, a, o, m } mientras la sala vive
@@ -199,7 +196,7 @@
     }).join('\n');
   }
 
-  /* ── Registro de partido (interno) ─────────────────────────────────────── */
+  /* ── Registro de partido ─────────────────────────────────────── */
   function ensure(p) {
     if (!game || !p) return null;
     var s = game.stats[p.id];
@@ -212,7 +209,7 @@
   function startGame() {
     game = { at: Date.now(), kicks: [], stats: {}, done: false };
     players().forEach(function (p) { if (p.team > 0) ensure(p); });
-    if (MODE === 'interno' && RECORD) { try { room.startRecording(); } catch (e) { /* sin grabación */ } }
+    if (RECORD) { try { room.startRecording(); } catch (e) { /* sin grabación */ } }
   }
 
   function finishGame(scores) {
@@ -238,21 +235,13 @@
       s.g += r.g; s.a += r.a; s.o += r.o;
       if (r.p) { s.m++; if (winner) { if (r.w) s.w++; else s.l++; } }
     });
-    var result = {
-      mode: sizeKey, at: game.at, seconds: Math.round(scores.time || 0),
-      red: scores.red, blue: scores.blue, winner: winner === 1 ? 'red' : winner === 2 ? 'blue' : 'draw',
-      players: list
-    };
     var who = winner === 1 ? 'Rojo' : winner === 2 ? 'Azul' : 'Empate';
     say('Final: Rojo ' + scores.red + ' – ' + scores.blue + ' Azul (' + who + '). !stats para ver la tabla.');
-    if (MODE === 'interno') {
-      BR.emit('match', result);
-      if (RECORD) {
-        try {
-          var rec = room.stopRecording();
-          if (rec && rec.length) BR.emit('replay', { name: sizeKey + '-' + new Date(game.at).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '-' + scores.red + 'a' + scores.blue, data: b64(rec) });
-        } catch (e) { /* sin replay */ }
-      }
+    if (RECORD) {
+      try {
+        var rec = room.stopRecording();
+        if (rec && rec.length) BR.emit('replay', { name: sizeKey + '-' + new Date(game.at).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '-' + scores.red + 'a' + scores.blue, data: b64(rec) });
+      } catch (e) { /* sin replay */ }
     }
   }
 
@@ -347,7 +336,7 @@
     mutRestore();
     if (game && !game.done) {
       game.done = true;
-      if (MODE === 'interno' && RECORD) { try { room.stopRecording(); } catch (e) { /* nada */ } }
+      if (RECORD) { try { room.stopRecording(); } catch (e) { /* nada */ } }
     }
   };
 
@@ -388,7 +377,7 @@
   /* ── Comandos ──────────────────────────────────────────────────────────── */
   var HELP = [
     'Comandos de todos: !ayuda · !stats · !admin <clave>',
-    'Admin: !x1 !x3 !x4 !x5 !x7 !train · !swap · !mezclar · !camis · !mutadores (interno) · !start · !stop · !pausa · !limite N · !tiempo N · !mapa nombre · !spec · !kick nombre'
+    'Admin: !x1 !x3 !x4 !x5 !x7 !train · !swap · !mezclar · !camis · !mutadores · !start · !stop · !pausa · !limite N · !tiempo N · !mapa nombre · !spec · !kick nombre'
   ];
 
   function isAdmin(p) { var cur = byId(p.id); return !!(cur && cur.admin); }
@@ -421,7 +410,7 @@
         shuffleTeams(); return;
       case 'camis': case 'camisetas': case 'camiseta': kitCommand(args); return;
       case 'mutadores': case 'mutador':
-        if (MODE !== 'interno' || !MUT_LIST.length) { say('Los mutadores sólo existen en el interno y se eligen al hostear.', p.id); return; }
+        if (!MUT_LIST.length) { say('Los mutadores se eligen al hostear la sala.', p.id); return; }
         mutOn = !mutOn;
         if (!mutOn) { mut.pending = null; mutRestore(); }
         say('Mutadores ' + (mutOn ? 'activados' : 'desactivados') + '.');
@@ -458,5 +447,5 @@
   };
 
   applyMode(sizeKey, false);
-  BR.emit('ready', { mode: MODE, size: sizeKey });
+  BR.emit('ready', { size: sizeKey });
 })();

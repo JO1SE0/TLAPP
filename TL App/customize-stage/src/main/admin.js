@@ -21,7 +21,7 @@ const crypto = require('crypto');
 
 function newKey() {
   const part = () => Array.from(crypto.randomBytes(4), (b) => ALPHABET[b % ALPHABET.length]).join('');
-  return `TL-${part()}-${part()}-${part()}`;
+  return `HX-${part()}-${part()}-${part()}`;
 }
 
 const TRIAL_MAX_MIN = 30 * 24 * 60;
@@ -39,9 +39,9 @@ function describe(action, extra) {
     case 'addUser': return { text: `Agregó a ${extra ? extra.name : n}`, who: extra ? extra.name : n };
     case 'setReports': return { text: action.value === true ? `Le dio acceso a los informes a ${n}` : `Le sacó el acceso a los informes a ${n}`, who: n };
     case 'setHost': return { text: action.value === true ? `Le dio permiso para hostear internos a ${n}` : `Le sacó el permiso para hostear internos a ${n}`, who: n };
-    case 'setExternal': return { text: action.value === true ? `Marcó a ${n} como ajeno al club` : `Marcó a ${n} como parte del club`, who: n };
+    case 'setExternal': return { text: action.value === true ? `Marcó a ${n} como ajeno` : `Marcó a ${n} como usuario`, who: n };
     case 'setVoice': return { text: action.value === true ? `Le habilitó la voz a ${n}` : `Le sacó la voz a ${n}`, who: n };
-    case 'setSocio': return { text: action.value === true ? `Catalogó a ${n} como socio` : `Sacó a ${n} de socios`, who: n };
+    case 'setSocio': return { text: action.value === true ? `Marcó a ${n} como invitado` : `Sacó a ${n} de invitados`, who: n };
     case 'addTrial': return { text: `Creó una clave de prueba para ${extra ? extra.name : n} (${fmtMin(Math.round(Number(action.minutes)) || 0)})`, who: extra ? extra.name : n };
     case 'setTrial': return { text: Math.round(Number(action.minutes)) === 0 ? `Pasó a ${n} de prueba a acceso común` : `Cambió la prueba de ${n} a ${fmtMin(Math.round(Number(action.minutes)) || 0)}`, who: n };
     case 'removeUser': return { text: `Quitó a ${n}`, who: n };
@@ -121,7 +121,7 @@ function applyAction(cur, action, myPub) {
     case 'setSocio': {
       const target = doc.users.find((u) => String(u.name).toLowerCase() === String(action.name || '').toLowerCase());
       if (!target) throw new Error('No encontré a esa persona.');
-      if (target.pub === myPub) throw new Error('Vos sos el admin, no podés marcarte como socio.');
+      if (target.pub === myPub) throw new Error('Vos sos el admin, no podés marcarte como invitado.');
       if (action.value === true) { target.soc = true; delete target.rep; delete target.host; } else { delete target.soc; delete target.ext; }
       delete target.voz; // vuelve a lo de fábrica: con voz si es del plantel, sin voz si es socio
       break;
@@ -141,7 +141,7 @@ function applyAction(cur, action, myPub) {
     case 'setHost': {
       const target = doc.users.find((u) => String(u.name).toLowerCase() === String(action.name || '').toLowerCase());
       if (!target) throw new Error('No encontré a esa persona.');
-      if (target.ext === true || target.soc === true) throw new Error('Esa persona es socio: los socios no hostean.');
+      if (target.ext === true || target.soc === true) throw new Error('Esa persona es invitada: los invitados no hostean.');
       if (action.value === true) target.host = true; else delete target.host;
       break;
     }
@@ -253,7 +253,7 @@ async function run(action) {
   if (!access.isCaptain()) throw new Error('Sólo el admin puede hacer esto.');
   const url = presence.cleanUrl(access.presenceUrl());
   const key = access.getKey();
-  if (!url || !key) throw new Error('No hay conexión con la base de datos del club.');
+  if (!url || !key) throw new Error('No hay conexión con la base de datos.');
   const id = identity.fromKey(key);
   const cur = access.getEffective();
   const alertPid = (name) => {
@@ -290,7 +290,7 @@ async function run(action) {
     doc.history = doc.history.slice(Math.ceil(doc.history.length / 4));
     p = JSON.stringify(doc);
   }
-  if (p.length > STATE_MAX) throw new Error('La lista del club quedó demasiado grande para la base. Borrá avisos viejos o gente de «Quitados».');
+  if (p.length > STATE_MAX) throw new Error('La lista de usuarios quedó demasiado grande para la base. Borrá avisos viejos o gente de «Quitados».');
   const raw = { p, s: id.sign(p) };
   await presence.call(`${url}/admin/state.json`, 'PUT', raw);
   await access.adoptAdmin(raw);

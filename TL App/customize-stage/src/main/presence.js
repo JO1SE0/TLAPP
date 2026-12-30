@@ -234,7 +234,7 @@ function peersFromRoom(room, ctx, base, id, nick, iAmExternal, iAmSocio) {
     if (!prev || prev.t !== entry.t) seen.set(k, { t: entry.t, at: now });
     if (now - seen.get(k).at > ALIVE_MS) continue;
     // Sin degradado elegido: dorado el plantel, plateado (medianoche) el socio.
-    const baseG = member.soc ? 'medianoche' : 'oro';
+    const baseG = member.soc ? 'medianoche' : 'violeta';
     let look = { gradient: baseG };
     if (entry.c && typeof entry.c === 'object' && typeof entry.cs === 'string') {
       const c = cleanLooks(entry.c);
@@ -263,9 +263,9 @@ function peersFromRoom(room, ctx, base, id, nick, iAmExternal, iAmSocio) {
 
   // Uno mismo, para que la fila propia también lleve el aura del plantel.
   const selfEntry = byPid.get(id.pid);
-  if (iAmExternal) peers.push({ nick, self: true, name: '', noLogo: true, vip: false, cosmetics: { gradient: 'oro' } });
+  if (iAmExternal) peers.push({ nick, self: true, name: '', noLogo: true, vip: false, cosmetics: { gradient: 'violeta' } });
   else if (iAmSocio) peers.push({ nick, self: true, name: (selfEntry && selfEntry.name) || ctx.selfName || '', soc: true, noLogo: true, vip: false, cosmetics: { gradient: 'medianoche' } });
-  else if (!(selfEntry && selfEntry.trial)) peers.push({ nick, self: true, name: ctx.selfName || '', vip: false, cosmetics: { gradient: 'oro' } });
+  else if (!(selfEntry && selfEntry.trial)) peers.push({ nick, self: true, name: ctx.selfName || '', vip: false, cosmetics: { gradient: 'violeta' } });
   return peers;
 }
 
@@ -380,7 +380,7 @@ function leaveOnline(ctx) {
   putOnline(ctx, 1).catch(() => {});
 }
 
-/* ── Estadísticas del club ───────────────────────────────────────────────────
+/* ── Estadísticas de la comunidad ───────────────────────────────────────────────────
  * Cada app sube SUS números (los que mide ella: partidos, goles, asistencias,
  * goles en contra y tiempo jugado) a `stats/<pid> = { g, a, o, m, s, t, sig }`,
  * firmados con la misma identidad que la presencia. Todos leen la carpeta

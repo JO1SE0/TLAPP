@@ -12,7 +12,7 @@
   // tema antes del primer cuadro
   const v = H.vars[theme] || {};
   const paint=()=>{for (const k in v) if (v[k]) document.documentElement.style.setProperty(k, v[k]); document.documentElement.dataset.ui = bootUi; }; if (document.documentElement) paint(); else document.addEventListener('readystatechange', paint, {once:true});
-  const names = ['Futsal x4 · Toda la Lecce', 'Real Soccer 3v3 🇦🇷', '═══ LIGA HAX ═══', 'Entreno Lecce', 'x3 Futsal Rankeado', 'Bazinga x2 | 24/7', 'Sala de Jefe', 'Big Hax 4v4', 'Penales y tiros libres', 'Volley hax'];
+  const names = ['Futsal x4 · Haxtral', 'Real Soccer 3v3 🇦🇷', '═══ LIGA HAX ═══', 'Entreno Haxtral', 'x3 Futsal Rankeado', 'Bazinga x2 | 24/7', 'Sala de Jefe', 'Big Hax 4v4', 'Penales y tiros libres', 'Volley hax'];
   const cc = ['AR', 'BR', 'AR', 'AR', 'UY', 'CL', 'AR', 'PE', 'ES', 'FR'];
   const rooms = names.map((name, i) => ({ token: 't' + i, name, country: cc[i], lat: -34 + i, lon: -58 + i, players: [8, 6, 0, 2, 10, 4, 1, 12, 3, 5][i], maxPlayers: [10, 12, 30, 8, 10, 6, 10, 16, 10, 8][i], password: i === 6, index: i, distance: [12, 900, 40, 9, 210, 1100, 3, 2600, 10000, 11000][i], distanceExact: 1 }));
   const replies = {

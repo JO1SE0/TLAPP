@@ -24,9 +24,7 @@ const access = require('./access');
 const diag = require('./diagnostics');
 const panel = require('./panel');
 const presence = require('./presence');
-const voiceMod = require('./voice');
 const hostRoom = require('./host');
-const interno = require('./interno');
 const admin = require('./admin');
 const avatars = require('./avatars');
 const countries = require('./countries');
@@ -37,13 +35,34 @@ const isDev = process.argv.includes('--dev');
 const ROOT = path.join(__dirname, '..', '..');
 const GAME_PRELOAD = path.join(__dirname, 'game-preload.js');
 
-if (process.platform === 'win32') app.setAppUserModelId('TodaLaLecce.TLApp');
+if (process.platform === 'win32') app.setAppUserModelId('Miclo.Haxtral');
 
 /*
- * La app se llama Haxtral, pero los datos se quedan en la carpeta de siempre: así
- * nadie pierde ajustes, clave ni sesión con el cambio de nombre.
+ * La carpeta de datos lleva el nombre de la app. Quien viene de cuando se llamaba
+ * distinto la conserva entera: la primera vez se le cambia el nombre (ajustes, clave
+ * y sesión siguen igual). Si Windows no deja —otra copia de la app abierta— se usa
+ * la de antes y se prueba de nuevo la próxima vez.
  */
-app.setPath('userData', path.join(app.getPath('appData'), 'TL App'));
+app.setPath('userData', (() => {
+  const base = app.getPath('appData');
+  const nueva = path.join(base, 'Haxtral');
+  const antes = path.join(base, 'TL App');
+  const usada = (d) => fs.existsSync(path.join(d, 'config.json'));
+  try {
+    if (usada(nueva) || !usada(antes)) return nueva;
+    if (fs.existsSync(nueva)) fs.renameSync(nueva, `${nueva}-${Date.now()}`);
+    fs.renameSync(antes, nueva);
+    // Las imágenes propias se guardan con la dirección completa: se corrige.
+    try {
+      const file = path.join(nueva, 'config.json');
+      const q = (s) => JSON.stringify(s + path.sep).slice(1, -1);
+      const txt = fs.readFileSync(file, 'utf8');
+      const fix = txt.split(q(antes)).join(q(nueva));
+      if (fix !== txt) fs.writeFileSync(file, fix, 'utf8');
+    } catch (_) { /* a lo sumo hay que volver a elegir la imagen */ }
+    return nueva;
+  } catch (_) { return usada(antes) ? antes : nueva; }
+})());
 
 /*
  * Antes de eso, la carpeta de datos se llamaba «TVM Client». Para que nadie pierda ajustes, identidades ni sesión, la primera vez
@@ -510,12 +529,6 @@ function clubImage() {
   return clubIcon;
 }
 
-/** El escudo del club: sólo para el festejo de gol, que va con sus colores. */
-function crestImage() {
-  const image = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'toda-la-lecce.png'));
-  return image.isEmpty() ? clubImage() : image;
-}
-
 function logoBuffer() {
   if (logoIcon) return logoIcon;
   logoIcon = clubImage().resize({ width: 32, height: 32, quality: 'best' }).toPNG();
@@ -524,7 +537,7 @@ function logoBuffer() {
 
 function flashLogoBuffer() {
   if (flashLogoIcon) return flashLogoIcon;
-  flashLogoIcon = crestImage().resize({ width: 256, height: 256, quality: 'best' }).toPNG();
+  flashLogoIcon = clubImage().resize({ width: 256, height: 256, quality: 'best' }).toPNG();
   return flashLogoIcon;
 }
 
@@ -2563,7 +2576,6 @@ handle('sfx:samples', async (_e, kind) => {
 /** El sonido de la intro (welcome.js). */
 handle('intro:sound', async () => fs.promises.readFile(path.join(ROOT, 'assets', 'sfx', 'intro.ogg')));
 
-handle('club:theme', async () => fs.promises.readFile(path.join(ROOT, 'assets', 'club-theme.ogg')));
 
 handle('tracks:add', async () => {
   const res = await dialog.showOpenDialog(mainWindow, {
@@ -3161,7 +3173,6 @@ handle('stats:add', (_e, patch = {}) => {
 
   const stats = store.set({ stats: next }).stats;
   scheduleStatsPush();
-  setTimeout(() => pushClubStats(false), 5000).unref?.();
   return stats;
 });
 
@@ -3306,39 +3317,15 @@ async function beatOnline() {
 }
 handle('presence:roster', async () => liveRoster);
 
-/* Ranking del club: cada app sube sus números y todos leen la carpeta entera. */
-let lastClubPush = 0;
-async function pushClubStats(force) {
-  if (!access.presenceUrl() || !access.getKey() || access.isExternal() || access.isSocio()) return; // los socios no suman en el ranking
-  if (!force && Date.now() - lastClubPush < 120000) return;
-  lastClubPush = Date.now();
-  try {
-    await presence.putStats({ url: access.presenceUrl(), key: access.getKey() }, store.get().stats || {});
-  } catch { /* sin red o sin permiso en la carpeta stats: se reintenta después */ }
-}
-handle('club:stats', async () => {
-  diag.use('Informes');
-  // Los socios también ven el ranking (del plantel: ellos no suman, ver pushClubStats y readStats).
-  await pushClubStats(false);
-  try {
-    return await presence.readStats({ url: access.presenceUrl(), key: access.getKey(), roster: access.getRoster(), captain: access.isCaptain() });
-  } catch { return null; }
-});
-/* Hostear salas (modo interno / amistoso) y «Los reyes del x7» --------------- */
-const internoCtx = () => ({ url: access.presenceUrl(), key: access.getKey(), dir: app.getPath('userData') });
+/* Hostear salas (ver host.js) ----------------------------------------------- */
 const hostSession = hostRoom.create({
   BrowserWindow, ipcMain,
   // Primero la carpeta del usuario (se puede pisar un mapa), después la que viene con la app.
   mapDirs: [path.join(app.getPath('userData'), 'mapas'), path.join(__dirname, 'host-scripts', 'maps')],
   onState: (st) => send('host:state', st),
-  onMatch: async (match) => {
-    if (!access.canHost() || access.isExternal()) return;
-    await interno.submit(internoCtx(), match);
-    send('interno:updated');
-  },
   onReplay: async (name, data) => {
     const dir = store.get().replays.folder;
-    const safe = name.replace(/[^\w.\-]+/g, '_').replace(/^\.+/, '') || 'interno';
+    const safe = name.replace(/[^\w.\-]+/g, '_').replace(/^\.+/, '') || 'partido';
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `${safe}.hbr2`), data);
   }
@@ -3346,18 +3333,13 @@ const hostSession = hostRoom.create({
 handle('host:state', () => ({ ...hostSession.state(), allowed: access.canHost() }));
 handle('host:start', async (_e, opts) => {
   diag.use('Hostear sala');
-  if (!access.canHost()) throw new Error('No tenés permiso para hostear. Pedíselo al admin.');
-  const o = { ...(opts || {}) };
-  if (o.mode === 'interno') o.customPath = '';
-  if (o.mode === 'interno' && !access.getKey()) throw new Error('El interno necesita tu clave para firmar los partidos.');
-  const res = await hostSession.start(o);
-  if (o.mode === 'interno') interno.flush(internoCtx()).catch(() => {});
-  return res;
+  if (!access.canHost()) throw new Error('Para hostear tenés que entrar con tu clave.');
+  return hostSession.start({ ...(opts || {}) });
 });
 handle('host:stop', () => hostSession.stop());
 handle('host:maps', (_e, picked) => hostSession.maps(picked));
 handle('host:pickMap', async (_e, key) => {
-  if (!access.canHost()) throw new Error('No tenés permiso para hostear.');
+  if (!access.canHost()) throw new Error('Para hostear tenés que entrar con tu clave.');
   const res = await dialog.showOpenDialog(mainWindow, { title: `Mapa para ${String(key).slice(0, 8)} (.hbs)`, filters: [{ name: 'Mapa de HaxBall', extensions: ['hbs', 'json', 'txt'] }], properties: ['openFile'] });
   return res.canceled || !res.filePaths[0] ? '' : res.filePaths[0];
 });
@@ -3369,15 +3351,9 @@ handle('host:openMaps', async () => {
 });
 handle('host:show', () => hostSession.show());
 handle('host:pickScript', async () => {
-  if (!access.canHost()) throw new Error('No tenés permiso para hostear.');
+  if (!access.canHost()) throw new Error('Para hostear tenés que entrar con tu clave.');
   const res = await dialog.showOpenDialog(mainWindow, { title: 'Script de sala (.js)', filters: [{ name: 'JavaScript', extensions: ['js'] }], properties: ['openFile'] });
   return res.canceled || !res.filePaths[0] ? '' : res.filePaths[0];
-});
-handle('club:interno', async () => {
-  try {
-    if (!access.isExternal()) interno.flush(internoCtx()).catch(() => {});
-    return await interno.read({ url: access.presenceUrl(), hostPubs: access.hostPubs(), names: (access.getRoster() || []).map((u) => u && u.name).filter(Boolean) });
-  } catch { return null; }
 });
 app.on('before-quit', () => { try { hostSession.stop(); } catch { /* ya cerrada */ } });
 // Los informes ya no se guardan: se borra el archivo de la versión anterior.
@@ -3632,7 +3608,6 @@ listen('game:room-info', (_e, info) => {
   }
   if (!room) presence.stopWatch();
   beatPresence();
-  voiceRoomChanged();
   /*
    * Y de paso, cómo se llama la sala guardada para «volver».
    *
@@ -3647,71 +3622,6 @@ listen('game:room-info', (_e, info) => {
     send('rooms:last', lastRoom());
   }
 });
-
-/* ------------------------------------------------------------------ *
- * Voz entre los que usan Haxtral
- * ------------------------------------------------------------------ *
- * Acá sólo vive el «encontrarse» (quién está en el canal y los mensajes para
- * armar cada llamada), por la base de la presencia. El audio va directo entre
- * las PCs, desde la ventana de la interfaz (ver renderer/js/voice.js).
- * Canales: el del club y el de la sala donde estás (su huella anónima).
- */
-let voiceWant = null; // 'club' | 'room' | null
-const voice = voiceMod.createVoice({
-  getCtx: () => ({ url: access.presenceUrl(), key: access.getKey(), roster: access.getRoster(), name: (access.get() || {}).name || '' }),
-  onMembers: (list) => send('voice:members', list),
-  onSignal: (m) => send('voice:signal', m),
-  onStatus: (st) => send('voice:status', { ...st, want: voiceWant })
-});
-function voiceRoomChannel() {
-  const fp = panel.roomFingerprint(roomInfo.room);
-  return fp ? `r${fp}` : null;
-}
-let voicePeekRoom = null;
-function voiceRoomChanged() {
-  const ch = voiceRoomChannel();
-  if (voiceWant === 'room') {
-    if (!ch) { voiceWant = null; voice.leave().catch(() => {}); return; }
-    if (ch !== voice.channel()) voice.join(ch).catch(() => {});
-    return;
-  }
-  // Fuera de la voz de la sala: si hay gente del club hablando en ESTA sala, se avisa una vez.
-  if (!ch || ch === voicePeekRoom) return;
-  voicePeekRoom = ch;
-  setTimeout(() => {
-    if (voiceRoomChannel() !== ch || voice.channel() === ch) return;
-    voice.peek(ch).then((list) => {
-      const others = (list || []).filter((m) => !m.self);
-      if (others.length && voiceRoomChannel() === ch && voice.channel() !== ch) send('voice:invite', { names: others.map((m) => m.name).slice(0, 4), count: others.length });
-    }).catch(() => {});
-  }, 2500);
-}
-handle('voice:config', async () => ({
-  ice: access.getVoiceIce(),
-  pid: voice.myPid(),
-  status: voice.status(),
-  want: voiceWant,
-  inRoom: !!voiceRoomChannel(),
-  ready: !!(presence.cleanUrl(access.presenceUrl()) && access.getKey())
-}));
-handle('voice:join', async (_e, which) => {
-  diag.use('Voz');
-  const want = which === 'room' ? 'room' : 'club';
-  const ch = want === 'room' ? voiceRoomChannel() : 'club';
-  if (!ch) throw new Error('sin-sala');
-  voiceWant = want;
-  try { return await voice.join(ch); } catch (err) { voiceWant = null; throw err; }
-});
-handle('voice:leave', async () => { voiceWant = null; await voice.leave(); return true; });
-handle('voice:signal', async (_e, to, data) => voice.signal(String(to || ''), data));
-handle('voice:mute', async (_e, on) => { voice.setMuted(!!on); return true; });
-handle('voice:peek', async (_e, which) => {
-  const ch = which === 'room' ? voiceRoomChannel() : 'club';
-  return ch ? voice.peek(ch) : [];
-});
-// Apretar para hablar con el foco en la cancha: el preload del juego avisa la tecla.
-listen('game:voice-ptt', (_e, down) => send('voice:ptt', !!down));
-app.on('before-quit', () => { if (voice.channel()) voice.leave().catch(() => {}); });
 
 /*
  * El juego avisa que cambió la lista de la sala: entró o salió alguien.
@@ -3884,7 +3794,7 @@ let pendingInstaller = null;
 handle('update:check', () => updater.check(app.getVersion(), access.isBeta()));
 
 handle('update:download', async () => {
-  const dir = path.join(app.getPath('temp'), 'tl-app-actualizaciones');
+  const dir = path.join(app.getPath('temp'), 'haxtral-actualizaciones');
   const result = await updater.download(
     app.getVersion(),
     dir,
@@ -4316,7 +4226,7 @@ listen('game:board-image', async (_e, payload) => {
     }
     const res = await dialog.showSaveDialog(mainWindow, {
       title: 'Guardar pizarra',
-      defaultPath: path.join(app.getPath('pictures'), `TL-pizarra-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`),
+      defaultPath: path.join(app.getPath('pictures'), `Haxtral-pizarra-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`),
       filters: [{ name: 'Imagen PNG', extensions: ['png'] }]
     });
     if (res.canceled || !res.filePath) return;

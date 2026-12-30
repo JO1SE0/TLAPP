@@ -8,13 +8,14 @@
  */
 window.TL_NEWS = {
   id: '1.0.62',
-  title: { es: 'La TL App ahora es Haxtral' },
+  title: { es: 'Bienvenido a Haxtral' },
   items: { es: [
-    'Nombre, logo y colores nuevos. Tus ajustes, tu clave y tus amigos siguen igual.',
+    'La app cambió de nombre, logo y colores, y ahora es para todos. Tus ajustes, tu clave y tus amigos siguen igual.',
     'Intro nueva al abrir, con sonido. Se salta con un clic y se apaga en Personalización.',
-    'Si preferís el azul y dorado, está en Personalización › Estilo, en el tema «Toda la Lecce».',
+    'Hostear es para todos: abrí tu sala con mapas, mutadores de gol y replays, o cargá tu propio script.',
+    'Los informes de partido también son para todos.',
     'Tu imagen de césped se ve con sus colores de verdad.',
-    'Las actualizaciones pesan mucho menos: la música del club se baja una sola vez.',
+    'Las actualizaciones pesan mucho menos: la música de Haxtral se baja una sola vez.',
     'Más cuidado con las claves: cada vez que entrás se registra la PC, el país y parte de tu IP (nunca completa). Lo ve sólo Miclo y se borra a los 21 días.'
   ] }
 };

@@ -7,7 +7,7 @@
  * Lo llama .github/workflows/release.yml. A mano:
  *
  *   node tools/make-update-feed.js <instalador.exe> <version> [opciones]
- *     --repo Usuario/Repo   dónde se publica (si no, el de Toda la Lecce)
+ *     --repo Usuario/Repo   dónde se publica (si no, el de Haxtral)
  *     --channel stable|beta
  *     --asar <app.asar>     para guardar su huella: el panel la compara con la de cada uno
  *     --previous <json>     el feed anterior, para no perder las huellas de otras versiones

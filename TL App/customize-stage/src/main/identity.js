@@ -3,7 +3,7 @@
 /**
  * Identidad de cada jugador del plantel, derivada de su clave personal.
  *
- * La clave (TL-XXXX-XXXX-XXXX) no sale nunca de la PC. De ella se deriva un par de
+ * La clave (HX-XXXX-XXXX-XXXX) no sale nunca de la PC. De ella se deriva un par de
  * llaves Ed25519 siempre igual: la privada firma "estoy en esta sala" y la pública
  * (que va en access.json, junto al nombre) deja que cualquier otro compruebe esa
  * firma. Así nadie puede hacerse pasar por alguien del plantel sin tener su clave.

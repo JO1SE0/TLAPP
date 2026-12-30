@@ -583,7 +583,7 @@ function paintLight(ctx, w, h, world, bounds, mode) {
   }
 }
 
-/* ── Escudo en el centro ────────────────────────────────────────────── */
+/* ── Logo en el centro ────────────────────────────────────────────── */
 
 /**
  * La marca de agua. `bounds` puede ser null (estadio sin medidas): ahí se usa

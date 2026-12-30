@@ -41,7 +41,7 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } }
   };
   const readKnown = () => { try { return new Set(JSON.parse(store.get('tl_cap_known', '[]'))); } catch (e) { return new Set(); } };
-  const THEMES = [['club', 'Azul y dorado (club)'], ['claro', 'Claro'], ['cancha', 'Verde cancha'], ['carmesi', 'Carmesí']];
+  const THEMES = [['club', 'Haxtral'], ['claro', 'Claro'], ['cancha', 'Verde cancha'], ['carmesi', 'Carmesí']];
 
   /** Confirmación escrita para lo importante: hay que tipear la palabra para poder seguir. */
   function typedConfirm(message, word) {
@@ -237,9 +237,7 @@
       const badge = (t, c) => name.append(el('em', `cap__badge${c ? ` is-${c}` : ''}`, t));
       if (m.self) badge('Vos', 'me');
       if (m.trial) badge('Prueba', 'warn');
-      if (m.soc || m.ext) badge('Socio', 'soc');
-      if (m.host) badge('Hostea', '');
-      if (m.rep) badge('Informes', '');
+      if (m.soc || m.ext) badge('Invitado', 'soc');
       name.classList.add('is-link');
       name.title = 'Ver la ficha';
       name.addEventListener('click', () => { person = m.name; personData = null; paint(); loadPerson(m.name); });
@@ -262,25 +260,13 @@
         if (!await typedConfirm(`¿Quitarle el acceso a ${m.name}? Dejará de poder usar la app.`, 'QUITAR')) return;
         await act({ type: 'removeUser', name: m.name });
       });
-      const rep = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', m.rep ? 'Informes: sí' : 'Informes: no');
-      rep.type = 'button'; rep.disabled = m.self || busy;
-      rep.title = 'Que pueda ver los informes de partido.';
-      rep.addEventListener('click', async () => { if (await act({ type: 'setReports', name: m.name, value: !m.rep })) flash(m.rep ? `${m.name} ya no ve los informes.` : `${m.name} ahora ve los informes.`); });
-      const host = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', m.host ? 'Hostea: sí' : 'Hostea: no');
-      host.type = 'button'; host.disabled = m.self || busy || !!m.ext || !!m.soc;
-      host.title = 'Que pueda hostear internos y amistosos. Los resultados del interno que cargue cuentan para «Los reyes del x7».';
-      host.addEventListener('click', async () => { if (await act({ type: 'setHost', name: m.name, value: !m.host })) flash(m.host ? `${m.name} ya no hostea.` : `${m.name} ahora puede hostear.`); });
-      const soc = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', (m.soc || m.ext) ? 'Socio: sí' : 'Socio: no');
+      const soc = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', (m.soc || m.ext) ? 'Invitado: sí' : 'Invitado: no');
       soc.type = 'button'; soc.disabled = m.self || busy;
-      soc.title = 'Socio: queda aparte del equipo. Nadie lo ve con la insignia ni el recuadro dorado (él sí ve los de los demás y se ve a sí mismo con su recuadro, sin el logo). No suma stats. Ve el panel Club y quién está conectado. La voz la tiene apagada hasta que se la habilites.';
-      soc.addEventListener('click', async () => { if (await act({ type: 'setSocio', name: m.name, value: !(m.soc || m.ext) })) flash((m.soc || m.ext) ? `${m.name} ya no es socio.` : `${m.name} quedó catalogado como socio.`); });
-      const voz = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', m.voz ? 'Voz: sí' : 'Voz: no');
-      voz.type = 'button'; voz.disabled = m.self || busy;
-      voz.title = 'Que pueda entrar a la voz del club y de las salas. El plantel la tiene de entrada; los socios, sólo si se la das.';
-      voz.addEventListener('click', async () => { if (await act({ type: 'setVoice', name: m.name, value: !m.voz })) flash(m.voz ? `${m.name} ya no puede usar la voz.` : `${m.name} ahora puede usar la voz.`); });
-      for (const [b, on] of [[soc, !!(m.soc || m.ext)], [host, !!m.host], [rep, !!m.rep], [voz, !!m.voz]]) b.classList.add('cap__chip', ...(on ? ['is-on'] : []));
+      soc.title = 'Invitado: queda aparte. Nadie lo ve con el logo ni el recuadro violeta (él sí ve los de los demás).';
+      soc.addEventListener('click', async () => { if (await act({ type: 'setSocio', name: m.name, value: !(m.soc || m.ext) })) flash((m.soc || m.ext) ? `${m.name} ya no es invitado.` : `${m.name} quedó como invitado.`); });
+      for (const [b, on] of [[soc, !!(m.soc || m.ext)]]) b.classList.add('cap__chip', ...(on ? ['is-on'] : []));
       const who = el('div', 'cap__who'); who.append(name, state);
-      acts.append(soc, host, rep, voz, free, nk, del);
+      acts.append(soc, free, nk, del);
       if (m.online && !m.self) {
         const kk = el('button', 'cap__btn cap__btn--sm cap__btn--kick', 'Sacar');
         kk.type = 'button'; kk.disabled = busy;
@@ -321,7 +307,7 @@
 
     // ── Claves de prueba ──
     root.append(el('h3', 'cap__h', 'Claves de prueba'));
-    root.append(el('p', 'cap__muted', 'Para que alguien pruebe la app un rato: la clave vence sola. El tiempo empieza a contar la primera vez que la use, no se muestra con la insignia del club y no cuenta como plantel.'));
+    root.append(el('p', 'cap__muted', 'Para que alguien pruebe la app un rato: la clave vence sola. El tiempo empieza a contar la primera vez que la use, no se muestra con la insignia de Haxtral y no suma en las estadísticas.'));
     const tform = el('form', 'cap__form');
     const tname = el('input', 'cap__input');
     tname.placeholder = 'Nombre (ej: Prueba Juan)';
@@ -376,7 +362,7 @@
         });
         const perm = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', 'Hacer permanente'); perm.type = 'button'; perm.disabled = busy;
         perm.addEventListener('click', async () => {
-          if (!await typedConfirm(`¿Pasar a ${t.name} a acceso común sin vencimiento? Pasa a contar como plantel (con la insignia).`, 'PERMANENTE')) return;
+          if (!await typedConfirm(`¿Pasar a ${t.name} a acceso común sin vencimiento? Pasa a ser un usuario más (con la insignia).`, 'PERMANENTE')) return;
           if (await act({ type: 'setTrial', name: t.name, minutes: 0 })) flash(`${t.name} ya no es de prueba.`);
         });
         const del = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', 'Quitar'); del.type = 'button'; del.disabled = busy;
@@ -426,14 +412,14 @@
 
   function goBtn(m, cls) {
     const go = el('button', cls || 'cap__btn cap__btn--sm cap__go', 'Ir a la sala →'); go.type = 'button';
-    go.title = `Entrar a «${m.room}» (sólo lo ves vos como admin, también con los socios)`;
+    go.title = `Entrar a «${m.room}» (sólo lo ves vos como admin, también con los invitados)`;
     go.addEventListener('click', () => { if (window.TLGoToRoom) { window.TLGoToRoom(m); close(); } });
     return go;
   }
 
   function tabPerson(root) {
     const m = (data.members || []).find((x) => x.name === person);
-    const back = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', '← Volver al plantel'); back.type = 'button';
+    const back = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', '← Volver a los usuarios'); back.type = 'button';
     back.style.alignSelf = 'flex-start';
     back.addEventListener('click', () => { person = null; paint(); });
     root.append(back);
@@ -449,8 +435,7 @@
     const info = el('div', 'cap__who');
     const nm = el('div', 'cap__name'); nm.append(document.createTextNode(m.name));
     const badge = (t, c) => nm.append(el('em', `cap__badge${c ? ` is-${c}` : ''}`, t));
-    if (m.self) badge('Vos', 'me'); if (m.trial) badge('Prueba', 'warn'); if (isSoc) badge('Socio', 'soc');
-    if (m.host) badge('Hostea'); if (m.rep) badge('Informes');
+    if (m.self) badge('Vos', 'me'); if (m.trial) badge('Prueba', 'warn'); if (isSoc) badge('Invitado', 'soc');
     const st = el('span', 'cap__state', m.online ? (m.room ? `En línea · en «${m.room}»` : 'En línea · en el menú') : (m.lastSeen ? `Último acceso ${ago(m.lastSeen)} · ${new Date(m.lastSeen).toLocaleString('es-AR')}` : 'Nunca entró'));
     st.style.whiteSpace = 'normal';
     info.append(nm, st);
@@ -473,7 +458,7 @@
     const t = (data.trials || []).find((x) => x.name === m.name);
     const rows = [['Última sala conocida', m.lastRoom ? `«${m.lastRoom}»` : '—']];
     const u = ((data.doc && data.doc.users) || []).find((x) => x && x.name === m.name);
-    rows.push(['Permisos', [m.host ? 'hostear' : '', m.rep ? 'ver informes' : '', isSoc ? 'socio (no suma stats, sólo lo ves vos)' : ''].filter(Boolean).join(' · ') || 'comunes']);
+    rows.push(['Permisos', isSoc ? 'invitado' : 'comunes']);
     if (t) rows.push(['Clave de prueba', !t.start ? `todavía no la usó · dura ${fmtDur(t.minutes)}` : (Date.now() >= t.end ? `venció ${ago(t.end)}` : `quedan ${fmtDur((t.end - Date.now()) / 60000)} de ${fmtDur(t.minutes)}`)]);
     if (u && u.at) rows.push(['Agregado', when(u.at)]);
     const sec = el('section', 'cap__sec'); sec.append(el('h3', 'cap__h', 'Detalle'));
@@ -487,10 +472,7 @@
       const q = el('section', 'cap__sec'); q.append(el('h3', 'cap__h', 'Acciones'));
       const acts = el('div', 'cap__acts'); acts.style.justifyContent = 'flex-start';
       const mk = (label, fn, on) => { const b = el('button', `cap__btn cap__btn--ghost cap__btn--sm${on ? ' cap__chip is-on' : ''}`, label); b.type = 'button'; b.disabled = busy; b.addEventListener('click', fn); acts.append(b); };
-      mk(isSoc ? 'Socio: sí' : 'Socio: no', async () => { if (await act({ type: 'setSocio', name: m.name, value: !isSoc })) flash(isSoc ? `${m.name} ya no es socio.` : `${m.name} quedó como socio.`); }, isSoc);
-      mk(m.rep ? 'Informes: sí' : 'Informes: no', async () => { if (await act({ type: 'setReports', name: m.name, value: !m.rep })) flash('Listo.'); }, m.rep);
-      if (!isSoc) mk(m.host ? 'Hostea: sí' : 'Hostea: no', async () => { if (await act({ type: 'setHost', name: m.name, value: !m.host })) flash('Listo.'); }, m.host);
-      mk(m.voz ? 'Voz: sí' : 'Voz: no', async () => { if (await act({ type: 'setVoice', name: m.name, value: !m.voz })) flash('Listo.'); }, m.voz);
+      mk(isSoc ? 'Invitado: sí' : 'Invitado: no', async () => { if (await act({ type: 'setSocio', name: m.name, value: !isSoc })) flash(isSoc ? `${m.name} ya no es invitado.` : `${m.name} quedó como invitado.`); }, isSoc);
       if (m.online) mk('Sacar ahora…', () => kickDialog(m));
       { const bt = !!(u && u.bt); mk(bt ? 'Beta: sí' : 'Beta: no', async () => { if (await act({ type: 'setBeta', name: m.name, value: !bt })) flash(bt ? `${m.name} vuelve a las versiones comunes.` : `${m.name} recibe las versiones beta.`); }, bt); }
       mk('Liberar PC', async () => { if (await act({ type: 'resetDevice', name: m.name })) { flash(`PC de ${m.name} liberada.`); loadPerson(m.name); } });
@@ -690,7 +672,7 @@
 
     sec('Versión mínima', '🏷');
     const latest = latestVersion();
-    root.append(el('p', 'cap__muted', `Quien tenga una versión más vieja queda bloqueado hasta actualizar (vos no). Tu versión: v${data.version}${latest ? ` · la más nueva en el plantel: v${latest}` : ''}. ${doc.minVersion ? `Ahora exige: v${doc.minVersion}.` : 'Ahora no se exige ninguna.'}`));
+    root.append(el('p', 'cap__muted', `Quien tenga una versión más vieja queda bloqueado hasta actualizar (vos no). Tu versión: v${data.version}${latest ? ` · la más nueva en uso: v${latest}` : ''}. ${doc.minVersion ? `Ahora exige: v${doc.minVersion}.` : 'Ahora no se exige ninguna.'}`));
     const form = el('form', 'cap__form');
     const v = el('input', 'cap__input'); v.placeholder = 'Ej: 1.0.49 (vacío = sin mínimo)'; v.value = doc.minVersion || ''; v.maxLength = 20;
     const m = el('input', 'cap__input'); m.placeholder = 'Mensaje (opcional)'; m.value = doc.minMessage || ''; m.maxLength = 200;
@@ -781,7 +763,7 @@
     const head = el('div', 'cap__head');
     const ttl = el('div', 'cap__ttl');
     ttl.append(el('span', 'cap__logo', '★'));
-    const tt = el('div'); tt.append(el('h2', null, 'Panel del admin'), el('small', null, 'Toda la Lecce · control del plantel'));
+    const tt = el('div'); tt.append(el('h2', null, 'Panel del admin'), el('small', null, 'Haxtral · control de usuarios'));
     ttl.append(tt);
     head.append(ttl);
     const tools = el('div', 'cap__tools');
@@ -801,7 +783,7 @@
     x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>';
     head.append(tools);
     const tabs = el('div', 'cap__tabs');
-    for (const [id, label] of [['plantel', 'Plantel'], ['avisos', 'Avisos'], ['seguridad', 'Seguridad'], ['acceso', 'Acceso y versión'], ['historial', 'Historial']]) {
+    for (const [id, label] of [['plantel', 'Usuarios'], ['avisos', 'Avisos'], ['seguridad', 'Seguridad'], ['acceso', 'Acceso y versión'], ['historial', 'Historial']]) {
       const b = el('button', 'cap__tab', label); b.type = 'button'; b.dataset.tab = id;
       b.addEventListener('click', () => { tab = id; paint(); if (id === 'seguridad') loadSec(); });
       tabs.append(b);
