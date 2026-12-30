@@ -9200,6 +9200,27 @@ function pitchOutsideColor(field) {
  * y los arcos van después (los dibuja el cache), así que no hace falta cuidarlos.
  */
 const lineMasks = new Map();
+
+/** Si `putImageData` pide el color ya multiplicado por la transparencia (ver `lineMaskFor`). Se prueba una sola vez. */
+let putPremul = null;
+function putNeedsPremul(doc) {
+  if (putPremul !== null) return putPremul;
+  putPremul = false;
+  try {
+    // De 300 px: los lienzos chicos no pasan por la placa y ahí no falla.
+    const mk = () => { const c = doc.createElement('canvas'); c.width = c.height = 300; return c; };
+    const from = mk(), to = mk();
+    const f = from.getContext('2d'), t = to.getContext('2d');
+    const im = f.createImageData(300, 300);
+    for (let i = 0; i < im.data.length; i += 4) { im.data[i] = 200; im.data[i + 3] = 128; }
+    f.putImageData(im, 0, 0);
+    t.fillStyle = '#000'; t.fillRect(0, 0, 300, 300);
+    t.drawImage(from, 0, 0);
+    putPremul = t.getImageData(150, 150, 1, 1).data[0] > 150; // bien = 100, mal = 200
+  } catch (e) { /* queda en lo normal */ }
+  return putPremul;
+}
+
 function lineMaskFor(ctx, world, bounds, stadium, w, h) {
   const k = Math.hypot(world.a, world.b);
   if (!(k > 0)) return null;
@@ -9253,20 +9274,20 @@ function lineMaskFor(ctx, world, bounds, stadium, w, h) {
   lums.sort((a, b) => a - b);
   const grass = lums[lums.length >> 1];
   /*
-   * El césped de HaxBall tiene textura: sus píxeles se alejan del valor medio
-   * más de 22 y entraban a la máscara como si fueran líneas. Con tu imagen de
-   * césped eso se pintaba encima como una neblina verde (la foto se veía
-   * lavada y de otro color). El piso del umbral sube con lo que varía el
-   * césped de esta cancha (el 85 % más parejo de las muestras); las líneas,
-   * que son mucho más claras u oscuras, pasan igual.
+   * Lo que no es línea va en CERO, color incluido. Con el dibujo por placa,
+   * Electron 13 toma lo que entra por `putImageData` como si ya viniera
+   * multiplicado por su transparencia: un píxel transparente que conserva el
+   * verde del pasto no queda invisible, se SUMA a lo de abajo. Esa era la
+   * neblina verde sobre tu foto (medido: foto negra → 113,140,90, el pasto).
    */
-  const devs = lums.map((l) => Math.abs(l - grass)).sort((a, b) => a - b);
-  const noise = devs[Math.floor(devs.length * 0.85)] || 0;
-  const lo = Math.min(80, Math.max(22, noise * 1.6 + 8));
-  const hi = lo + 26;
+  const pre = putNeedsPremul(ctx.canvas.ownerDocument);
   for (let i = 0; i < px.length; i += 4) {
     const dl = Math.abs(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2] - grass);
-    px[i + 3] = dl <= lo ? 0 : dl >= hi ? 255 : Math.round(((dl - lo) / (hi - lo)) * 255);
+    if (dl <= 22) { px[i] = px[i + 1] = px[i + 2] = px[i + 3] = 0; continue; }
+    if (dl >= 48) { px[i + 3] = 255; continue; }
+    const al = (dl - 22) / 26;
+    if (pre) { px[i] *= al; px[i + 1] *= al; px[i + 2] *= al; }
+    px[i + 3] = Math.round(al * 255);
   }
   const doc = ctx.canvas.ownerDocument;
   const off = doc.createElement('canvas');
@@ -9341,6 +9362,17 @@ function paintSurface(ctx, w, h, stadium) {
   return true;
 }
 
+/** Oscurece (negativo) o aclara toda la superficie, sin ensuciar los colores. */
+function paintLevel(ctx, w, h, amount) {
+  const v = Math.round(255 * (1 - Math.abs(amount)));
+  const gray = amount < 0 ? v : 255 - v;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = amount < 0 ? 'multiply' : 'screen';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = `rgb(${gray},${gray},${gray})`;
+  ctx.fillRect(0, 0, w, h);
+}
+
 /**
  * Repinta la cancha recién dibujada. Ver el bloque de arriba.
  *
@@ -9403,7 +9435,10 @@ function skinPitch(ctx, w, h, stadium, floor3d) {
     brightness = tex.lum || 0;
   }
   // El brillo del menú de TL se suma al de la cancha (que sólo vale con color propio).
-  brightness = surfOn ? 0 : Math.max(-0.6, Math.min(0.6, brightness + (visual.bright || 0)));
+  // Con tu imagen, la luz vale sólo para el afuera (como en la vista previa): va antes de la foto, que tapa el campo.
+  const level = Math.max(-0.6, Math.min(0.6, brightness + (visual.bright || 0)));
+  const outLevel = imgOn && !surfReal ? level : 0;
+  brightness = surfOn ? 0 : level;
   if (!field && !outside && !brightness && !stripes && !tex && !visual.crest && !visual.light && !pimg && !relief && !veil && !tone) return;
 
   /*
@@ -9430,6 +9465,7 @@ function skinPitch(ctx, w, h, stadium, floor3d) {
   // Tu imagen de césped: adentro del campo, opaca y con sus colores; las líneas
   // de la cancha encima (las originales, sin tocar).
   if (pimg && bounds) {
+    if (outLevel) paintLevel(ctx, w, h, outLevel);
     ctx.save();
     try {
       ctx.globalCompositeOperation = 'source-over';
@@ -9503,15 +9539,7 @@ function skinPitch(ctx, w, h, stadium, floor3d) {
    * encima haría lo mismo de lejos y aplastaría el contraste de las líneas, que
    * es justo lo que no se quiere perder.
    */
-  if (brightness) {
-    const level = Math.round(255 * (1 - Math.abs(brightness)));
-    const gray = brightness < 0 ? level : 255 - level;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = brightness < 0 ? 'multiply' : 'screen';
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = `rgb(${gray},${gray},${gray})`;
-    ctx.fillRect(0, 0, w, h);
-  }
+  if (brightness) paintLevel(ctx, w, h, brightness);
 
   // Contraste: la superficie se redibuja sobre sí misma con el filtro. Una vez
   // por cache del estadio, no por cuadro.
@@ -14371,7 +14399,6 @@ function attachHotkeys(doc) {
   doc.addEventListener('keydown', onKeyDown, HOTKEY_OPTS);
   doc.removeEventListener('keyup', onKeyUp, HOTKEY_OPTS);
   doc.addEventListener('keyup', onKeyUp, HOTKEY_OPTS);
-  attachChatCommands(doc);
   attachChatCommands(doc);
   // El cartel de teclas mira lo mismo, pero sin tocar el evento.
   watchKeystrokes(doc);

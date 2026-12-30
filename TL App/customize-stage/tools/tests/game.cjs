@@ -460,6 +460,33 @@ ${SUM}
     }
   }
 
+  /* ── Tu imagen de césped: la máscara de líneas no lleva el color del pasto ── */
+  {
+    const code = between(GP, 'const lineMasks = new Map();', '/** La máscara de líneas pintada de un color');
+    const p = await browser.newPage();
+    const r = await p.evaluate((src) => {
+      const put = CanvasRenderingContext2D.prototype.putImageData;
+      let mask = null;
+      CanvasRenderingContext2D.prototype.putImageData = function (im, x, y) { mask = im; return put.call(this, im, x, y); };
+      const fn = new Function('visual', 'flatGraphicsEnabled', src + ';return lineMaskFor;')({ lineColor: '', pitchLine: 1 }, false);
+      const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 700;
+      const c = cv.getContext('2d', { alpha: false });
+      c.fillStyle = '#718c5a'; c.fillRect(0, 0, 1200, 700);
+      c.setTransform(1.3, 0, 0, 1.3, 600, 350);
+      c.strokeStyle = '#C7E6BD'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -200); c.lineTo(0, 200); c.stroke();
+      const world = c.getTransform();
+      const lm = fn(c, world, { halfW: 370, halfH: 170 }, {}, 1200, 700);
+      let dirty = 0;
+      for (let i = 0; i < mask.data.length; i += 4) if (!mask.data[i + 3] && (mask.data[i] || mask.data[i + 1] || mask.data[i + 2])) dirty++;
+      c.fillStyle = '#000'; c.fillRect(-370, -170, 740, 340);
+      c.setTransform(world.multiply(lm.M.inverse())); c.drawImage(lm.canvas, 0, 0);
+      const at = (x, y) => [...c.getImageData(600 + 1.3 * x, 350 + 1.3 * y, 1, 1).data].slice(0, 3);
+      return { dirty, foto: at(-200, 50), linea: at(0, -120) };
+    }, code);
+    check('imagen de cancha: la foto no se mezcla con el pasto y las líneas quedan', r.dirty === 0 && r.foto.every((v) => v === 0) && r.linea[1] > 200, JSON.stringify(r));
+    await p.close();
+  }
+
   /* ── El parche del juego (si hay un bundle a mano) ───────────── */
   const bundle = process.env.HB_BUNDLE;
   if (bundle && fs.existsSync(bundle)) {
