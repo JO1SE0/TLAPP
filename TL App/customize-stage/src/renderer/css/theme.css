@@ -230,7 +230,7 @@ svg { display: block; }
  * una monoespaciada sólo para ese rango: alineadas y del mismo grosor.
  */
 @font-face {
-  font-family: "TVM Box";
+  font-family: "TL Box";
   src: local("Cascadia Mono"), local("Consolas"), local("Lucida Console"), local("DejaVu Sans Mono");
   unicode-range: U+2010-2015, U+2500-257F, U+2580-259F, U+25A0-25FF;
 }

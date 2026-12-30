@@ -269,7 +269,7 @@ const BRAND_ACCENT = '#8c702a';
  *
  * Los temas con `accent: null` adoptan el que eligió el usuario, pero la
  * tarjeta NO puede usar ése: al cambiar de tema se teñían también las vistas
- * previas de los demás —ponías Carmesí y la barrita de TVM se volvía roja—.
+ * previas de los demás —ponías Carmesí y la barrita del Clásico se volvía roja—.
  * Cada tarjeta muestra siempre un color fijo y representativo del tema.
  */
 function preview(p) {

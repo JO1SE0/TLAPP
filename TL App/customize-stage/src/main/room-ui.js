@@ -3,7 +3,7 @@
 /**
  * Lo que el cliente AGREGA a la sala de HaxBall: la moderación por grupo, los
  * botones de kick/ban de cada fila, lo que suma al menú de un jugador, las
- * insignias de TVM/VIP/amigo y la fila de un VIP.
+ * insignias de TL App/VIP/amigo y la fila de un VIP.
  *
  * ── Por qué vive aparte de `themes.js` ──────────────────────────────────────
  *

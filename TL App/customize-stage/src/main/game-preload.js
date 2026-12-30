@@ -190,16 +190,16 @@ function readStorage(key) {
   }
 }
 
-let _isTVMSyncingStorage = false;
+let _isSyncingStorage = false;
 function writeStorage(key, value) {
   try {
     if (localStorage.getItem(key) === value) return false;
-    _isTVMSyncingStorage = true;
+    _isSyncingStorage = true;
     localStorage.setItem(key, value);
-    _isTVMSyncingStorage = false;
+    _isSyncingStorage = false;
     return true;
   } catch {
-    _isTVMSyncingStorage = false;
+    _isSyncingStorage = false;
     return false; // modo privado o storage lleno
   }
 }
@@ -209,7 +209,7 @@ function writeStorage(key, value) {
 const origSetItem = Storage.prototype.setItem;
 Storage.prototype.setItem = function(key, value) {
   origSetItem.call(this, key, value);
-  if (_isTVMSyncingStorage) return;
+  if (_isSyncingStorage) return;
   
   if (this === localStorage) {
     const patch = haxball.fromStorage((k) => k === key ? value : null);
@@ -380,7 +380,7 @@ function buildLiveSettingsIndex(cfg) {
         const setting = selfKey && haxball.SETTINGS.find(s => s.key === selfKey);
         if (setting && setting.type === 'range') value = Number(haxball.normalize(setting, value));
         const result = origSetter.call(this, value);
-        if (_isTVMSyncingLive) return result;
+        if (_isSyncingLive) return result;
         if (setting) reportGameSetting(setting.id, haxball.normalize(setting, this[getter]()));
         return result;
       };
@@ -410,7 +410,7 @@ function liveSettings(doc) {
  * @param {Document} doc
  * @param {Record<string,string>} values  lo mismo que va al localStorage
  */
-let _isTVMSyncingLive = false;
+let _isSyncingLive = false;
 let pendingGameSettings = {}, gameSettingsTimer = null;
 function reportGameSetting(id, value) {
   if (state.config.game[id] === value) return;
@@ -427,7 +427,7 @@ function applyGameSettingsLive(doc, values) {
   if (!index) return 0;
 
   let changed = 0;
-  _isTVMSyncingLive = true;
+  _isSyncingLive = true;
   for (const [key, raw] of Object.entries(values)) {
     const entry = index.get(key);
     if (!entry) continue;
@@ -441,7 +441,7 @@ function applyGameSettingsLive(doc, values) {
       /* una opción rara no puede tumbar a las demás */
     }
   }
-  _isTVMSyncingLive = false;
+  _isSyncingLive = false;
   return changed;
 }
 
@@ -14409,7 +14409,6 @@ function attachHotkeys(doc) {
  * ------------------------------------------------------------------ *
  *   /anim ⚽🔥⭐   → avatar animado con esos cuadros
  *   /anim off      → lo detiene
- *   /tvm           → recuerda los comandos
  *
  * Antes esto se enganchaba al <input> del chat en cuanto aparecía un documento
  * de juego nuevo. Pero el chat no existe hasta que entrás a una sala, así que
@@ -14419,7 +14418,7 @@ function attachHotkeys(doc) {
  * Ahora escucha en el documento, en fase de captura, así que funciona sin
  * importar cuándo se monte el chat y corre antes que el manejador de HaxBall.
  */
-const COMMANDS = /^\/(anim|tvm)\b\s*(.*)$/i;
+const COMMANDS = /^\/(anim)\b\s*(.*)$/i;
 const commandDocs = new WeakSet();
 
 function attachChatCommands(doc) {
@@ -14469,8 +14468,7 @@ const SLASH_COMMANDS = [
   { name: 'checksum', args: '', text: 'Muestra si el estadio es de fábrica o su checksum.' },
   { name: 'extrapolation', args: '<ms>', text: 'Extrapolación local (de -200 a 1000 ms).' },
   { name: 'handicap', args: '<ms>', text: 'Ping extra a propósito (de 0 a 300 ms).' },
-  { name: 'anim', args: '<emojis|off>', text: 'Avatar animado del cliente: /anim ⚽🔥', club: true },
-  { name: 'tvm', args: '', text: 'Ayuda de los comandos del cliente.', club: true }
+  { name: 'anim', args: '<emojis|off>', text: 'Avatar animado del cliente: /anim ⚽🔥', club: true }
 ];
 const slashDocs = new WeakSet();
 
@@ -14615,12 +14613,7 @@ function attachSlashHelp(doc) {
 }
 
 function runCommand(name, args) {
-  if (name === 'tvm') {
-    notify('Comandos: /anim ⚽🔥 para animar el avatar · /anim off para parar');
-    return;
-  }
-
-  // /anim
+  if (name !== 'anim') return;
   if (!args || /^(off|stop|no)$/i.test(args)) {
     stopAvatar();
     ipcRenderer.send('game:avatar-saved', { animated: false });
@@ -15840,7 +15833,7 @@ function boot() {
     state.displayHz = res.data.displayHz || 60;
     state.devMode = !!res.data.devMode;
   } catch (err) {
-    console.error('[TVM] no se pudo obtener la configuración:', err);
+    console.error('[TL App] no se pudo obtener la configuración:', err);
     return;
   }
 
@@ -16131,6 +16124,6 @@ try {
   boot();
 } catch (err) {
   const detail = err && err.message ? err.message : String(err);
-  console.error('[TVM] el arranque del juego falló:', err);
+  console.error('[TL App] el arranque del juego falló:', err);
   log('error', `el arranque del juego falló: ${detail}`, 'juego');
 }

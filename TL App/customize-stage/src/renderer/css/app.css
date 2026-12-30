@@ -2756,10 +2756,10 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 6px; }
   display: flex;
   align-items: center;
   gap: 8px;
-  /* "TVM Box" va primero pero sólo aplica a los caracteres de raya (tiene
+  /* "TL Box" va primero pero sólo aplica a los caracteres de raya (tiene
      unicode-range), y "Segoe UI Emoji" antes que Symbol para que ⚪🔵 salgan
      en color y no en la versión monocroma, que además tiene otra métrica. */
-  font-family: "TVM Box", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", "Cambria Math", system-ui, sans-serif;
+  font-family: "TL Box", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", "Cambria Math", system-ui, sans-serif;
   line-height: 1.2;
   font-variant-emoji: emoji;
 }

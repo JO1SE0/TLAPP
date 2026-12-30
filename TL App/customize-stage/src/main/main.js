@@ -182,8 +182,8 @@ function envFlag(name) {
  * presentar y lo único que queda es el costo.
  */
 function unlockFpsSupported() {
-  if (envFlag('TVM_LOCK_FPS')) return false;
-  if (envFlag('TVM_UNLOCK_FPS')) return true;
+  if (envFlag('TL_LOCK_FPS')) return false;
+  if (envFlag('TL_UNLOCK_FPS')) return true;
   const major = parseInt(String(process.versions.electron || '0').split('.')[0], 10) || 0;
   return major > 0 && major < UNLOCK_FPS_MAX_ELECTRON;
 }
@@ -918,7 +918,7 @@ function filterRequests(partition) {
       return callback({ cancel: true });
     }
 
-    if (isGameBundle(url) && !envFlag('TVM_NO_GAME_PATCH')) {
+    if (isGameBundle(url) && !envFlag('TL_NO_GAME_PATCH')) {
       // Contesta en el acto, siempre. Ver el comentario de `serveGameBundle`:
       // demorar este `callback` es lo que tiraba abajo el proceso principal.
       return serveGameBundle(details.url, callback);
