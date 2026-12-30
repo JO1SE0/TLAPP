@@ -22,6 +22,7 @@
  */
 
 const identity = require('./identity');
+const fbauth = require('./fbauth');
 
 const BEAT_MS = 6000;            // cada cuánto se renueva el casillero propio
 const MEMBERS_MS = 3000;         // cada cuánto se lee quién está
@@ -50,7 +51,7 @@ async function call(url, method, body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
+    const res = await fetch(await fbauth.sign(url), {
       method,
       signal: controller.signal,
       headers: body !== undefined ? { 'content-type': 'application/json' } : undefined,

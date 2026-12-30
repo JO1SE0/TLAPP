@@ -16,6 +16,7 @@
  */
 
 const identity = require('./identity');
+const fbauth = require('./fbauth');
 
 const EVERY_MS = 25000;
 /** Un casillero sigue vivo mientras su hora siga cambiando: se mide con el reloj PROPIO. */
@@ -45,13 +46,13 @@ async function call(url, method, body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
+    const res = await fetch(await fbauth.sign(url), {
       method,
       signal: controller.signal,
       headers: body ? { 'content-type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) { const err = new Error(`HTTP ${res.status}`); err.status = res.status; throw err; }
     return method === 'GET' ? await res.json() : null;
   } finally { clearTimeout(timer); }
 }
@@ -323,7 +324,7 @@ async function online(ctx) {
   let data = {};
   let skew = 0;
   try {
-    const res = await fetch(`${base}/online.json`, { signal: controller.signal });
+    const res = await fetch(await fbauth.sign(`${base}/online.json`), { signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     data = (await res.json()) || {};
     const d = res.headers && res.headers.get ? Date.parse(res.headers.get('date') || '') : NaN;
@@ -415,7 +416,7 @@ async function readStats(ctx) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let data = {};
   try {
-    const res = await fetch(`${base}/stats.json`, { signal: controller.signal });
+    const res = await fetch(await fbauth.sign(`${base}/stats.json`), { signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     data = (await res.json()) || {};
   } finally { clearTimeout(timer); }
@@ -486,18 +487,30 @@ function sseParser(onEvent) {
 function netOpen(url, onChunk, onEnd) {
   const { net } = require('electron');
   let done = false;
+  let req = null;
   const end = (why) => { if (!done) { done = true; onEnd(why); } };
-  const req = net.request({ url, method: 'GET', redirect: 'follow' });
-  req.setHeader('Accept', 'text/event-stream');
-  req.on('response', (res) => {
-    if (res.statusCode !== 200) { end(`HTTP ${res.statusCode}`); return; }
-    res.on('data', (b) => onChunk(b.toString('utf8')));
-    res.on('end', () => end('se cerró'));
-    res.on('error', (e) => end(e && e.message));
-  });
-  req.on('error', (e) => end(e && e.message));
-  req.end();
-  return () => { done = true; try { req.abort(); } catch { /* ya estaba */ } };
+  const abort = () => { try { if (req) req.abort(); } catch { /* ya estaba */ } };
+  fbauth.sign(url).then((signed) => {
+    if (done) return;
+    req = net.request({ url: signed, method: 'GET', redirect: 'follow' });
+    req.setHeader('Accept', 'text/event-stream');
+    req.on('response', (res) => {
+      if (res.statusCode !== 200) { end(`HTTP ${res.statusCode}`); return; }
+      res.on('data', (b) => {
+        if (done) return;
+        const text = b.toString('utf8');
+        // El pase dura una hora: al vencer, Firebase avisa y corta. Se termina la
+        // conexión para que quien escucha la vuelva a abrir, ya con el pase nuevo.
+        if (/^event: *(auth_revoked|cancel)/m.test(text)) { end('pase vencido'); abort(); return; }
+        onChunk(text);
+      });
+      res.on('end', () => end('se cerró'));
+      res.on('error', (e) => end(e && e.message));
+    });
+    req.on('error', (e) => end(e && e.message));
+    req.end();
+  }).catch((e) => end(e && e.message));
+  return () => { done = true; abort(); };
 }
 
 /**

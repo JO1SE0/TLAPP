@@ -35,6 +35,8 @@
  */
 
 const FEED_URL = 'https://github.com/JO1SE0/TLAPP/releases/latest/download/updates.json';
+/** Versiones para probar: un Release fijo («beta») que se pisa con cada una. Sólo lo miran los anotados. */
+const BETA_URL = 'https://github.com/JO1SE0/TLAPP/releases/download/beta/updates.json';
 const CHANNEL = 'stable';
 
 const fs = require('fs');
@@ -86,15 +88,42 @@ async function fetchJson(url) {
   }
 }
 
-/** @param {string} currentVersion */
-async function check(currentVersion) {
+/**
+ * La versión que le toca: la común o, si está anotado en las beta, la más nueva de
+ * las dos. Así, cuando sale la definitiva, el que probaba la beta también pasa.
+ */
+async function pick(beta) {
+  const read = (feed, ch) => (feed && feed.channels && feed.channels[ch]) || (ch === CHANNEL ? feed : null);
+  const [main, test] = await Promise.all([
+    fetchJson(FEED_URL).catch((err) => { if (!beta) throw err; return null; }),
+    beta ? fetchJson(BETA_URL).catch(() => null) : null
+  ]);
+  const a = read(main, CHANNEL), b = read(test, 'beta');
+  if (b && b.version && (!a || !a.version || compareVersions(b.version, a.version) > 0)) return { ...b, beta: true };
+  if (!a) throw new Error('No se pudo consultar si hay versiones nuevas.');
+  return a;
+}
+
+/** Huella de cada versión publicada (`asar` del feed), para saber si una app fue modificada. */
+async function official() {
+  const out = {};
+  for (const [url, ch] of [[FEED_URL, CHANNEL], [BETA_URL, 'beta']]) {
+    try {
+      const e = ((await fetchJson(url)).channels || {})[ch];
+      if (!e) continue;
+      for (const [v, h] of Object.entries({ ...(e.builds || {}), [e.version]: e.asar })) if (/^[0-9a-f]{16}$/.test(String(h))) out[v] = out[v] ? `${out[v]} ${h}` : h; // la beta y la definitiva pueden llevar el mismo número
+    } catch { /* sin ese canal */ }
+  }
+  return out;
+}
+
+/** @param {string} currentVersion @param {boolean} beta */
+async function check(currentVersion, beta) {
   if (!FEED_URL) {
     return { status: 'uptodate', current: currentVersion, latest: currentVersion, notes: '', size: null, canDownload: false,
       message: 'Las actualizaciones automáticas están desactivadas en TL App.' };
   }
-  assertHttps(FEED_URL, 'El feed');
-  const feed = await fetchJson(FEED_URL);
-  const entry = (feed.channels && feed.channels[CHANNEL]) || feed;
+  const entry = await pick(beta);
   if (!entry || !entry.version) throw new Error('El feed no incluye un campo "version".');
 
   const behind = compareVersions(entry.version, currentVersion) > 0;
@@ -107,10 +136,11 @@ async function check(currentVersion) {
     current: currentVersion,
     latest: entry.version,
     notes: entry.notes ? String(entry.notes).slice(0, 2000) : '',
+    beta: entry.beta === true,
     size: Number(entry.size) || null,
     canDownload,
     message: behind
-      ? `Hay una versión nueva: ${entry.version} (tenés la ${currentVersion})`
+      ? `Hay una versión ${entry.beta ? 'beta' : 'nueva'}: ${entry.version} (tenés la ${currentVersion})`
       : `Estás en la última versión (${currentVersion}).`
   };
 }
@@ -125,10 +155,9 @@ async function check(currentVersion) {
  * @param {string} targetDir      dónde dejar el archivo
  * @param {(p:{received:number,total:number|null,percent:number|null}) => void} onProgress
  */
-async function download(currentVersion, targetDir, onProgress) {
+async function download(currentVersion, targetDir, onProgress, beta) {
   if (!FEED_URL) throw new Error('Las actualizaciones automáticas están desactivadas.');
-  const feed = await fetchJson(FEED_URL);
-  const entry = (feed.channels && feed.channels[CHANNEL]) || feed;
+  const entry = await pick(beta);
   if (!entry || !entry.version) throw new Error('El feed no incluye un campo "version".');
   if (compareVersions(entry.version, currentVersion) <= 0) throw new Error('Ya estás en la última versión.');
   if (!entry.url) throw new Error('El feed no incluye la URL del instalador.');
@@ -208,4 +237,4 @@ function safeUnlink(file) {
   }
 }
 
-module.exports = { check, download, compareVersions, FEED_URL };
+module.exports = { pick, official, check, download, compareVersions, FEED_URL };

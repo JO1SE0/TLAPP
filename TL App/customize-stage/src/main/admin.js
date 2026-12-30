@@ -10,6 +10,9 @@ const identity = require('./identity');
 const presence = require('./presence');
 const access = require('./access');
 const kick = require('./kick');
+const fbauth = require('./fbauth');
+const fbrules = require('./fbrules');
+const logins = require('./logins');
 /** Tope de admin/state/p en las reglas de Firebase (dejar un poco de margen). */
 const STATE_MAX = 58000;
 
@@ -54,6 +57,9 @@ function describe(action, extra) {
       return { text: `${to ? `Mensaje a ${to}` : action.urgent ? 'Aviso URGENTE' : 'Aviso'}: ${cleanText(action.title || action.text, 50)}${when}`, who: to };
     }
     case 'removeNotice': return { text: 'Borró un aviso', who: '' };
+    case 'setBeta': return { text: action.value === true ? `Anotó a ${n} en las versiones beta` : `Sacó a ${n} de las versiones beta`, who: n };
+    case 'banPc': return { text: `Vetó la PC de ${n}`, who: n };
+    case 'unbanPc': return { text: `Levantó el veto de la PC de ${n}`, who: n };
     case 'setHooks': return { text: 'Cambió los avisos a Discord', who: '' };
     case 'kick': return { text: `${action.mode === 'app' ? `Le cerró la app a ${n}` : `Sacó a ${n} de la sala`}${cleanText(action.why, 120) ? ` («${cleanText(action.why, 120)}»)` : ''}`, who: n };
     default: return { text: String(action.type || 'Acción'), who: '' };
@@ -63,7 +69,7 @@ function describe(action, extra) {
 /** Para deshacer: lo último que se hizo, mientras la app siga abierta (15 min). */
 let undoSnap = null;
 const UNDO_MS = 15 * 60 * 1000;
-const SNAP_KEYS = ['enabled', 'users', 'removed', 'notices', 'minVersion', 'minMessage', 'forceUpdate', 'history', 'hooks'];
+const SNAP_KEYS = ['enabled', 'users', 'removed', 'notices', 'minVersion', 'minMessage', 'forceUpdate', 'history', 'hooks', 'bannedPcs'];
 const snapshotOf = (cur) => JSON.parse(JSON.stringify(SNAP_KEYS.reduce((o, k) => { o[k] = cur[k]; return o; }, {})));
 const undoInfo = () => (undoSnap && Date.now() - undoSnap.at < UNDO_MS ? { label: undoSnap.label, at: undoSnap.at } : null);
 
@@ -71,14 +77,15 @@ const undoInfo = () => (undoSnap && Date.now() - undoSnap.at < UNDO_MS ? { label
 function applyAction(cur, action, myPub) {
   const doc = {
     enabled: cur.enabled === true,
-    users: cur.users.map((u) => ({ name: u.name, hash: u.hash, pub: u.pub, epoch: Number(u.epoch) || 0, banned: Array.isArray(u.banned) ? u.banned.slice(-5) : [], ...(Number(u.trial) > 0 ? { trial: Number(u.trial) } : {}), ...(u.rep === true ? { rep: true } : {}), ...(u.host === true ? { host: true } : {}), ...(u.ext === true ? { ext: true } : {}), ...(u.soc === true ? { soc: true } : {}), ...(typeof u.voz === 'boolean' ? { voz: u.voz } : {}) })),
+    users: cur.users.map((u) => ({ name: u.name, hash: u.hash, pub: u.pub, epoch: Number(u.epoch) || 0, banned: Array.isArray(u.banned) ? u.banned.slice(-5) : [], ...(Number(u.trial) > 0 ? { trial: Number(u.trial) } : {}), ...(u.rep === true ? { rep: true } : {}), ...(u.host === true ? { host: true } : {}), ...(u.ext === true ? { ext: true } : {}), ...(u.soc === true ? { soc: true } : {}), ...(typeof u.voz === 'boolean' ? { voz: u.voz } : {}), ...(u.bt === true ? { bt: true } : {}) })),
     removed: (cur.removed || []).slice(),
     notices: cur.notices.slice(),
     minVersion: cur.minVersion || '',
     minMessage: cur.minMessage || '',
     forceUpdate: cur.source === 'captain' ? cur.forceUpdate === true : false,
     history: (cur.history || []).slice(-199),
-    hooks: { ...(cur.hooks || {}) }
+    hooks: { ...(cur.hooks || {}) },
+    bannedPcs: (cur.bannedPcs || []).slice(-100)
   };
   let extra = null;
   switch (action && action.type) {
@@ -154,14 +161,14 @@ function applyAction(cur, action, myPub) {
       if (!target) throw new Error('No encontré a esa persona.');
       if (target.pub === myPub) throw new Error('No podés sacarte a vos mismo.');
       doc.users = doc.users.filter((u) => u !== target);
-      doc.removed = [...doc.removed.filter((u) => u.name !== target.name), { name: target.name, hash: target.hash, pub: target.pub, epoch: target.epoch, banned: target.banned || [], trial: target.trial || 0, rep: target.rep === true, host: target.host === true, ext: target.ext === true, soc: target.soc === true, ...(typeof target.voz === 'boolean' ? { voz: target.voz } : {}), at: Date.now() }].slice(-100);
+      doc.removed = [...doc.removed.filter((u) => u.name !== target.name), { name: target.name, hash: target.hash, pub: target.pub, epoch: target.epoch, banned: target.banned || [], trial: target.trial || 0, rep: target.rep === true, host: target.host === true, ext: target.ext === true, soc: target.soc === true, ...(typeof target.voz === 'boolean' ? { voz: target.voz } : {}), ...(target.bt === true ? { bt: true } : {}), at: Date.now() }].slice(-100);
       break;
     }
     case 'restoreUser': {
       const back = doc.removed.find((u) => String(u.name).toLowerCase() === String(action.name || '').toLowerCase());
       if (!back) throw new Error('No encontré a esa persona entre los quitados.');
       doc.removed = doc.removed.filter((u) => u !== back);
-      doc.users.push({ name: back.name, hash: back.hash, pub: back.pub, epoch: (Number(back.epoch) || 0) + 1, banned: back.banned || [], ...(Number(back.trial) > 0 ? { trial: Number(back.trial) } : {}), ...(back.rep === true ? { rep: true } : {}), ...(back.host === true ? { host: true } : {}), ...(back.ext === true ? { ext: true } : {}), ...(back.soc === true ? { soc: true } : {}), ...(typeof back.voz === 'boolean' ? { voz: back.voz } : {}) });
+      doc.users.push({ name: back.name, hash: back.hash, pub: back.pub, epoch: (Number(back.epoch) || 0) + 1, banned: back.banned || [], ...(Number(back.trial) > 0 ? { trial: Number(back.trial) } : {}), ...(back.rep === true ? { rep: true } : {}), ...(back.host === true ? { host: true } : {}), ...(back.ext === true ? { ext: true } : {}), ...(back.soc === true ? { soc: true } : {}), ...(typeof back.voz === 'boolean' ? { voz: back.voz } : {}), ...(back.bt === true ? { bt: true } : {}) });
       break;
     }
     case 'changeKey': {
@@ -207,6 +214,22 @@ function applyAction(cur, action, myPub) {
     case 'removeNotice':
       doc.notices = doc.notices.filter((n) => String(n.id) !== String(action.id));
       break;
+    case 'setBeta': {
+      const target = doc.users.find((u) => String(u.name).toLowerCase() === String(action.name || '').toLowerCase());
+      if (!target) throw new Error('No encontré a esa persona.');
+      if (action.value === true) target.bt = true; else delete target.bt;
+      break;
+    }
+    case 'banPc': {
+      const h = String(action.pc || '');
+      if (!/^[0-9a-f]{16}$/.test(h)) throw new Error('No tengo la huella de esa PC.');
+      if (h === action.myPc) throw new Error('Esa es tu PC: no la podés vetar.');
+      doc.bannedPcs = [...doc.bannedPcs.filter((x) => x.h !== h), { h, n: cleanText(action.name, 30), t: Date.now() }].slice(-100);
+      break;
+    }
+    case 'unbanPc':
+      doc.bannedPcs = doc.bannedPcs.filter((x) => x.h !== String(action.pc || ''));
+      break;
     case 'setHooks':
       doc.hooks = require('./diagnostics').cleanHooks(action.hooks, doc.hooks);
       break;
@@ -245,6 +268,7 @@ async function run(action) {
   let doc;
   let extra = null;
   let entry;
+  if (action && action.type === 'banPc') action = { ...action, myPc: await logins.hardware() };
   if (action && action.type === 'kick') await kick.send(action.name, action.mode, action.why);
   if (action && action.type === 'undo') {
     if (!undoInfo()) throw new Error('Ya no hay nada para deshacer.');
@@ -270,6 +294,8 @@ async function run(action) {
   const raw = { p, s: id.sign(p) };
   await presence.call(`${url}/admin/state.json`, 'PUT', raw);
   await access.adoptAdmin(raw);
+  if (extra && extra.key) await enableKey(url, extra.key).catch(() => {});
+  if (['removeUser', 'changeKey', 'undo'].includes(action.type)) syncAccounts().catch(() => {});
   if (action.type !== 'kick') undoSnap = action.type === 'undo' ? null : { snap: before, label: entry.text, who: entry.who, at: Date.now() };
   // Liberada la PC o cambiada la clave, la alerta ya no corresponde.
   if (action.type === 'resetDevice' || action.type === 'changeKey') {
@@ -277,6 +303,76 @@ async function run(action) {
     if (pid) presence.call(`${url}/alerts/${pid}.json`, 'DELETE').catch(() => {});
   }
   return { doc: access.getEffective(), extra };
+}
+
+/** Una clave nueva queda habilitada en la base en el acto (ver fbauth.js). */
+async function enableKey(url, key) {
+  if (!fbauth.enabled()) return;
+  await fbauth.ensure(key);
+  await presence.call(`${url}/who/${fbauth.midOf(key)}.json`, 'PUT', identity.fromKey(key).pid);
+}
+
+/**
+ * Pone al día quién puede usar la base: habilita a los que se presentaron con su
+ * clave (la firma tiene que ser de alguien de la lista) y saca a los que ya no están.
+ * Corre sola cada minuto en la app del admin.
+ */
+async function syncAccounts() {
+  const url = presence.cleanUrl(access.presenceUrl());
+  if (!access.isCaptain() || !url || !fbauth.enabled() || !fbauth.current()) return null;
+  const cur = access.getEffective();
+  const pubs = new Map();
+  for (const u of cur.users) if (u && u.pub) pubs.set(identity.pidOf(u.pub), String(u.pub));
+  for (const p of cur.captains) pubs.set(identity.pidOf(p), p);
+  const [claims, who] = await Promise.all([presence.call(`${url}/claims.json`, 'GET'), presence.call(`${url}/who.json`, 'GET')]);
+  const have = { ...(who || {}) };
+  for (const [mid, c] of Object.entries(claims || {})) {
+    const pub = c && pubs.get(c.p);
+    if (!/^[0-9a-f]{32}$/.test(mid) || !pub || !identity.verify(pub, fbauth.claimText(mid, c.t), c.s)) continue;
+    await presence.call(`${url}/who/${mid}.json`, 'PUT', c.p);
+    have[mid] = c.p;
+    await presence.call(`${url}/claims/${mid}.json`, 'DELETE');
+  }
+  for (const [mid, pid] of Object.entries(have)) {
+    if (pubs.has(pid)) continue;
+    await presence.call(`${url}/who/${mid}.json`, 'DELETE');
+    delete have[mid];
+  }
+  return new Set(Object.values(have));
+}
+
+/** Todo lo de la pestaña Seguridad: quién entra desde dónde, qué llama la atención y cómo está la base. */
+async function readSecurity(official) {
+  if (!access.isCaptain()) throw new Error('Sólo el admin puede hacer esto.');
+  const url = presence.cleanUrl(access.presenceUrl());
+  const cur = access.getEffective();
+  const myPid = identity.fromKey(access.getKey()).pid;
+  const base = await access.baseState();
+  const [ready, raw] = await Promise.all([
+    syncAccounts().catch(() => null),
+    base === 'off' ? {} : presence.call(`${url}/logins.json`, 'GET').catch(() => ({}))
+  ]);
+  const people = cur.users.filter((u) => u && u.pub).map((u) => {
+    const pid = identity.pidOf(u.pub);
+    return { name: u.name, self: pid === myPid, beta: u.bt === true, ready: !!(ready && ready.has(pid)), list: logins.verified(u.pub, (raw || {})[pid]).slice(0, 60) };
+  });
+  return { base, rulesReady: !!ready, people, warnings: logins.warnings(people, official || {}), bannedPcs: cur.bannedPcs, myPc: await logins.hardware() };
+}
+
+/** Las reglas para pegar en Firebase, con la cuenta de este admin adentro. */
+function rulesText(closed) {
+  if (!access.isCaptain()) throw new Error('Sólo el admin puede hacer esto.');
+  return fbrules.text(fbauth.midOf(access.getKey()), closed === true);
+}
+
+/** Borra las entradas de más de 21 días. */
+async function cleanLogins() {
+  const url = presence.cleanUrl(access.presenceUrl());
+  if (!access.isCaptain() || !url || !fbauth.current()) return;
+  const raw = (await presence.call(`${url}/logins.json`, 'GET')) || {};
+  for (const [pid, list] of Object.entries(raw)) for (const [id, e] of Object.entries(list || {})) {
+    if (!e || !(Date.now() - Number(e.t) < logins.KEEP_MS)) await presence.call(`${url}/logins/${pid}/${id}.json`, 'DELETE').catch(() => {});
+  }
 }
 
 /** Alertas de «esta clave se usó desde otra PC», ya verificadas contra la llave de cada persona. */
@@ -344,4 +440,4 @@ async function readTrials() {
   }));
 }
 
-module.exports = { readTrials, run, applyAction, readAlerts, readAttempts, clearAttempts, readPerson, undoInfo };
+module.exports = { syncAccounts, readSecurity, rulesText, cleanLogins, readTrials, run, applyAction, readAlerts, readAttempts, clearAttempts, readPerson, undoInfo };

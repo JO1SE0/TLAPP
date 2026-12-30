@@ -2368,6 +2368,7 @@ if (!app.requestSingleInstanceLock()) {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('access:changed', st);
       try { require('./kick').sync(); } catch { /* sin red */ }
     }, app.getVersion()).catch(() => {});
+    accessReady.then(startMusicPack).catch(() => {});
     // El admin puede sacar a alguien de la sala o cerrarle la app (ver kick.js).
     accessReady.then(() => {
       require('./kick').init(app.getPath('userData'), (k) => {
@@ -2481,14 +2482,29 @@ async function listMusic(dir) {
   try { return (await fs.promises.readdir(dir)).filter((n) => MUSIC_EXT.test(n)).sort(byName); } catch { return []; }
 }
 
+/** Las canciones del club: las que vienen con la app (corriendo desde la carpeta) o las bajadas aparte (music-pack.js). */
+const musicPack = require('./music-pack');
+async function clubMusicDir() {
+  const own = path.join(ROOT, 'assets', 'music');
+  return (await listMusic(own)).length ? own : path.join(app.getPath('userData'), 'musica-club');
+}
+async function startMusicPack() {
+  if (await clubMusicDir() === path.join(ROOT, 'assets', 'music')) return;
+  musicPack.init(path.join(app.getPath('userData'), 'musica-club'), {
+    busy: () => matchLive, onChange: () => send('tracks:changed'), log: (msg) => logToApp('info', msg)
+  });
+  setTimeout(() => { musicPack.sync().catch(() => {}); }, 20000);
+}
+
 handle('tracks:list', async () => {
   // Todas las canciones del club (assets/music).
   // La de Free Fire ya no va: si quedó una copia vieja en la carpeta, se ignora.
-  const club = (await listMusic(path.join(ROOT, 'assets', 'music')))
-    .filter((name) => !/free\s*_?fire/i.test(name) && !/^\s*0+\s*[-.)]/.test(name))
-    .map((name) => ({ name, user: false, url: `../../assets/music/${encodeURIComponent(name)}`, ...musicMeta.parseName(name) }));
-  const dir = userMusicDir();
   const { pathToFileURL } = require('url');
+  const clubDir = await clubMusicDir();
+  const club = (await listMusic(clubDir))
+    .filter((name) => !/free\s*_?fire/i.test(name) && !/^\s*0+\s*[-.)]/.test(name))
+    .map((name) => ({ name, user: false, url: pathToFileURL(path.join(clubDir, name)).href, ...musicMeta.parseName(name) }));
+  const dir = userMusicDir();
   const mine = (await listMusic(dir))
     .map((name) => ({ name, user: true, url: pathToFileURL(path.join(dir, name)).href, ...musicMeta.parseName(name) }));
   return [...club, ...mine];
@@ -2509,7 +2525,7 @@ require('./spotify-api').register(handle, shell, (msg) => logToApp('info', msg))
 handle('tracks:cover', async (_e, name, user) => {
   const clean = path.basename(String(name || ''));
   if (!clean || !MUSIC_EXT.test(clean)) return null;
-  const file = user ? path.join(userMusicDir(), clean) : path.join(ROOT, 'assets', 'music', clean);
+  const file = user ? path.join(userMusicDir(), clean) : path.join(await clubMusicDir(), clean);
   return musicMeta.readCover(file);
 });
 
@@ -2517,7 +2533,7 @@ handle('tracks:cover', async (_e, name, user) => {
 handle('tracks:bytes', async (_e, name, user) => {
   const clean = path.basename(String(name || ''));
   if (!clean || !MUSIC_EXT.test(clean)) return null;
-  const file = user ? path.join(userMusicDir(), clean) : path.join(ROOT, 'assets', 'music', clean);
+  const file = user ? path.join(userMusicDir(), clean) : path.join(await clubMusicDir(), clean);
   const st = await fs.promises.stat(file).catch(() => null);
   if (!st || !st.isFile() || st.size > MUSIC_MAX_BYTES) return null;
   return fs.promises.readFile(file);
@@ -3379,6 +3395,8 @@ handle('admin:person', async (_e, name) => {
   if (!access.isCaptain()) throw new Error('Sólo el admin puede hacer esto.');
   return admin.readPerson(name);
 });
+handle('admin:security', async () => admin.readSecurity(await updater.official().catch(() => ({}))));
+handle('admin:rules', (_e, closed) => admin.rulesText(closed === true));
 handle('admin:clear-attempts', async () => { await admin.clearAttempts(); return true; });
 // Para el punto rojo del botón: lo que está pendiente, sin abrir el panel.
 handle('admin:pending', async () => {
@@ -3849,14 +3867,15 @@ handle('vip:clearAsset', (_e, which) => {
 /** Instalador ya descargado y verificado, esperando a que lo ejecuten. */
 let pendingInstaller = null;
 
-handle('update:check', () => updater.check(app.getVersion()));
+handle('update:check', () => updater.check(app.getVersion(), access.isBeta()));
 
 handle('update:download', async () => {
-  const dir = path.join(app.getPath('temp'), 'tvm-client-updates');
+  const dir = path.join(app.getPath('temp'), 'tl-app-actualizaciones');
   const result = await updater.download(
     app.getVersion(),
     dir,
-    (progress) => send('update:progress', progress)
+    (progress) => send('update:progress', progress),
+    access.isBeta()
   );
   pendingInstaller = result.path;
   return result;

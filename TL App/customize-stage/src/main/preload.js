@@ -201,6 +201,7 @@ contextBridge.exposeInMainWorld('tvm', {
 
   tracks: {
     list: () => call('tracks:list'),
+    onChange: (cb) => on('tracks:changed', cb),
     cover: (name, user) => call('tracks:cover', name, !!user),
     bytes: (name, user) => call('tracks:bytes', name, !!user),
     add: () => call('tracks:add'),
@@ -214,6 +215,8 @@ contextBridge.exposeInMainWorld('tvm', {
     do: (action) => call('admin:do', action),
     person: (name) => call('admin:person', name),
     clearAttempts: () => call('admin:clear-attempts'),
+    security: () => call('admin:security'),
+    rules: (closed) => call('admin:rules', closed === true),
     pending: () => call('admin:pending'),
     /** El admin me sacó: `cb({ mode: 'room' | 'app', why })`. */
     onKick: (cb) => on('kick:now', cb)

@@ -311,6 +311,12 @@ function adminDuties() {
   if (adminStarted) return;
   adminStarted = true;
   setTimeout(() => cleanup().catch(() => {}), 60 * 1000);
+  const adm = require('./admin');
+  const accounts = () => adm.syncAccounts().catch(() => {});
+  setTimeout(accounts, 5 * 1000);
+  const ta = setInterval(accounts, 60 * 1000);
+  if (ta.unref) ta.unref();
+  setTimeout(() => adm.cleanLogins().catch(() => {}), 75 * 1000);
   const check = () => dailySummary().catch(() => {});
   setTimeout(check, 90 * 1000);
   const t = setInterval(check, 5 * 60 * 1000);

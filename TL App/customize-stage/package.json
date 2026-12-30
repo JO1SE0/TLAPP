@@ -6,9 +6,5 @@
   "main": "src/main/main.js",
   "author": "TL App",
   "license": "UNLICENSED",
-  "private": true,
-  "dependencies": {
-    "@xhayper/discord-rpc": "^1.3.4",
-    "puppeteer": "^25.4.0"
-  }
+  "private": true
 }

@@ -310,9 +310,10 @@ const GATE_TEXT = {
   es: {
     title: 'Acceso del equipo', sub: 'Poné tu clave personal para usar TL App.', ph: 'TL-XXXX-XXXX-XXXX', go: 'Entrar', checking: 'Verificando…',
     'need-key': '', 'bad-key': 'Esa clave no está en la lista.', revoked: 'Tu acceso fue quitado. No podés usar la app.',
+    pending: 'Tu clave está bien, pero falta que miclo habilite esta cuenta. Apenas lo haga, entrás solo.',
     offline: 'No se pudo verificar la clave: hace falta conexión.', expired: 'Hace más de 3 días que no se verifica tu acceso. Conectate a internet.',
     'trial-ended': 'Tu prueba de TL App terminó. Pedile a miclo una clave nueva para seguir.',
-    help: 'Si no tenés clave, pedísela a miclo.',
+    help: 'Si no tenés clave, pedísela a miclo. Para cuidar las claves, cada entrada registra la PC, el país y parte de la IP; lo ve sólo el admin y se borra a los 21 días.',
     outdated: 'Hay una versión nueva y obligatoria de TL App.', outdatedSub: 'Actualizá para seguir usando la app.', update: 'Actualizar ahora', updating: 'Buscando actualización…',
     noUpdate: 'Todavía no hay una actualización disponible. Probá en unos minutos.',
     'other-pc': 'Tu clave ya está en uso en otra PC.', otherSub: 'Cada clave sirve para una sola computadora. Pedile a miclo que la libere y esta pantalla se abre sola.',
@@ -322,9 +323,10 @@ const GATE_TEXT = {
   en: {
     title: 'Team access', sub: 'Enter your personal key to use TL App.', ph: 'TL-XXXX-XXXX-XXXX', go: 'Enter', checking: 'Checking…',
     'need-key': '', 'bad-key': 'That key is not on the list.', revoked: 'Your access was removed. You cannot use the app.',
+    pending: 'Your key is fine, but miclo still has to enable this account. You will get in on your own once he does.',
     offline: 'Could not verify the key: a connection is required.', expired: 'Your access has not been verified for over 3 days. Please go online.',
     'trial-ended': 'Your TL App trial has ended. Ask miclo for a new key to keep going.',
-    help: 'No key? Ask miclo.',
+    help: 'No key? Ask miclo. To protect keys, each sign-in records the PC, the country and part of the IP; only the admin sees it and it is deleted after 21 days.',
     outdated: 'A new, mandatory version of TL App is available.', outdatedSub: 'Update to keep using the app.', update: 'Update now', updating: 'Checking for updates…',
     noUpdate: 'No update is available yet. Try again in a few minutes.',
     'other-pc': 'Your key is already in use on another PC.', otherSub: 'Each key works on a single computer. Ask miclo to release it and this screen will open by itself.',
@@ -6461,6 +6463,7 @@ $('#musAdd').addEventListener('click', async () => {
 });
 window.addEventListener('tl:track', () => { if (state.view === 'musica') setTimeout(paintMusicPage, 40); });
 window.addEventListener('tl:musicstate', () => { if (state.view === 'musica') paintMusicPage(); });
+window.addEventListener('tl:tracks', () => { if (state.view === 'musica') paintMusicPage(); });
 window.addEventListener('tl:spotify', () => {
   const sp = window.TLMusic && window.TLMusic.spotify;
   $('#nowPlaying').classList.toggle('is-spotify', !!sp);

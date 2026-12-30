@@ -199,6 +199,17 @@
     applyFilter();
   }
 
+  // Las canciones del club se bajan aparte y de a una (main/music-pack.js): cuando llega
+  // alguna se rehace la lista, sin cortar lo que suena, y si no sonaba nada arranca.
+  if (window.tvm && window.tvm.tracks && window.tvm.tracks.onChange) {
+    window.tvm.tracks.onChange(async () => {
+      const empty = !M.tracks.length;
+      await loadTracks();
+      window.dispatchEvent(new Event('tl:tracks'));
+      if (empty && M.tracks.length && wantPlaying()) playIndex(0);
+    });
+  }
+
   /* ── Spotify como fuente ───────────────────────────────────────────────
    * Con «Spotify» elegido, las canciones de la app se callan y todo lo que ya
    * existe (tarjeta «Ahora suena», barra de arriba, página Música, botones)

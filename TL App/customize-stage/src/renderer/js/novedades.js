@@ -4,8 +4,14 @@
  *
  * Para publicar novedades nuevas: cambiá el `id` (cualquier texto distinto al
  * anterior, por ejemplo la versión) y reescribí `items`. Mientras el `id` sea el
- * mismo, nadie vuelve a ver el cartel.
+ * mismo, nadie vuelve a ver el cartel. Sin cartel: `window.TL_NEWS = null`.
  */
-// Esta versión sale sin cartel de novedades (decisión de Jefe). Para volver a usarlo,
-// poné acá un objeto { id, title: { es }, items: { es: [...] } }.
-window.TL_NEWS = null;
+window.TL_NEWS = {
+  id: '1.0.62',
+  title: { es: 'Novedades de la 1.0.62' },
+  items: { es: [
+    'Tu imagen de césped se ve con sus colores de verdad.',
+    'Las actualizaciones pesan mucho menos: la música del club se baja una sola vez.',
+    'Más cuidado con las claves: cada vez que entrás se registra la PC, el país y parte de tu IP (nunca completa). Lo ve sólo Miclo y se borra a los 21 días.'
+  ] }
+};

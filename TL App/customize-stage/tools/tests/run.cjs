@@ -47,6 +47,12 @@ async function open(browser) {
     check(`${f} carga sin errores`, /CARGÓ SIN ERRORES/.test(text), /CARGÓ SIN ERRORES/.test(text) ? '' : text.split('\n').slice(0, 3).join(' '));
   }
 
+  // Acceso, base, panel de seguridad y canal beta (ver security.cjs)
+  try { await require('./security.cjs')(check); } catch (e) { check('seguridad sin romperse', false, e.stack.split('\n').slice(0, 3).join(' ')); }
+
+  // La app armada para otro club (ver tools/make-club.js)
+  try { for (const [n, v, x] of require('./club.cjs')()) check(n, v, x); } catch (e) { check('armado por club', false, e.message); }
+
   const browser = await chromium.launch();
 
   // 5 · Lo de adentro del juego: pastilla, menú de TL, mapa chico, patada, pelotas 3D… (ver game.cjs)

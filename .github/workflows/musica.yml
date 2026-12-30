@@ -1,0 +1,47 @@
+# Sube las canciones del club a un Release fijo («musica»). La app las baja una sola
+# vez y después sólo las que cambien: por eso no van más adentro de cada versión.
+# Se corre a mano (Actions → "Publicar música") cuando se agrega o saca una canción.
+
+name: Publicar música
+
+on:
+  workflow_dispatch:
+    inputs:
+      club:
+        description: 'Carpeta del club en clubes/'
+        default: 'tl'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CLUB: ${{ github.event.inputs.club }}
+
+jobs:
+  musica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - name: Armar el paquete
+        id: pack
+        run: |
+          repo=$(cd "TL App/customize-stage" && node -p "require('./tools/make-club.js').read(process.env.CLUB).repo")
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          from="clubes/$CLUB/musica"
+          if [ "$CLUB" = tl ]; then from="TL App/customize-stage/assets/music"; fi
+          test -d "$from" || { echo "Falta la carpeta $from"; exit 1; }
+          node "TL App/customize-stage/tools/make-music-pack.js" "$from" dist "$repo"
+      - uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ steps.pack.outputs.repo }}
+          token: ${{ secrets.RELEASES_TOKEN || github.token }}
+          tag_name: musica
+          name: Música del club
+          body: Las canciones que usa la app. No hace falta bajarlas a mano.
+          prerelease: true
+          make_latest: false
+          files: dist/*

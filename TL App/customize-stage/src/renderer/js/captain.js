@@ -492,11 +492,17 @@
       if (!isSoc) mk(m.host ? 'Hostea: sí' : 'Hostea: no', async () => { if (await act({ type: 'setHost', name: m.name, value: !m.host })) flash('Listo.'); }, m.host);
       mk(m.voz ? 'Voz: sí' : 'Voz: no', async () => { if (await act({ type: 'setVoice', name: m.name, value: !m.voz })) flash('Listo.'); }, m.voz);
       if (m.online) mk('Sacar ahora…', () => kickDialog(m));
+      { const bt = !!(u && u.bt); mk(bt ? 'Beta: sí' : 'Beta: no', async () => { if (await act({ type: 'setBeta', name: m.name, value: !bt })) flash(bt ? `${m.name} vuelve a las versiones comunes.` : `${m.name} recibe las versiones beta.`); }, bt); }
       mk('Liberar PC', async () => { if (await act({ type: 'resetDevice', name: m.name })) { flash(`PC de ${m.name} liberada.`); loadPerson(m.name); } });
       mk('Clave nueva', () => newKey(m.name));
       q.append(acts);
       root.append(q);
     }
+
+    // Desde dónde entró
+    const sp = sec2 && sec2.people && sec2.people.find((x) => x.name === m.name);
+    if (sp) root.append(loginsOf(sp));
+    else if (!sec2) loadSec();
 
     // Línea de tiempo
     const mine = (data.doc.history || []).filter((h) => h.who === m.name).slice().reverse().slice(0, 20);
@@ -506,6 +512,99 @@
     for (const h of mine) { const r = el('div', 'cap__hist'); r.append(el('span', 'cap__muted', when(h.t)), el('b', null, h.text)); line.append(r); }
     tl.append(line);
     root.append(tl);
+  }
+
+  /* ── Seguridad ─────────────────────────────────────────── */
+  let sec2 = null;
+  let secBusy = false;
+  async function loadSec() {
+    if (secBusy) return;
+    secBusy = true;
+    try { sec2 = await window.tvm.admin.security(); } catch (e) { sec2 = { error: e.message || String(e), people: [], warnings: [], bannedPcs: [] }; }
+    secBusy = false;
+    paint();
+  }
+  /** Un nombre corto para una huella, igual siempre: «PC 4F2A». */
+  const tagOf = (h) => (h ? h.slice(0, 4).toUpperCase() : '—');
+  async function banPc(name, h) {
+    if (!await typedConfirm(`¿Vetar la PC ${tagOf(h)} de ${name}? Desde esa computadora no se va a poder entrar con NINGUNA clave, aunque reinstale la app.`, 'VETAR')) return;
+    if (await act({ type: 'banPc', name, pc: h })) { flash(`PC ${tagOf(h)} vetada.`); loadSec(); }
+  }
+  function loginsOf(p) {
+    const s = el('section', 'cap__sec');
+    s.append(el('h3', 'cap__h', `Entradas (${p.list.length})`));
+    if (!p.list.length) { s.append(el('p', 'cap__muted', 'Sin entradas registradas todavía (hace falta que use la versión nueva).')); return s; }
+    const banned = new Set((sec2.bannedPcs || []).map((x) => x.h));
+    const t = el('div', 'cap__table');
+    for (const e of p.list.slice(0, 20)) {
+      const r = el('div', 'cap__notice');
+      const info = el('span', null, [when(e.t), `PC ${tagOf(e.h)}`, e.i ? `IP ${e.i} (${tagOf(e.f)})` : 'IP sin dato', e.c, `v${e.v}`, e.b === 'carpeta' ? 'app desarmada' : ''].filter(Boolean).join(' · '));
+      r.append(info);
+      if (e.h && banned.has(e.h)) r.append(el('em', 'cap__badge is-warn', 'Vetada'));
+      else if (e.h && !p.self && e.h !== sec2.myPc) { const b = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', 'Vetar PC'); b.type = 'button'; b.disabled = busy; b.addEventListener('click', () => banPc(p.name, e.h)); r.append(b); }
+      t.append(r);
+    }
+    s.append(el('p', 'cap__muted', 'Las cuatro letras identifican a esa PC o esa conexión: si dos personas tienen las mismas, es la misma.'), t);
+    return s;
+  }
+  async function copyRules(closed, btn) {
+    try { await navigator.clipboard.writeText(await window.tvm.admin.rules(closed)); btn.textContent = 'Copiadas ✓'; } catch (e) { flash(e.message || String(e), true); }
+  }
+  function tabSeguridad(page) {
+    if (!sec2) { page.append(el('p', 'cap__muted', 'Cargando…')); if (!secBusy) loadSec(); return; }
+    if (sec2.error) { page.append(el('p', 'cap__msg is-bad', sec2.error)); return; }
+    const mkSec = (title) => { const s = el('section', 'cap__sec'); s.append(el('h3', 'cap__h', title)); page.append(s); return s; };
+    const people = sec2.people;
+    const missing = people.filter((p) => !p.ready && !p.self);
+
+    const b = mkSec('Base de datos');
+    const st = { off: 'SIN PROTEGER: falta conectar la identificación (la clave web de Firebase en access.json).', open: 'ABIERTA: las reglas de ahora dejan leer y borrar a cualquiera que tenga la dirección.', closed: 'CERRADA: sólo entra la gente de tu lista.' }[sec2.base];
+    b.append(el('p', sec2.base === 'closed' ? null : 'cap__msg is-bad', st));
+    if (sec2.base !== 'off') {
+      const row = el('div', 'cap__form');
+      const one = el('button', 'cap__btn', '1. Copiar reglas de paso'); one.type = 'button'; one.addEventListener('click', () => copyRules(false, one));
+      const two = el('button', 'cap__btn', '2. Copiar reglas cerradas'); two.type = 'button';
+      two.addEventListener('click', async () => {
+        if (missing.length && !await typedConfirm(`Todavía no se identificaron: ${missing.map((p) => p.name).join(', ')}. Si cerrás ahora, no van a poder entrar hasta que actualicen y vos los habilites. ¿Copiar igual?`, 'CERRAR')) return;
+        copyRules(true, two);
+      });
+      row.append(one, two);
+      b.append(el('p', 'cap__muted', 'Se pegan en Firebase › Realtime Database › Reglas › Publicar. Primero las de paso, que no cambian nada para los demás. Cuando todos hayan actualizado, las cerradas.'), row);
+      b.append(el('p', 'cap__muted', sec2.rulesReady ? (missing.length ? `Identificados ${people.length - missing.length} de ${people.length}. Faltan: ${missing.map((p) => p.name).join(', ')}.` : 'Todos identificados: ya podés cerrar la base.') : 'Todavía no están puestas las reglas de paso.'));
+    }
+
+    const w = mkSec(`Para mirar (${sec2.warnings.length})`);
+    if (!sec2.warnings.length) w.append(el('p', 'cap__muted', 'Nada raro.'));
+    for (const x of sec2.warnings) {
+      const r = el('div', 'cap__alert');
+      r.append(el('b', null, x.level === 3 ? '⛔' : '⚠'), el('span', null, x.text));
+      const go = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', 'Ver ficha'); go.type = 'button';
+      go.addEventListener('click', () => { person = x.name; personData = null; tab = 'plantel'; paint(); loadPerson(x.name); });
+      r.append(go); w.append(r);
+    }
+
+    const l = mkSec('Última entrada de cada uno');
+    const table = el('div', 'cap__table');
+    for (const p of people.slice().sort((a, c) => ((c.list[0] || {}).t || 0) - ((a.list[0] || {}).t || 0))) {
+      const e = p.list[0];
+      const r = el('div', 'cap__notice');
+      const nm = el('b', 'is-link', p.name); nm.style.cursor = 'pointer';
+      nm.addEventListener('click', () => { person = p.name; personData = null; tab = 'plantel'; paint(); loadPerson(p.name); });
+      const pcs = new Set(p.list.map((x) => x.h).filter(Boolean)).size, ips = new Set(p.list.map((x) => x.f).filter(Boolean)).size;
+      r.append(nm, el('span', 'cap__muted', e ? [ago(e.t), `PC ${tagOf(e.h)}`, e.i ? `IP ${e.i}` : '', e.c, `v${e.v}`, `${pcs} PC${pcs === 1 ? '' : 's'} y ${ips} conexi${ips === 1 ? 'ón' : 'ones'} en 21 días`].filter(Boolean).join(' · ') : 'sin entradas'));
+      table.append(r);
+    }
+    l.append(table);
+
+    const v = mkSec(`PCs vetadas (${sec2.bannedPcs.length})`);
+    if (!sec2.bannedPcs.length) v.append(el('p', 'cap__muted', 'Ninguna. Se vetan desde la ficha de cada persona.'));
+    for (const x of sec2.bannedPcs) {
+      const r = el('div', 'cap__notice');
+      r.append(el('span', null, `PC ${tagOf(x.h)} · la usaba ${x.n || '—'} · vetada ${ago(x.t)}`));
+      const un = el('button', 'cap__btn cap__btn--ghost cap__btn--sm', 'Levantar'); un.type = 'button'; un.disabled = busy;
+      un.addEventListener('click', async () => { if (await act({ type: 'unbanPc', name: x.n, pc: x.h })) { flash('Veto levantado.'); loadSec(); } });
+      r.append(un); v.append(r);
+    }
   }
 
   function tabHistorial(root) {
@@ -657,6 +756,7 @@
     }
     if (tab === 'plantel' && person) tabPerson(body);
     else if (tab === 'plantel') tabPlantel(body);
+    else if (tab === 'seguridad') tabSeguridad(body);
     else if (tab === 'avisos') tabAvisos(body);
     else if (tab === 'historial') tabHistorial(body);
     else tabAcceso(body);
@@ -701,9 +801,9 @@
     x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>';
     head.append(tools);
     const tabs = el('div', 'cap__tabs');
-    for (const [id, label] of [['plantel', 'Plantel'], ['avisos', 'Avisos'], ['acceso', 'Acceso y versión'], ['historial', 'Historial']]) {
+    for (const [id, label] of [['plantel', 'Plantel'], ['avisos', 'Avisos'], ['seguridad', 'Seguridad'], ['acceso', 'Acceso y versión'], ['historial', 'Historial']]) {
       const b = el('button', 'cap__tab', label); b.type = 'button'; b.dataset.tab = id;
-      b.addEventListener('click', () => { tab = id; paint(); });
+      b.addEventListener('click', () => { tab = id; paint(); if (id === 'seguridad') loadSec(); });
       tabs.append(b);
     }
     card.append(head, tabs, el('div', 'cap__body'));
@@ -713,6 +813,7 @@
     document.addEventListener('keydown', onKey, true);
     data = null;
     person = null;
+    sec2 = null;
     briefShown = false;
     paint();
     load();

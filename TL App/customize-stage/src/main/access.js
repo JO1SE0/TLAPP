@@ -24,6 +24,8 @@ const path = require('path');
 const crypto = require('crypto');
 const identity = require('./identity');
 const presenceMod = require('./presence');
+const fbauth = require('./fbauth');
+const logins = require('./logins');
 
 const ACCESS_URL = 'https://raw.githubusercontent.com/JO1SE0/TLAPP/main/access.json';
 const FILE = 'access-state.json';
@@ -33,7 +35,7 @@ const RECHECK_MS = 60 * 60 * 1000;
 const DAY = 24 * 3600 * 1000;
 
 let dir = null;
-let saved = { key: '', enabled: null, name: '', validatedAt: 0, admin: null, device: '', trialKey: '', trialStart: 0, trialMins: 0 };
+let saved = { key: '', enabled: null, name: '', validatedAt: 0, admin: null, device: '', trialKey: '', trialStart: 0, trialMins: 0, member: false };
 let status = { state: 'ok', name: '', reason: '', notice: null };
 /** Último anuncio del admin que se pudo leer (se conserva si después no hay conexión). */
 let notice = null;
@@ -47,7 +49,7 @@ let appVersion = '0.0.0';
 /** Última lista de GitHub que se pudo leer, para reevaluar sin volver a bajarla. */
 let lastList = null;
 /** Lo que manda: la lista oficial firmada por el admin si la hay, y si no access.json. */
-let eff = { enabled: false, users: [], notices: [], minVersion: '', minMessage: '', captains: [], legacyNotice: null, seq: 0, source: 'github', removed: [], forceUpdate: false, history: [] };
+let eff = { enabled: false, users: [], notices: [], minVersion: '', minMessage: '', captains: [], legacyNotice: null, seq: 0, source: 'github', removed: [], forceUpdate: false, history: [], bannedPcs: [] };
 const ADMIN_POLL_MS = 60 * 1000;
 const NOTICE_TICK_MS = 30 * 1000;
 const HEX64 = /^[0-9a-f]{64}$/i;
@@ -64,7 +66,7 @@ function load() {
       name: String(j.name || ''), validatedAt: Number(j.validatedAt) || 0,
       admin: j.admin && typeof j.admin.p === 'string' && typeof j.admin.s === 'string' ? { p: j.admin.p, s: j.admin.s } : null,
       device: /^[0-9a-f]{16}$/.test(String(j.device || '')) ? String(j.device) : '', failed: Number(j.failed) || 0,
-      trialKey: String(j.trialKey || ''), trialStart: Number(j.trialStart) || 0, trialMins: Number(j.trialMins) || 0 };
+      trialKey: String(j.trialKey || ''), trialStart: Number(j.trialStart) || 0, trialMins: Number(j.trialMins) || 0, member: j.member === true };
   } catch { /* primera vez */ }
 }
 
@@ -113,14 +115,39 @@ function verifiedDoc(raw, captains) {
   return null;
 }
 
+/** La base contestó «no tenés permiso» la última vez que se pidió la lista (reglas cerradas). */
+let denied = false;
 async function fetchAdminRaw(url) {
-  const controller = new AbortController();
-  const t = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`${url}/admin/state.json?t=${Date.now()}`, { signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } finally { clearTimeout(t); }
+    const raw = await presenceMod.call(`${url}/admin/state.json?t=${Date.now()}`, 'GET');
+    denied = false;
+    return raw;
+  } catch (err) {
+    denied = fbauth.enabled() && (err.status === 401 || err.status === 403);
+    throw err;
+  }
+}
+
+/* ── La cuenta en la base (ver fbauth.js) ─────────────────────────────
+ * → { state: 'off' | 'ok' | 'none' | 'error', member }. `member`: el admin ya la habilitó. */
+async function enterBase(key) {
+  const url = presenceMod.cleanUrl(presence);
+  if (!url || !key || !fbauth.enabled()) return { state: 'off', member: false };
+  const h = hashKey(key);
+  const known = eff.users.some((u) => u && String(u.hash).toLowerCase() === h) ||
+    ((lastList && lastList.users) || []).some((u) => u && String(u.hash).toLowerCase() === h);
+  const state = await fbauth.login(key, known);
+  if (state !== 'ok') return { state, member: false };
+  const mid = fbauth.current();
+  const id = identity.fromKey(key);
+  try {
+    const mine = await presenceMod.call(`${url}/who/${mid}.json`, 'GET');
+    if (mine === id.pid) return { state, member: true };
+    if (isCaptainKey(key)) { await presenceMod.call(`${url}/who/${mid}.json`, 'PUT', id.pid); return { state, member: true }; }
+    const t = Date.now();
+    await presenceMod.call(`${url}/claims/${mid}.json`, 'PUT', { p: id.pid, s: id.sign(fbauth.claimText(mid, t)), t });
+  } catch { /* con las reglas de antes estas carpetas no existen: se sigue como siempre */ }
+  return { state, member: false };
 }
 
 /** Webhooks de Discord de la lista del admin: sólo los que tienen forma de webhook. */
@@ -149,20 +176,22 @@ function rebuild(list) {
       removed: Array.isArray(d.removed) ? d.removed : [],
       forceUpdate: d.forceUpdate === true,
       history: Array.isArray(d.history) ? d.history : [],
-      hooks: cleanHooksDoc(d.hooks)
+      hooks: cleanHooksDoc(d.hooks),
+      bannedPcs: (Array.isArray(d.bannedPcs) ? d.bannedPcs : []).filter((x) => x && /^[0-9a-f]{16}$/.test(String(x.h))).slice(-100)
     };
   } else {
     eff = {
       enabled: base.enabled === true,
       users: Array.isArray(base.users) ? base.users : [],
       notices: [], minVersion: '', minMessage: '', captains,
-      legacyNotice: cleanNotice(base.announcement), seq: 0, source: 'github', removed: [], forceUpdate: false, history: [], hooks: {}
+      legacyNotice: cleanNotice(base.announcement), seq: 0, source: 'github', removed: [], forceUpdate: false, history: [], hooks: {}, bannedPcs: []
     };
   }
   roster = eff.users.filter((u) => u && HEX64.test(String(u.pub || ''))).map((u) => ({ name: String(u.name || '').slice(0, 40), pub: String(u.pub).toLowerCase(), trial: Number(u.trial) > 0, rep: u.rep === true, host: u.host === true, ext: u.ext === true || u.soc === true, soc: u.soc === true || u.ext === true,
     // Voz: el plantel la tiene salvo que el admin se la saque; los socios, sólo si el admin se la da.
     voz: (u.soc === true || u.ext === true) ? u.voz === true : u.voz !== false }));
   presence = typeof base.presence === 'string' ? base.presence : '';
+  fbauth.configure({ apiKey: base.firebaseKey, base: presenceMod.cleanUrl(presence) });
   voiceIce = (Array.isArray(base.voiceIce) ? base.voiceIce : []).slice(0, 6).map((x) => {
     const urls = [].concat(x && x.urls || []).map(String).filter((u) => /^(stun|turns?):[^\s]{3,200}$/i.test(u)).slice(0, 4);
     if (!urls.length) return null;
@@ -260,6 +289,17 @@ function reportsAllowed(key) {
   } catch { return false; }
 }
 
+/** ¿Recibe las versiones beta? El admin siempre; los demás si él los anotó. */
+function betaAllowed(key) {
+  try {
+    if (!key) return false;
+    const pub = identity.fromKey(key).pub;
+    if (eff.captains.includes(pub)) return true;
+    const me = eff.users.find((u) => u && String(u.pub || '').toLowerCase() === pub);
+    return !!(me && me.bt === true);
+  } catch { return false; }
+}
+
 /** ¿Esta clave puede hostear internos? El admin siempre; los demás si él se lo dio. */
 function hostAllowed(key) {
   try {
@@ -322,6 +362,7 @@ async function deviceCheck(me, candidate) {
   const epoch = Number(me.epoch) || 0;
   const norm = normalize(candidate);
   const mine = deviceId();
+  if (eff.bannedPcs.length) { const h = await logins.hardware(); if (h && eff.bannedPcs.some((x) => x.h === h)) return 'banned'; }
   if (Array.isArray(me.banned) && me.banned.includes(mine)) return 'banned';
   try {
     const id = identity.fromKey(candidate);
@@ -398,7 +439,11 @@ function allow(name, candidate) {
     return set({ state: 'locked', name: '', reason: 'outdated', minMessage: eff.minMessage || '' });
   }
   const r = set({ state: 'ok', name, reason: '' });
-  setImmediate(() => { try { diag().ready(); } catch { /* sin datos */ } });
+  setImmediate(() => {
+    try { diag().ready(); } catch { /* sin datos */ }
+    // Desde dónde se entró (ver logins.js): sólo con la base identificada.
+    if (fbauth.current() && getKey()) logins.record({ base: presenceMod.cleanUrl(presence), key: getKey(), device: deviceId(), version: appVersion, call: presenceMod.call }).catch(() => {});
+  });
   return r;
 }
 
@@ -412,7 +457,18 @@ async function evaluate(key, opts) {
   if (list) {
     lastList = list;
     rebuild(list);
-    if (!(opts && opts.skipGithub)) await refreshAdmin();
+    const base = await enterBase(candidate);
+    if (!(opts && opts.skipGithub) || denied) await refreshAdmin();
+    // Reglas cerradas y esta cuenta no está habilitada: no manda lo guardado (si no,
+    // a quien se quitó le seguiría sirviendo la última lista que alcanzó a leer).
+    if (denied && candidate && base.state !== 'error' && base.state !== 'off' && !isCaptainKey(candidate)) {
+      const was = saved.member && key == null;
+      if (base.state === 'none' && key != null) reportAttempt();
+      if (base.state === 'ok') saved = { ...saved, key: normalize(candidate) };
+      saved.validatedAt = 0;
+      persist();
+      return set({ state: 'locked', name: '', reason: was ? 'revoked' : base.state === 'ok' ? 'pending' : 'bad-key' });
+    }
     notice = null;
     const enabled = eff.enabled;
     saved.enabled = enabled;
@@ -431,7 +487,7 @@ async function evaluate(key, opts) {
       }
       const tr = trialInfo(me, normalize(candidate));
       saved = { key: normalize(candidate), enabled: true, name: String(me.name || ''), validatedAt: Date.now(), admin: saved.admin, device: saved.device, failed: saved.failed,
-        trialKey: tr ? normalize(candidate) : '', trialStart: tr ? tr.start : 0, trialMins: tr ? tr.mins : 0 };
+        trialKey: tr ? normalize(candidate) : '', trialStart: tr ? tr.start : 0, trialMins: tr ? tr.mins : 0, member: base.member };
       if (tr && Date.now() >= tr.end) {
         saved.validatedAt = 0;
         persist();
@@ -471,7 +527,8 @@ function init(userDataDir, cb, version) {
   const poll = async () => {
     if (lastList && await refreshAdmin()) { await evaluate(null, { skipGithub: true }); return; }
     // Bloqueada por la PC o por una clave compartida: se reintenta sola, para entrar apenas el admin resuelva.
-    if (lastList && status.state === 'locked' && (status.reason === 'shared' || status.reason === 'other-pc')) { await evaluate(null, { skipGithub: true }); return; }
+    if (lastList && denied && status.state === 'ok') { await evaluate(null, { skipGithub: true }); return; }
+    if (lastList && status.state === 'locked' && ['shared', 'other-pc', 'pending', 'revoked'].includes(status.reason)) { await evaluate(null, { skipGithub: true }); return; }
     // Si otra PC usó mi clave, esta también se frena (sin esperar a la próxima revisión de la hora).
     if (lastList && status.state === 'ok' && saved.key && saved.enabled && !isCaptainKey(saved.key)) {
       const url = presenceMod.cleanUrl(presence);
@@ -507,11 +564,21 @@ const getVoiceIce = () => voiceIce.map((x) => ({ ...x }));
 /** Copia de lo que rige hoy (para el panel del admin). */
 const getEffective = () => JSON.parse(JSON.stringify({
   enabled: eff.enabled, users: eff.users, notices: eff.notices, minVersion: eff.minVersion, minMessage: eff.minMessage,
-  seq: eff.seq, source: eff.source, captains: eff.captains, removed: eff.removed, forceUpdate: eff.forceUpdate, history: eff.history, hooks: eff.hooks || {}
+  seq: eff.seq, source: eff.source, captains: eff.captains, removed: eff.removed, forceUpdate: eff.forceUpdate, history: eff.history, hooks: eff.hooks || {}, bannedPcs: eff.bannedPcs || []
 }));
 const isCaptain = () => !!status.captain;
 const canReports = () => !!status.reports;
 const canHost = () => !!status.host;
+const isBeta = () => status.state === 'ok' && betaAllowed(saved.key);
+/** Si la base ya está cerrada a los de afuera: 'off' sin configurar, 'open' o 'closed'. */
+async function baseState() {
+  const url = presenceMod.cleanUrl(presence);
+  if (!url || !fbauth.enabled()) return 'off';
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), TIMEOUT_MS);
+  try { const res = await fetch(`${url}/admin/state/s.json`, { signal: c.signal }); return res.status === 401 || res.status === 403 ? 'closed' : res.ok ? 'open' : 'off'; }
+  catch { return 'off'; } finally { clearTimeout(t); }
+}
 const isExternal = () => !!status.external;
 const isSocio = () => !!status.socio;
 /** El admin acaba de publicar: se adopta al instante, sin esperar el próximo minuto. */
@@ -523,4 +590,4 @@ async function adoptAdmin(raw) {
   await evaluate(null, { skipGithub: true });
 }
 
-module.exports = { getEffective, isCaptain, canReports, canHost, hostPubs, isExternal, isSocio, adoptAdmin, getKey, getRoster, presenceUrl, getVoiceIce, init, get, isLocked, submit, recheck, hashKey, normalize, ACCESS_URL };
+module.exports = { getEffective, isCaptain, canReports, canHost, isBeta, baseState, hostPubs, isExternal, isSocio, adoptAdmin, getKey, getRoster, presenceUrl, getVoiceIce, init, get, isLocked, submit, recheck, hashKey, normalize, ACCESS_URL };
