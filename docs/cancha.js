@@ -115,7 +115,7 @@ const lineas = (g, li, linea) => {
 const cv = $('#cancha'), g = cv.getContext('2d'), base = crear('canvas');
 let W = 0, H = 0, k = 1, dpr = 1;
 const nuevo = (x, y, m, f) => ({ x, y, vx: 0, vy: 0, m, f });
-let yo, ri, pe, goles = [0, 0], fiesta = 0, giro = 0, estela = [], papel = [], gotas = [], raton = null, patea = false, visto = true, sigue = false, ultimo = 0, resto = 0, toque = -1e9, reloj = 0;
+let llego = false, yo, ri, pe, goles = [0, 0], fiesta = 0, giro = 0, estela = [], papel = [], gotas = [], raton = null, patea = false, visto = true, sigue = false, ultimo = 0, resto = 0, toque = -1e9, reloj = 0;
 const tecla = {};
 let quieta = 0, cinta = [], rep = null, repPide = false, corte = null;
 const saque = () => { yo = nuevo(-170, 0, 1, .94); ri = nuevo(190, 0, 1, .94); pe = nuevo(0, 0, .45, .988); estela = []; cinta = []; };
@@ -241,7 +241,7 @@ const cuadro = (t) => {
   resto += Math.min(60, t - ultimo); ultimo = t;
   while (resto >= 1000 / 60) { /* si nadie juega, el partido espera; el clima no */
     if (t - toque < 4000 || Object.values(tecla).some(Boolean) || fiesta || rep) paso();
-    if (entra < 1 && t - t00 > 780) entra = Math.min(1, entra + 1 / 118);
+    if (entra < 1 && llego) entra = Math.min(1, entra + 1 / 118);
     climaPaso(); reloj += 1 / 60; if (cfg.clima === 'nieve' && entra >= 1) { nevada = Math.min(1, nevada + 1 / 420); if (!rep) pisar(); } else nevada = 0; if (corte && (corte.t += 1 / 34) >= 1) corte = null; papel = papel.filter((p) => { p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy = p.vy * .95 + .05; p.a += p.va; return --p.t > 0; }); resto -= 1000 / 60;
   }
   pintar(); revisar(); if (sigue) requestAnimationFrame(cuadro);
@@ -263,7 +263,7 @@ const DE = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
 cv.addEventListener('keydown', (e) => { const q = DE[e.key.toLowerCase()] || e.key; if (q.startsWith('Arrow')) { tecla[q] = true; raton = null; } else if (e.key === ' ' || e.key.toLowerCase() === 'x') patea = true; else return; e.preventDefault(); empezar(); });
 addEventListener('keyup', (e) => { const q = DE[e.key.toLowerCase()] || e.key; if (q in tecla) tecla[q] = false; if (e.key === ' ' || e.key.toLowerCase() === 'x') patea = false; });
 cv.addEventListener('blur', () => { for (const q in tecla) tecla[q] = false; patea = false; });
-const ojoCancha = new IntersectionObserver((l) => { visto = l[0].isIntersecting; if (!visto && document.activeElement === cv) cv.blur(); revisar(); }); ojoCancha.observe(cv);
+const ojoCancha = new IntersectionObserver((l) => { const u = l[l.length - 1]; visto = u.isIntersecting; if (u.intersectionRatio > .3) llego = true; if (!visto && document.activeElement === cv) cv.blur(); revisar(); }, { threshold: [0, .35, .7] }); ojoCancha.observe(cv);
 const reglaCancha = new ResizeObserver(medir); reglaCancha.observe(cv);
 
 /* ── La mesa de opciones ── */
@@ -331,7 +331,7 @@ let reloj2 = 0;
 const grLoop = () => { grCorre = false; if (!grVisto || document.hidden) return; inc = inc.map((v, i) => v + (incv[i] - v) * .1); reloj2 += 1 / 60; grandeYa(true); const mueve = Math.abs(inc[0] - incv[0]) + Math.abs(inc[1] - incv[1]) > .002 || (!calmo.matches && ['punteado', 'corona'].includes(cfg.aro)); if (mueve) { grCorre = true; requestAnimationFrame(grLoop); } };
 const grMover = () => { if (!grCorre) { grCorre = true; requestAnimationFrame(grLoop); } };
 $('#ficha').addEventListener('pointermove', (e) => { if (calmo.matches) return; const b = gr.getBoundingClientRect(); incv = [Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / 400)), Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / 400))]; grMover(); });
-const ojoGrande = new IntersectionObserver((l) => { grVisto = l[0].isIntersecting; if (grVisto) grMover(); }); ojoGrande.observe(gr);
+const ojoGrande = new IntersectionObserver((l) => { grVisto = l[l.length - 1].isIntersecting; if (grVisto) grMover(); }); ojoGrande.observe(gr);
 const reglaGrande = new ResizeObserver(() => grandeYa(true)); reglaGrande.observe(gr);
 $('#nick').addEventListener('input', (e) => { cfg.nick = e.target.value; grandeYa(); pintar(); });
 $('#cara').addEventListener('input', (e) => { cfg.cara = e.target.value; grandeYa(); pintar(); });
@@ -387,7 +387,7 @@ const arVa = () => { if (arVisto && !arCorre && !calmo.matches) { arU = performa
 sl.addEventListener('input', () => { $('#nfps').textContent = `${sl.value} FPS`; relleno(sl); arcoYa(); }); relleno(sl);
 let demo = calmo.matches; for (const ev of ['pointerdown', 'keydown']) sl.addEventListener(ev, () => { demo = true; demoVa = 0; });
 let demoVa = 0; const demoFps = (t) => { if (!demoVa) return; const u = Math.min(1, (t - demoVa) / 2600), e = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2; sl.value = 25 + 155 * e; $('#nfps').textContent = `${sl.value} FPS`; relleno(sl); if (u < 1) requestAnimationFrame(demoFps); else demoVa = 0; };
-const ojoArco = new IntersectionObserver((l) => { arVisto = l[0].isIntersecting; arVa(); if (l[0].intersectionRatio > .6 && !demo) { demo = true; demoVa = performance.now(); requestAnimationFrame(demoFps); } }, { threshold: [0, .65] }); ojoArco.observe(ar);
+const ojoArco = new IntersectionObserver((l) => { arVisto = l[l.length - 1].isIntersecting; arVa(); if (l[l.length - 1].intersectionRatio > .6 && !demo) { demo = true; demoVa = performance.now(); requestAnimationFrame(demoFps); } }, { threshold: [0, .65] }); ojoArco.observe(ar);
 const reglaArco = new ResizeObserver(arcoYa); reglaArco.observe(ar);
 
 /* ── Cartel de teclas ── */
@@ -402,7 +402,7 @@ const reglaArco = new ResizeObserver(arcoYa); reglaArco.observe(ar);
   let sola = calmo.matches, relojes = []; const basta = () => { relojes.forEach(clearTimeout); if (relojes.length) te.querySelectorAll('.va').forEach((b) => { if (!desde[b.dataset.k]) b.classList.remove('va'); }); relojes = []; };
   const muestraT = () => { sola = true; [['d', 0, 620], ['w', 330, 420], ['x', 700, 110], ['d', 960, 300], ['s', 1130, 460], ['x', 1520, 110], ['a', 1760, 300], ['x', 1900, 110]].forEach(([q, t, d]) => { relojes.push(setTimeout(() => de(q).classList.add('va'), 350 + t), setTimeout(() => { if (!desde[q]) de(q).classList.remove('va'); }, 350 + t + d)); }); };
   addEventListener('keydown', basta); te.addEventListener('pointerdown', basta, true);
-  const ojoTeclas = new IntersectionObserver((l) => { teVisto = l[0].isIntersecting; if (l[0].intersectionRatio > .7 && !sola) muestraT(); }, { threshold: [0, .75] }); ojoTeclas.observe(te);
+  const ojoTeclas = new IntersectionObserver((l) => { teVisto = l[l.length - 1].isIntersecting; if (l[l.length - 1].intersectionRatio > .7 && !sola) muestraT(); }, { threshold: [0, .75] }); ojoTeclas.observe(te);
   const pinta = (c) => { te.style.setProperty('--t', c); [...$('#tcartel').children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.c === c)); };
   COLORES.forEach((c, i) => { const b = crear('button', { type: 'button', className: 'c' }); b.dataset.c = c; b.style.background = c; b.setAttribute('aria-label', ['Violeta', 'Rojo', 'Azul', 'Verde', 'Dorado', 'Rosa', 'Blanco'][i]); b.onclick = () => pinta(c); $('#tcartel').append(b); }); pinta(COLORES[0]);
 }
@@ -469,7 +469,7 @@ const cami = $('#camino'), [cp0, cp1, cp2] = cami.children, ru = $('#rueda'), RU
 const trazarCamino = () => {
   const m = $('main'), y0 = m.getBoundingClientRect().top, Wm = m.clientWidth, alt = (q, f = 0) => { const b = $(q).getBoundingClientRect(); return b.top - y0 + b.height * f; }, cont = Math.min(1240, Wm - 44), mg = Math.max(11, Math.min((Wm - cont) / 2 - 34, (Wm - cont) / 4 + 6)), I = mg, D = Wm - mg;
   const li = $('.instalar ol').getBoundingClientRect(), fx = li.left - m.getBoundingClientRect().left + 17, fy = li.top - y0 - 6;
-  const cruces = [['.ficha', D, I], ['.temas', I, D], ['.cuadros', D, I], ['.teclas', I, D], ['.mas', D, I]]; let x = D, d = `M${D} ${alt('.antes', 1) - Math.min(500, innerHeight * .5)}`;
+  const cruces = [['.ficha', D, I], ['.temas', I, D], ['.cuadros', D, I], ['.teclas', I, D], ['.mas', D, I]]; let x = D, d = `M${D} ${alt('.antes', .3)}`;
   for (const [q, a, b] of cruces) { const y = alt(q), g = Math.min(90, Wm * .09); d += `L${a} ${y - g}C${a} ${y + g * .4} ${b} ${y - g * .4} ${b} ${y + g}`; x = b; }
   d += `L${x} ${fy - 170}C${x} ${fy - 40} ${fx} ${fy - 130} ${fx} ${fy}`;
   cp0.setAttribute('d', d); cp1.setAttribute('d', d); cp2.setAttribute('d', d); largo = cp0.getTotalLength(); tabla = Array.from({ length: 501 }, (_, i) => { const p = cp0.getPointAtLength(largo * i / 500); return [p.y, p.x]; }); cp1.style.strokeDasharray = cp2.style.strokeDasharray = `${largo} ${largo}`;
@@ -483,10 +483,11 @@ const reglaCam = new ResizeObserver(() => { trazarCamino(); ruVa(); }); reglaCam
 
 /* ── Lo que se mueve con el desplazamiento ── */
 if (!calmo.matches) {
-  const an = $('.antes'), fo = $('#foto'), li = $('.instalar ol'), pasos = [...li.children], sua = (t) => t * t * (3 - 2 * t); let pide = 0, tit = [...document.querySelectorAll('h2')]; document.documentElement.classList.add('anima');
+  const bi = $('.bien'), fo = $('#foto'), li = $('.instalar ol'), pasos = [...li.children], sua = (t) => t * t * (3 - 2 * t); let pide = 0, tit = [...document.querySelectorAll('h2')]; document.documentElement.classList.add('anima');
   const [l1, l2] = document.querySelectorAll('.luces i'); let ix = 0, iy = 0; addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { ix = e.clientX / innerWidth - .5; iy = e.clientY / innerHeight - .5; pedir(); } }, { passive: true });
   const mover = () => { pide = 0; const vh = innerHeight; const av = scrollY / (document.body.scrollHeight - vh || 1); l1.style.transform = `translate(${av * 62 + ix * 5}vw,${Math.sin(av * 9) * 24 + iy * 5}vh)`; l2.style.transform = `translate(${-av * 58 - ix * 5}vw,${Math.cos(av * 8) * 22 - iy * 5}vh)`; tit = tit.filter((h) => { if (h.getBoundingClientRect().top > vh * .84) return true; h.classList.add('va'); return false; });
-    const a = an.getBoundingClientRect(), rec = a.height - vh; if (rec > 80 && a.top < vh && a.bottom > 0 && !coMano) { const u = Math.max(0, Math.min(1, -a.top / rec)); coX = .97 - .93 * sua(Math.max(0, Math.min(1, (u - .06) / .82))); co.setAttribute('aria-valuenow', Math.round(coX * 100)); comparar(); }
+    if (scrollY < vh) { bi.style.setProperty('--s', Math.round(Math.max(0, scrollY * .55))); }
+    const a = co.getBoundingClientRect(); if (a.top < vh && a.bottom > 0 && !coMano) { const u = Math.max(0, Math.min(1, (vh * .9 - a.top) / (vh * .8))), n = .95 - .67 * sua(u); if (Math.abs(n - coX) > .0005) { coX = n; co.setAttribute('aria-valuenow', Math.round(coX * 100)); comparar(); } }
     const f = fo.getBoundingClientRect(); if (f.top < vh * 1.2 && f.bottom > 0) { const u = sua(Math.max(0, Math.min(1, (vh - f.top) / (vh * .72)))); fo.style.transform = u < 1 ? `perspective(1500px) rotateX(${(1 - u) * 34}deg) scale(${.86 + .14 * u})` : `perspective(1500px) rotateX(${-iy * 4}deg) rotateY(${ix * 5}deg)`; }
     const l = li.getBoundingClientRect(); if (l.top < vh) { const u = Math.max(0, Math.min(1, (vh * .78 - l.top) / l.height)); li.style.setProperty('--u', u); pasos.forEach((p, i) => p.classList.toggle('va', u > i / pasos.length + .02)); }
   };
