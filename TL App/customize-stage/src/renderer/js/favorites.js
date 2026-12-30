@@ -103,6 +103,7 @@
   }
 
   function paint() {
+    if (window.HX && window.HX.sideCounts) window.HX.sideCounts();
     const host = document.getElementById('favList');
     if (!host) return;
     host.replaceChildren();

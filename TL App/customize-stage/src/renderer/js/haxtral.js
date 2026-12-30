@@ -336,14 +336,161 @@
   function panelTitle() {
     const nav = document.getElementById('panelNav');
     let h = nav.querySelector('.hxptitle');
-    if (!h) {
-      h = el('h1', 'hxptitle'); nav.prepend(h);
-      // La vista previa va justo debajo de la franja, tenga una línea o dos.
-      new ResizeObserver(() => { if (nav.offsetHeight) nav.parentElement.parentElement.style.setProperty('--hx-nav', `${nav.offsetHeight}px`); }).observe(nav);
-    }
+    if (!h) { h = el('h1', 'hxptitle'); nav.prepend(h); }
     h.textContent = t(NAV_PAGE_LABEL[state.view] || 'nav.config');
-    const only = document.getElementById('onlyChanged');
-    if (only) only.title = say('Sólo lo que cambié', 'Only what I changed');
+  }
+
+  /* ── Personalización y Configuración ──────────────────────────────────────
+   * A la izquierda, las partes; al medio, sus secciones; a la derecha,
+   * cómo queda. «Favoritos» y «Lo que cambié» son dos vistas más de la lista:
+   * juntan las opciones de todas las secciones, con sus controles de verdad. */
+  const S = { mode: {}, sec: {} };
+  const secsOf = (page, tab) => [...page.querySelectorAll(`.page__inner > .sec[data-tab="${tab}"]`)].filter((x) => !x.hidden);
+  const realRow = (r) => !r.hidden && !r.parentElement.closest('.row');
+  const isFav = (r) => !!r.querySelector('.favstar.is-on');
+  const mode = (page) => S.mode[page || state.view] || 'sec';
+
+  function side(name) {
+    const page = navPage(name), list = document.getElementById('panelNavList');
+    const tab = currentTab(name), secs = secsOf(page, tab);
+    if (!secs.some((x) => x.dataset.sec === S.sec[name])) S.sec[name] = secs[0] && secs[0].dataset.sec;
+    list.replaceChildren();
+    for (const [m, es, en, ic] of [['fav', 'Favoritos', 'Favorites', 'M12 4.2l2.4 5 5.4.7-4 3.800 1 5.400-4.800-2.700-4.800 2.700 1-5.400-4-3.800 5.400-.7z'], ['chg', 'Lo que cambié', 'What I changed', 'M4.500 19.500l1-4L16 5a2.100 2.100 0 0 1 3 3L8.500 18.500z']]) {
+      const b = el('button', 'hxn hxn--sp'); b.type = 'button'; b.dataset.mode = m;
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg>`;
+      b.append(el('span', '', say(es, en)), el('i'));
+      b.addEventListener('click', () => show(name, m));
+      list.append(b);
+    }
+    for (const x of PANEL_TABS[name]) {
+      const mine = secsOf(page, x.id);
+      if (!mine.length) continue;
+      const g = el('div', 'hxg'), b = el('button', 'hxn hxn--g', t(x.label));
+      b.type = 'button'; b.dataset.go = x.id;
+      b.addEventListener('click', () => { S.mode[name] = 'sec'; S.sec[name] = null; goToTab(name, x.id); });
+      g.append(b);
+      if (x.id === tab && mine.length > 1) {
+        const box = el('div', 'hxsubs');
+        for (const sec of mine) {
+          const c = el('button', 'hxn hxn--s', secTitle(sec)); c.type = 'button'; c.dataset.sec = sec.dataset.sec;
+          c.addEventListener('click', () => show(name, 'sec', sec.dataset.sec));
+          box.append(c);
+        }
+        g.append(box);
+      }
+      list.append(g);
+    }
+    show(name, mode(name), S.sec[name], true);
+  }
+
+  /** Muestra una sección, o las opciones favoritas / cambiadas de toda la página. */
+  function show(name, m, sec, keep) {
+    const page = navPage(name), panel = document.getElementById('panel');
+    if (!page) return;
+    S.mode[name] = m; if (sec) S.sec[name] = sec;
+    applyTab(name);
+    let total = 0;
+    for (const x of page.querySelectorAll('.page__inner > .sec')) {
+      const rows = [...x.querySelectorAll('.row')].filter((r) => !r.parentElement.closest('.row'));
+      if (m === 'sec') { x.classList.remove('is-hxoff'); for (const r of rows) r.classList.remove('is-hxoff'); continue; }
+      x.classList.remove('is-tab-off');
+      let n = 0;
+      for (const r of rows) { const yes = m === 'fav' ? isFav(r) : rowChanged(r); r.classList.toggle('is-hxoff', !yes); if (yes && !r.hidden) n++; }
+      x.classList.toggle('is-hxoff', !n); total += n;
+    }
+    panel.classList.toggle('hxmix', m !== 'sec');
+    light(name);
+    let none = page.querySelector('.hxnone');
+    if (m !== 'sec' && !total) {
+      if (!none) { none = el('div', 'hxnone'); page.querySelector('.page__inner').append(none); }
+      none.replaceChildren(el('b', '', m === 'fav' ? say('Todavía no tenés favoritos', 'No favorites yet') : say('No cambiaste nada', 'Nothing changed')),
+        el('p', '', m === 'fav' ? say('Tocá la estrella al lado de una opción y la vas a encontrar acá.', 'Tap the star next to an option and it will show up here.') : say('Cuando cambies una opción, va a aparecer acá para volver a encontrarla rápido.', 'When you change an option it will show up here.')));
+    } else if (none) none.remove();
+    if (!keep) {
+      paintPreview();
+      const to = m === 'sec' && sec && page.querySelector(`[data-sec="${sec}"]`);
+      S.lock = Date.now() + 250;
+      if (to && to !== secsOf(page, currentTab(name))[0]) { to.scrollIntoView({ block: 'start' }); let n = 0; const fix = () => { to.scrollIntoView({ block: 'start' }); if (++n < 3) requestAnimationFrame(fix); }; requestAnimationFrame(fix); } else page.scrollTop = 0;
+    }
+    counts();
+  }
+  /** Marca en la lista lo que se está viendo. */
+  function light(name) {
+    const m = mode(name);
+    for (const b of document.querySelectorAll('#panelNavList .hxn')) {
+      const is = b.dataset.mode ? b.dataset.mode === m : m === 'sec' && (b.dataset.sec === S.sec[name] || (b.dataset.go === currentTab(name) && !b.nextElementSibling));
+      b.classList.toggle('is-on', is);
+      b.classList.toggle('is-in', m === 'sec' && b.dataset.go === currentTab(name) && !is);
+      if (is) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    }
+    for (const d of document.querySelectorAll('#pv .hxhud [data-w]')) d.classList.toggle('is-on', d.dataset.w === WHERE[S.sec.aspecto]);
+  }
+  /** Al bajar con la rueda, la lista acompaña. Con un salto elegido a mano manda lo elegido. */
+  function spy() {
+    const name = state.view, page = navPage(name);
+    if (!page || mode() !== 'sec' || Date.now() < (S.lock || 0) || document.getElementById('panel').classList.contains('is-searching')) return;
+    const secs = secsOf(page, currentTab(name)); if (secs.length < 2) return;
+    const line = page.getBoundingClientRect().top + page.clientHeight * .3;
+    let cur = secs[0];
+    for (const x of secs) if (x.getBoundingClientRect().top <= line) cur = x;
+    if (page.scrollTop < 4) cur = secs[0]; else if (page.scrollTop + page.clientHeight >= page.scrollHeight - 4) cur = secs[secs.length - 1];
+    if (cur.dataset.sec !== S.sec[name]) { S.sec[name] = cur.dataset.sec; light(name); }
+  }
+  function counts() {
+    const page = navPage(state.view); if (!on() || !page) return;
+    const rows = [...page.querySelectorAll('.page__inner > .sec:not([hidden]) .row')].filter(realRow);
+    const put = (m, n) => { const b = document.querySelector(`#panelNavList .hxn[data-mode="${m}"] i`); if (b) b.textContent = n || ''; };
+    put('fav', rows.filter(isFav).length); put('chg', rows.filter((r) => r.classList.contains('is-changed')).length);
+  }
+  /** Con búsqueda se ve todo lo que coincide, de cualquier sección. */
+  function sideSearch() {
+    for (const x of document.querySelectorAll('#panel .is-hxoff')) x.classList.remove('is-hxoff');
+    for (const x of document.querySelectorAll('#panel .hxnone')) x.remove();
+    document.getElementById('panel').classList.remove('hxmix');
+    paintPreview();
+  }
+  function goSec(name, sec) {
+    S.mode[name] = 'sec'; S.sec[name] = sec;
+    if (state.view !== name) setView(name); else buildPanelNav();
+    requestAnimationFrame(() => show(name, 'sec', sec));
+  }
+
+  /** Qué va en la columna de la derecha: la cancha, tu ficha, la app, o dónde queda en la pantalla. */
+  function pvKind() {
+    if (state.view !== 'aspecto' || document.getElementById('panel').classList.contains('is-searching')) return '';
+    if (mode() !== 'sec') return 'fichas';
+    return currentTab('aspecto');
+  }
+  const WHERE = { partida: 'chat', hudpartida: 'score', goles: 'goal', statslook: 'stats', teclashud: 'keys', overlay: 'stats', lista: 'list' };
+  function paintSide(draw) {
+    const box = document.getElementById('pv'), kind = pvKind();
+    box.dataset.kind = kind;
+    let app = box.querySelector('.hxapp');
+    if (!app) {
+      app = el('div', 'hxapp'); app.setAttribute('aria-hidden', 'true');
+      app.innerHTML = '<div class="hxapp__top"><u></u><u></u></div><div class="hxapp__in"><div class="hxapp__rail"><u></u><u></u><u></u><u></u></div><div class="hxapp__main"><b></b><p><s style="width:62%"></s><em style="width:80%"></em></p><p><s style="width:44%"></s><em style="width:45%"></em></p><p class="is-on"><s style="width:54%"></s><i></i></p><p><s style="width:70%"></s><em style="width:62%"></em></p><p><s style="width:38%"></s><em style="width:30%"></em></p></div></div><div class="hxapp__bar"><u></u><s></s></div>';
+      const hud = el('div', 'hxhud'); hud.setAttribute('aria-hidden', 'true');
+      hud.innerHTML = '<div data-w="score"><u class="r"></u><b>2 - 1</b><u class="b"></u><b>1:24</b></div><div data-w="stats">240 FPS<br>32 ms</div><div data-w="goal"></div><div data-w="list"><p><u class="r"></u><s></s></p><p><u class="b"></u><s></s></p><p><u class="r"></u><s></s></p></div><div data-w="keys"><i></i><i></i><i></i><i></i></div><div data-w="chat"><s style="width:52%"></s><s style="width:70%"></s><s style="width:38%"></s></div>';
+      hud.querySelector('[data-w="goal"]').textContent = say('¡GOL!', 'GOAL!');
+      box.append(app, hud, el('p', 'hxpvt'));
+    }
+    light('aspecto');
+    box.querySelector('.hxpvt').textContent = kind === 'estilo' ? say('Así queda la app', 'How the app looks') : kind === 'partida' ? say('Dónde se ve en la partida', 'Where it shows in a match') : kind === 'cancha' ? say('Así queda la cancha', 'How the pitch looks') : say('Así te ves en la cancha', 'How you look on the pitch');
+    if (!kind || kind === 'estilo') return;
+    const cv = (id) => { const c = document.getElementById(id), r = c.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1) * 1.5; const W = Math.round(r.width * k), H = Math.round(r.height * k); if (!W || !H) return null; if (c.width !== W) c.width = W; if (c.height !== H) c.height = H; return c; };
+    const cap = (id, tx) => { const c = document.getElementById(id).parentElement.querySelector('figcaption'); c.removeAttribute('data-i18n'); c.textContent = tx; };
+    const big = cv('pvCanvas'); if (!big) return;
+    if (kind === 'partida') { draw(big, { w: 640, cx: 0 }); return; }
+    if (kind === 'cancha') {
+      draw(big, { w: 676, cx: 0 });
+      cap('pvMe', say('El arco', 'The goal')); cap('pvBall', say('El medio', 'The middle'));
+      draw(cv('pvMe'), { w: 190, cx: -291, cy: 0 }); draw(cv('pvBall'), { w: 190, cx: 0, cy: 0 });
+      return;
+    }
+    const sp = window.TLPreview.SPOTS;
+    draw(big, { w: 262, cx: -122, cy: 4 });
+    cap('pvMe', say('Tu ficha', 'Your disc')); cap('pvBall', say('La pelota', 'The ball'));
+    draw(cv('pvMe'), { w: 82, cx: sp.me.x, cy: sp.me.y - 8 }); draw(cv('pvBall'), { w: 50, cx: sp.ball.x, cy: sp.ball.y });
   }
 
   /* ── Hostear: tres columnas (tu sala, la cancha, los mutadores) ────────── */
@@ -441,6 +588,7 @@
     // Avisos y carteles apilados en el mismo lugar: nunca se tapan entre ellos.
     const ts = document.getElementById('toasts'), ns = document.querySelector('.notestack');
     if (ts && ns) { if (is) { H.toasts = H.toasts || ts.nextElementSibling; ns.append(ts); } else document.body.insertBefore(ts, H.toasts || null); }
+    const pv = document.getElementById('pv'); if (pv) document.querySelector(is ? '#panel .panel__body' : '#panel .panel__card').append(pv);
     if (is) H.pop.append(...H.head);
     else for (let i = H.head.length - 1; i >= 0; i--) { const h = H.home[i]; if (h) h[0].insertBefore(H.head[i], h[1] && h[1].parentNode === h[0] ? h[1] : null); else H.head[i].remove(); }
     if (roomParts) paintRoomWindow(true);
@@ -474,5 +622,5 @@
   }
   document.addEventListener('DOMContentLoaded', init);
 
-  window.HX = { profile, panelTitle, hostSize, hostCount, on, layout, el, btn, svg, win, say, startShown, startLeave, keyAccepted, putWaves, row, select, joinStart, joinEnd, joinView, reveal, fullRoom, paintMusic, schedule, get holding() { return J.hold; } };
+  window.HX = { profile, panelTitle, side, sideSearch, goSec, sideCounts: counts, sideSpy: spy, pvKind, paintSide, hostSize, hostCount, on, layout, el, btn, svg, win, say, startShown, startLeave, keyAccepted, putWaves, row, select, joinStart, joinEnd, joinView, reveal, fullRoom, paintMusic, schedule, get holding() { return J.hold; } };
 })();

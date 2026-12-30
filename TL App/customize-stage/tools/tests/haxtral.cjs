@@ -93,6 +93,37 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
     await p.close();
   }
 
+  // Personalización y Configuración: índice, sección y vista previa
+  {
+    const { p, errs } = await open({ width: 1920, height: 1080 });
+    const r = await p.evaluate(async () => {
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)), $q = (q) => document.querySelector(q), o = {};
+      document.querySelector('#startForm').requestSubmit(); await w(1500);
+      setView('aspecto'); await w(300);
+      o.ancho = $q('.page[data-page=aspecto] .page__inner').getBoundingClientRect().width;
+      goToSection('aspecto', 'trazos'); await w(400);
+      o.marca = [...document.querySelectorAll('.hxn.is-on')].map((e) => e.dataset.sec).join(); o.linea = !!$q('[data-sec=trazos] .row').offsetHeight;
+      const star = $q('[data-sec=trazos] .favstar'); star.click();
+      $q('.hxn[data-mode=fav]').click(); await w(200);
+      const vis = [...document.querySelectorAll('.page[data-page=aspecto] .sec .row')].filter((e) => e.offsetHeight);
+      o.fav = vis.length === 1 && vis[0].contains(star) && $q('.hxn[data-mode=fav] i').textContent === '1'; star.click();
+      $q('.hxn[data-go=fichas]').click(); await w(200);
+      const a = $q('.page[data-page=aspecto]').getBoundingClientRect(), b = $q('#pvCanvas').getBoundingClientRect();
+      o.pv = b.left >= a.right - 20 && b.width > 300 && [...document.querySelectorAll('#pv figcaption')].every((c) => c.getBoundingClientRect().top >= c.previousElementSibling.getBoundingClientRect().bottom - 1);
+      const i = $q('#settingsSearch'); i.value = 'color'; i.dispatchEvent(new Event('input', { bubbles: true })); await w(200); o.busca = !$q('#pv').offsetHeight && document.querySelectorAll('.pnav__i').length > 3;
+      i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); await w(100);
+      goToSection('ajustes', 'teclas'); await w(300); o.teclas = !!$q('[data-sec=teclas] .sec__body').offsetHeight && $q('#secModal').hidden;
+      o.repite = document.querySelectorAll('.panel .launch').length && ![...document.querySelectorAll('.panel .launch')].some((e) => e.offsetHeight);
+      return o;
+    });
+    check('ajustes: ancho cómodo, sin estirar', r.ancho > 500 && r.ancho < 860, String(r.ancho));
+    check('ajustes: el índice lleva a cada sección y la marca', r.marca === 'trazos' && r.linea && r.teclas && r.repite, JSON.stringify(r));
+    check('ajustes: Favoritos junta las opciones con sus controles', r.fav, JSON.stringify(r));
+    check('ajustes: vista previa al costado y con el texto aparte', r.pv && r.busca, JSON.stringify(r));
+    check('ajustes sin errores', errs.length === 0, errs.join(' | '));
+    await p.close();
+  }
+
   // Nada se sale ni se corta en ventana chica
   {
     const { p } = await open({ width: 1000, height: 620 });

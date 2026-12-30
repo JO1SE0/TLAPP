@@ -1059,6 +1059,21 @@ function watchPvHeight(box, panel) {
   apply();
 }
 
+/** La columna de la derecha de la interfaz Haxtral (qué va adentro lo decide HX.paintSide). */
+function paintHxPreview(box, panel) {
+  const kind = window.HX.pvKind();
+  box.hidden = !kind;
+  if (panel) panel.classList.toggle('has-pv', !!kind);
+  requestAnimationFrame(masonry);
+  markChanged();
+  if (!kind || !window.TLPreview || !state.config) return;
+  const cfg = pvCompare ? factoryLook() : state.config;
+  cancelAnimationFrame(previewFrame);
+  previewFrame = requestAnimationFrame(() => {
+    try { window.HX.paintSide((cv, o) => cv && window.TLPreview.draw(cv, cfg, o)); } catch (e) { box.hidden = true; }
+  });
+}
+
 function paintPreview() {
   const box = document.getElementById('pv');
   if (!box) return;
@@ -1070,6 +1085,7 @@ function paintPreview() {
   const on = state.view === 'aspecto'
     && ['cancha', 'fichas'].includes(currentTab('aspecto'))
     && !(panel && panel.classList.contains('is-searching'));
+  if (window.HX.on()) { paintHxPreview(box, panel); return; }
   box.hidden = !on;
   if (panel) panel.classList.toggle('has-pv', on);
   pvLayout();
@@ -1849,6 +1865,7 @@ function buildPanelNav() {
       const page = navPage(name);
       if (page) { filterPage(page, ''); paintEmptyState(page, false); }
     }
+    if (window.HX.on() && PANEL_TABS[activa]) { window.HX.side(activa); $('#settingsSearchClear').hidden = true; return; }
     let lastGroup = '';
     for (const tab of PANEL_TABS[activa] || []) {
       if (tab.group && tab.group !== lastGroup) {
@@ -1890,6 +1907,7 @@ function buildPanelNav() {
    * secciones CON RESULTADOS de las dos páginas, agrupadas por página y con la
    * cantidad de coincidencias.
    */
+  if (window.HX.on()) window.HX.sideSearch();
   for (const name of NAV_PAGES) {
     for (const node of $$('[data-tab]', navPage(name))) node.classList.remove('is-tab-off');
   }
@@ -1951,6 +1969,7 @@ function goToSection(page, sec) {
   const home = target && target.closest('.page[data-page]');
   if (home && PANEL_TABS[home.dataset.page]) page = home.dataset.page;
   if (target && target.dataset.tab) panelTab[page] = target.dataset.tab;
+  if (window.HX.on() && target) { window.HX.goSec(page, sec); return; }
   setView(page);
   requestAnimationFrame(() => {
     const el = $(`[data-sec="${sec}"]`);
@@ -2076,7 +2095,7 @@ function syncNavSpy() {
 function scheduleNavSpy() {
   if (spyPending) return;
   spyPending = true;
-  requestAnimationFrame(() => { spyPending = false; syncNavSpy(); });
+  requestAnimationFrame(() => { spyPending = false; if (window.HX.on()) window.HX.sideSpy(); syncNavSpy(); });
 }
 
 $('#panelNavList').addEventListener('click', (e) => {
@@ -14064,7 +14083,7 @@ function paintPanelLook() {
   paintChipsInto($('#hsChips'), HERO_STYLES, ap.heroStyle || 'normal', 'hss');
   paintChipsInto($('#ddChips'), DD_STYLES, ap.dropdowns === 'glass' ? 'glass' : 'system', 'dds');
   $('#tiltLabel').textContent = en ? '3D tilt' : 'Inclinación 3D';
-  $('#tiltDesc').textContent = en ? 'The Community logo, the podium, themes and your profile card lean towards the mouse.' : 'El logo de Comunidad, el podio, los temas y tu tarjeta de perfil se inclinan hacia el mouse.';
+  $('#tiltDesc').textContent = en ? 'Themes and your profile card lean towards the mouse.' : 'Los temas y tu tarjeta de perfil se inclinan hacia el mouse.';
   paintChipsInto($('#tiltChips'), [['on', 'Sí', 'On'], ['off', 'No', 'Off']], ap.tilt === false ? 'off' : 'on', 'tlt');
   $('#parLabel').textContent = en ? 'Background depth' : 'Fondo con profundidad';
   $('#parDesc').textContent = en ? 'The menu background shifts a little with the mouse.' : 'El fondo del menú se corre un poquito con el mouse.';
@@ -14568,7 +14587,7 @@ function spanOf(el) {
 function masonry() {
   const panel = $('#panel');
   if (!panel) return;
-  const wide = window.innerWidth >= 1560;
+  const wide = window.innerWidth >= 1560 && !window.HX.on();
   for (const inner of panel.querySelectorAll('.page__inner')) {
     const page = inner.closest('.page');
     const secs = [...inner.children].filter((el) => el.classList.contains('sec') && el.getClientRects().length);
@@ -14761,6 +14780,7 @@ function markChanged() {
       b.textContent = String(n);
       b.title = isEn() ? `${n} changed` : `${n} cambiado${n === 1 ? '' : 's'}`;
     }
+    window.HX.sideCounts();
     const only = $('#onlyChanged');
     if (only) {
       only.querySelector('b').textContent = String(total);
