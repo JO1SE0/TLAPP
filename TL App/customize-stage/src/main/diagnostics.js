@@ -63,6 +63,8 @@ const checked = new Map();
 const pending = [];
 let started = false;
 let configOf = () => ({});
+/** Con un partido en juego nada de esto trabaja: ni red, ni disco, ni firmas. Se hace al terminar. */
+let busy = () => false;
 let flushTimer = null;
 let sessionStart = 0;
 
@@ -257,6 +259,7 @@ function init(opts) {
   dir = opts.userDataDir;
   version = opts.version;
   configOf = opts.config || configOf;
+  busy = opts.busy || busy;
   const saved = readJson('diag-day.json');
   agg = saved && saved.k === dayKey() ? { ...freshDay(), ...saved } : freshDay();
   if (saved && saved.k && saved.k !== dayKey()) {
@@ -288,7 +291,13 @@ function init(opts) {
     }).catch(() => {});
   } catch { /* sin dato de placa */ }
 
-  flushTimer = setInterval(() => { stateUses(); flush().catch(() => {}); }, FLUSH_MS);
+  let due = 0;
+  flushTimer = setInterval(() => {
+    if (++due % 5 === 0) stateUses(); // sólo suma números
+    if (due < 5 || busy()) return;
+    due = 0;
+    flush().catch(() => {});
+  }, FLUSH_MS / 5);
   if (flushTimer.unref) flushTimer.unref();
 }
 
@@ -310,14 +319,16 @@ let adminStarted = false;
 function adminDuties() {
   if (adminStarted) return;
   adminStarted = true;
-  setTimeout(() => cleanup().catch(() => {}), 60 * 1000);
+  /** Hace `fn` cuando no haya un partido en juego. */
+  const calm = (fn) => { if (!busy()) return fn(); const again = setTimeout(() => calm(fn), 15000); if (again.unref) again.unref(); return null; };
+  setTimeout(() => calm(() => cleanup().catch(() => {})), 60 * 1000);
   const adm = require('./admin');
-  const accounts = () => adm.syncAccounts().catch(() => {});
+  const accounts = () => { if (!busy()) adm.syncAccounts().catch(() => {}); };
   setTimeout(accounts, 5 * 1000);
   const ta = setInterval(accounts, 60 * 1000);
   if (ta.unref) ta.unref();
-  setTimeout(() => adm.cleanLogins().catch(() => {}), 75 * 1000);
-  const check = () => dailySummary().catch(() => {});
+  setTimeout(() => calm(() => adm.cleanLogins().catch(() => {})), 75 * 1000);
+  const check = () => { if (!busy()) dailySummary().catch(() => {}); };
   setTimeout(check, 90 * 1000);
   const t = setInterval(check, 5 * 60 * 1000);
   if (t.unref) t.unref();

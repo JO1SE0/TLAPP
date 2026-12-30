@@ -39,43 +39,20 @@ if (process.platform === 'win32') app.setAppUserModelId('Miclo.Haxtral');
 
 /*
  * La carpeta de datos lleva el nombre de la app. Quien viene de cuando se llamaba
- * distinto la conserva entera: la primera vez se le cambia el nombre (ajustes, clave
- * y sesión siguen igual). Si Windows no deja —otra copia de la app abierta— se usa
- * la de antes y se prueba de nuevo la próxima vez.
+ * distinto no pierde ajustes, clave ni sesión: la primera vez se copia lo suyo a la
+ * nueva (sin los caches de Chromium, que se regeneran solos). La vieja no se toca,
+ * así una versión anterior que siga instalada anda igual que siempre.
  */
-app.setPath('userData', (() => {
-  const base = app.getPath('appData');
-  const nueva = path.join(base, 'Haxtral');
-  const antes = path.join(base, 'TL App');
-  const usada = (d) => fs.existsSync(path.join(d, 'config.json'));
-  try {
-    if (usada(nueva) || !usada(antes)) return nueva;
-    if (fs.existsSync(nueva)) fs.renameSync(nueva, `${nueva}-${Date.now()}`);
-    fs.renameSync(antes, nueva);
-    // Las imágenes propias se guardan con la dirección completa: se corrige.
-    try {
-      const file = path.join(nueva, 'config.json');
-      const q = (s) => JSON.stringify(s + path.sep).slice(1, -1);
-      const txt = fs.readFileSync(file, 'utf8');
-      const fix = txt.split(q(antes)).join(q(nueva));
-      if (fix !== txt) fs.writeFileSync(file, fix, 'utf8');
-    } catch (_) { /* a lo sumo hay que volver a elegir la imagen */ }
-    return nueva;
-  } catch (_) { return usada(antes) ? antes : nueva; }
-})());
-
-/*
- * Antes de eso, la carpeta de datos se llamaba «TVM Client». Para que nadie pierda ajustes, identidades ni sesión, la primera vez
- * se copia lo viejo a la carpeta nueva (sin los caches de Chromium, que se
- * regeneran solos). La vieja no se toca: se puede borrar a mano cuando se quiera.
- */
+app.setPath('userData', path.join(app.getPath('appData'), 'Haxtral'));
 (function migrarDatos() {
   try {
     const nueva = app.getPath('userData');
-    const vieja = path.join(path.dirname(nueva), 'TVM Client');
-    if (vieja === nueva || !fs.existsSync(vieja)) return;
-    if (fs.existsSync(path.join(nueva, 'config.json'))) return;
-    const saltear = new Set(['Cache', 'Code Cache', 'GPUCache', 'Crashpad', 'DawnCache', 'ShaderCache', 'GrShaderCache', 'game-patch']);
+    const config = path.join(nueva, 'config.json');
+    if (fs.existsSync(config)) return;
+    const vieja = ['TL App', 'TVM Client'].map((n) => path.join(path.dirname(nueva), n))
+      .find((d) => d !== nueva && fs.existsSync(path.join(d, 'config.json')));
+    if (!vieja) return;
+    const saltear = new Set(['Cache', 'Code Cache', 'GPUCache', 'Crashpad', 'DawnCache', 'ShaderCache', 'GrShaderCache', 'game-patch', 'config.json']);
     const copiar = (de, a) => {
       fs.mkdirSync(a, { recursive: true });
       for (const e of fs.readdirSync(de, { withFileTypes: true })) {
@@ -89,6 +66,10 @@ app.setPath('userData', (() => {
       }
     };
     copiar(vieja, nueva);
+    // Los ajustes van al final (si algo se corta, se vuelve a intentar), con las
+    // direcciones de tus imágenes apuntando a la carpeta nueva.
+    const q = (s) => JSON.stringify(s + path.sep).slice(1, -1);
+    fs.writeFileSync(config, fs.readFileSync(path.join(vieja, 'config.json'), 'utf8').split(q(vieja)).join(q(nueva)), 'utf8');
   } catch (_) { /* si falla, arranca limpio: no vale tirar la app por esto */ }
 })();
 
@@ -2387,7 +2368,7 @@ if (!app.requestSingleInstanceLock()) {
     // Se pregunta ya, en paralelo con el resto del arranque: para cuando la
     // interfaz vaya a montar el juego, el veredicto suele estar listo.
     firstProbe = probeHaxball().catch(() => ({ down: false, reason: '' }));
-    try { diag.init({ userDataDir: app.getPath('userData'), version: app.getVersion(), config: () => store.get() }); } catch { /* sin datos */ }
+    try { diag.init({ userDataDir: app.getPath('userData'), version: app.getVersion(), config: () => store.get(), busy: () => matchLive }); } catch { /* sin datos */ }
     accessReady = access.init(app.getPath('userData'), (st) => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('access:changed', st);
       try { require('./kick').sync(); } catch { /* sin red */ }

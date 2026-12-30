@@ -109,7 +109,9 @@
       if (probar() > 12) { calidad = .7; probar(); }
       pinta(0);
     };
-    return { pinta, calienta };
+    // Los lienzos ocupan memoria de video: se sueltan al terminar, sin esperar al recolector.
+    const suelta = () => { for (const n of Object.keys(capas)) { const o = capas[n].o; if (o) o.width = o.height = 0; } capas = {}; hoja.width = hoja.height = 0; cv.width = cv.height = 0; };
+    return { pinta, calienta, suelta };
   }
 
   /* El sonido se lee del disco una sola vez, mientras está la pantalla de carga. */
@@ -161,6 +163,8 @@
       setTimeout(() => {
         root.remove();
         current = null;
+        if (esc) { esc.suelta(); esc = null; }
+        bytes = null;
         window.dispatchEvent(new Event('tl:welcome-done'));
       }, quick ? 240 : 30);
       // La cola del último golpe termina de sonar sola.
