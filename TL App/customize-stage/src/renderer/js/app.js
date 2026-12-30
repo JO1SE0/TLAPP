@@ -270,7 +270,9 @@ const state = {
  * se lee como un parpadeo defectuoso. Con esto siempre se alcanza a leer «TL
  * App» y el cliente se siente igual de rápido en cualquier PC.
  */
-const SPLASH_MIN_MS = 3000;
+/* Recién puso la clave: la carga y la intro ya se vieron, se sigue de largo. */
+const KEY_JUST_OK = document.documentElement.dataset.keyok === '1';
+const SPLASH_MIN_MS = KEY_JUST_OK ? 0 : 3000;
 const splashSince = performance.now();
 
 /** Los pasos del arranque, para que la barra tenga algo que contar. */
@@ -399,6 +401,7 @@ function showGate(reason, extra) {
     card.append(img, h, p, input, btn, msg, help);
     gate.append(card);
     document.body.append(gate);
+    window.HX.putWaves(gate);
     card.addEventListener('submit', async (e) => {
       e.preventDefault();
       const t = GATE_TEXT[isEn() ? 'en' : 'es'];
@@ -421,7 +424,7 @@ function showGate(reason, extra) {
       btn.disabled = true; btn.textContent = t.checking; msg.textContent = '';
       try {
         const st = await tvm.access.submit(input.value);
-        if (st.state === 'ok') { input.value = ''; return onAccess(st); }
+        if (st.state === 'ok') { input.value = ''; window.HX.keyAccepted(); return onAccess(st); }
         msg.textContent = t[st.reason] || t['bad-key'];
       } catch (err) { msg.textContent = t.offline; }
       btn.disabled = false; btn.textContent = t.go;
@@ -715,6 +718,7 @@ function onAccess(st) {
 /** La intro de la marca, una vez por arranque (ver welcome.js). */
 function startWelcome() {
   if (state.access && state.access.state === 'locked') { welcomePending = true; return; }
+  if (KEY_JUST_OK) { startMusic(); return; }
   const cfg = state.config && state.config.appearance;
   if (!cfg || cfg.welcome === false || cfg.animations === false || !window.TLWelcome) { startMusic(); return; }
   try {
@@ -974,6 +978,7 @@ function applyConfig(config) {
   // Partículas del menú: dependen de su interruptor y de que las animaciones estén prendidas.
   if (window.TLMusic) { window.TLMusic.configure(config.appearance.music !== false, config.appearance.musicVolume, config.appearance.musicClub !== false, config.appearance.musicSource); window.TLMusic.setLists(config.appearance.musicLikes, config.appearance.musicHidden); window.TLMusic.setInGameMusic(config.appearance.musicInGame !== false); }
   try { paintNowLike(); } catch (e) { /* la tarjeta todavía no se armó */ }
+  setTimeout(() => window.HX.paintMusic().catch(() => {}), 0);
   try { if (state.view === 'musica') paintMusicPage(); } catch (e) { /* la página todavía no se armó */ }
   if (window.TLSfx) window.TLSfx.configure(config.appearance.uiSounds !== false, config.appearance.uiSoundStyle);
   try { paintGreeting(); } catch (e) { /* todavía no se armó */ }
@@ -987,9 +992,11 @@ function applyConfig(config) {
   const rd = document.documentElement.dataset;
   rd.pageTrans = config.appearance.pageTransition || 'rail';
   { const rr = config.appearance.roomRows; const prev = rd.roomRows; if (rr === 'dense' || rr === 'large') rd.roomRows = rr; else delete rd.roomRows; if (prev !== rd.roomRows) { try { if (roomParts) paintRoomWindow(true); } catch (e) { /* aún no hay lista */ } } }
+  rd.theme = config.appearance.theme || 'haxtral';
   if (LAYOUT_IDS.includes(config.appearance.layout)) rd.layout = config.appearance.layout; else delete rd.layout;
   if (state.layoutSeen !== rd.layout) {
     state.layoutSeen = rd.layout;
+    try { window.HX.layout(); } catch (e) { /* aún no está armado */ }
     /* Consola arranca en el Inicio; al salir de ella el Inicio se cierra. */
     try { openHub(rd.layout === 'consola'); } catch (e) { /* aún no está armado */ }
   }
@@ -1090,7 +1097,7 @@ function paintPreview() {
       if (cv.height !== tall) cv.height = tall;
       window.TLPreview.draw(cv, cfg, solo ? undefined : { w: 690, cx: 0 });
       const spots = window.TLPreview.SPOTS;
-      if (solo && spots) {
+      if ((solo || window.HX.on()) && spots) {
         window.TLPreview.draw(document.getElementById('pvMe'), cfg, { w: 96, cx: spots.me.x, cy: spots.me.y - 8 });
         window.TLPreview.draw(document.getElementById('pvBall'), cfg, { w: 56, cx: spots.ball.x, cy: spots.ball.y });
       }
@@ -1823,6 +1830,7 @@ function buildPanelNav() {
   const list = $('#panelNavList');
   const input = $('#settingsSearch');
   if (!list || !input) return;
+  window.HX.panelTitle();
 
   const query = (input.value || '').trim().toLowerCase();
   const activa = state.view;
@@ -2398,6 +2406,7 @@ function setView(name) {
    * medio camino marcaría la sección equivocada por un cuadro.
    */
   if (NAV_PAGES.includes(name)) buildPanelNav();
+  window.HX.schedule();
   if (name === 'play' && state.stage === 'browser') refreshRoomsIfStale();
 }
 
@@ -2462,13 +2471,23 @@ function curtainForRoom(room, fallbackName) {
   return { name: room.name, sub: n === 1 ? t('curtain.onePlayer') : n > 1 ? t('curtain.players', { n }) : null };
 }
 
+/** La parte visible de `setStage`: qué capa se ve. Aparte porque al entrar espera a la barra que se llena. */
+function paintStage(kind) {
+  $('#app').dataset.stage = kind;
+  // El fondo ambiental se apaga cuando hay cancha detrás, no cuando estás en la
+  // pestaña Salas: con los paneles encima son cosas distintas.
+  document.documentElement.dataset.stage = kind;
+  if (kind === 'game') { if (!window.HX.on()) roomCurtain(); }
+  else requestAnimationFrame(placeRailInd);
+  window.HX.schedule();
+}
+
 /** El juego se muestra sólo dentro de una sala; si no, mandamos nuestra lista. */
 function setStage(kind) {
   if (state.stage === kind) return;
   state.stage = kind;
-  $('#app').dataset.stage = kind;
-  if (kind === 'game') roomCurtain();
-  else requestAnimationFrame(placeRailInd);
+  // Entrando con la interfaz nueva, la lista se queda a la vista hasta que haya algo que mostrar.
+  if (!(kind === 'game' && window.HX.holding)) paintStage(kind);
   /* Ya en la cancha, la interfaz suelta la memoria que no está usando (recursos
      e imágenes sin uso). Va unos segundos después para no caer en la entrada, y
      no toca nada de lo que se ve: lo que está en pantalla queda como está. */
@@ -2480,9 +2499,6 @@ function setStage(kind) {
   // Al volver al menú reaparece la tarjeta del tema que sigue sonando.
   try { if (kind !== 'game' && npPlaying) setTimeout(() => showNowPlaying(6000), 450); } catch (e) { /* todavía no se armó el cartel */ }
   if (kind === 'browser') setTimeout(showNoticeIfReady, 600);
-  // El fondo ambiental se apaga cuando hay cancha detrás, no cuando estás en la
-  // pestaña Salas: con los paneles encima son cosas distintas.
-  document.documentElement.dataset.stage = kind;
   if (kind === 'game' && state.hub) openHub(false);
   paintNavExtras();
   if (kind === 'browser') {
@@ -2641,7 +2657,7 @@ if ($('#profCard')) $('#profCard').addEventListener('click', (e) => {
   const card = $('#profCard');
   // Con el menú compacto (dock, isla, arriba, abajo) no hay lugar para el dorso: abre directo.
   const lay = document.documentElement.dataset.layout;
-  if (['dock', 'island', 'mini', 'top', 'bottom'].includes(lay)) { openProfile(); return; }
+  if (['haxtral', 'dock', 'island', 'mini', 'top', 'bottom'].includes(lay)) { openProfile(); return; }
   if (card.classList.contains('is-back') && e.target.closest('[data-open]')) { flipProfCard(); openProfile(); return; }
   flipProfCard();
 });
@@ -2855,8 +2871,9 @@ function visibleRooms() {
  * Todas las salas siguen estando: lo que cambia es cuántas hay dibujadas a la
  * vez, no cuántas se pueden ver. */
 const ROW_HEIGHTS = { dense: 26, normal: 32, large: 46 };
+const HX_ROWS = { dense: 36, normal: 46, large: 56 };
 function roomViewName() { return document.documentElement.dataset.roomview || 'list'; }
-const rowH = () => (roomViewName() === 'bars' ? 40 : (ROW_HEIGHTS[document.documentElement.dataset.roomRows] || 32));
+const rowH = () => (roomViewName() === 'bars' ? 40 : window.HX.on() ? (HX_ROWS[document.documentElement.dataset.roomRows] || 46) : (ROW_HEIGHTS[document.documentElement.dataset.roomRows] || 32));
 /** Filas de más arriba y abajo del borde, para que el scroll no muestre huecos. */
 const OVERSCAN = 6;
 
@@ -3478,6 +3495,7 @@ function roomRow(room) {
   }
 
   row.append(dist, flag, name, players, fav);
+  window.HX.row(row, room);
   // Sin listeners por fila: la lista entera puede pasar el millar de salas y
   // colgarle tres manejadores a cada una era el grueso del costo de dibujarla.
   // Se delega en el contenedor (ver más abajo).
@@ -3629,6 +3647,7 @@ function applyFlags(data) {
 function selectRoom(token) {
   state.selected = token;
   $$('.rrow').forEach((row) => row.classList.toggle('is-selected', row.dataset.token === token));
+  window.HX.select(token);
   if (roomViewName() === 'map') drawRoomMap();
   syncJoinButton();
 }
@@ -3680,13 +3699,25 @@ $('#topLastRoom').addEventListener('click', () => {
 
 function joinRoom(tokenOrLink) {
   const room = (state.rooms.list || []).find((r) => r.token === tokenOrLink);
+  // Interfaz nueva: con el nombre ya puesto se entra directo (se cambia desde el perfil).
+  if (window.HX.on() && String(state.config.general.nickname || '').trim()) {
+    if (window.HX.holding) return;
+    if (window.HX.fullRoom(room)) return;
+    doJoin(tokenOrLink);
+    return;
+  }
   state.pendingJoin = tokenOrLink;
   showStart(room ? room.name : null);
 }
 
 async function doJoin(tokenOrLink) {
+  {
+    const row = (state.rooms.list || []).find((r) => r.token === tokenOrLink);
+    const last = state.lastRoom && state.lastRoom.token === tokenOrLink ? state.lastRoom.name : null;
+    if (state.stage !== 'game') window.HX.joinStart(row, row ? row.name : last);
+  }
   const res = await guard(tvm.rooms.join(tokenOrLink), t('toast.badLink'));
-  if (!res) return false;
+  if (!res) { window.HX.joinEnd(); return false; }
   /*
    * La fila se busca por el token que devuelve el main, no por lo que se tecleó.
    *
@@ -3707,7 +3738,8 @@ async function doJoin(tokenOrLink) {
   setStage('game');
   showLoading(t('game.connecting'));
   dismissToast(state.joiningToast);
-  state.joiningToast = toast(t('toast.joining'), 'ok');
+  // La barra que se llena ya lo cuenta: el aviso sería decirlo dos veces.
+  if (!window.HX.holding) state.joiningToast = toast(t('toast.joining'), 'ok');
   return true;
 }
 
@@ -3800,6 +3832,7 @@ function autoJoinRetry() {
   autoJoinMisses++;
   state.autoJoin = token;
   state.pendingJoin = null;
+  window.HX.joinEnd();
   hideLoading();
   setStage('browser');
   setView('play');
@@ -3878,12 +3911,15 @@ function showStart(roomName) {
   $('#startNick').value = state.config.general.nickname || '';
   $('#startBack').hidden = !roomName && !state.booted;
   $('#startScreen').hidden = false;
+  window.HX.startShown();
   $('#startNick').focus();
   $('#startNick').select();
 }
 
 function hideStart() {
-  $('#startScreen').hidden = true;
+  // Sólo al arrancar: si se vuelve a cambiar el nombre más tarde, la pantalla se va y listo.
+  const wave = !state.booted && window.HX.startLeave(String($('#startNick').value).trim());
+  if (!wave) $('#startScreen').hidden = true;
   state.pendingJoin = null;
 }
 
@@ -4036,8 +4072,8 @@ $('#actChangeNick').addEventListener('click', () => {
 
 /* ── Crear sala ─────────────────────────────────────────── */
 const CREATE_SWITCH = {
-  es: { label: 'Mostrar en la lista pública', description: 'Sólo entra quien tenga el link.' },
-  en: { label: 'Show in the public list', description: 'Only people with the link can join.' }
+  es: { label: 'Mostrar en la lista pública', description: 'Apagado, sólo entra quien tenga el link.' },
+  en: { label: 'Show in the public list', description: 'When off, only people with the link can join.' }
 };
 
 function openCreateModal() {
@@ -4045,7 +4081,7 @@ function openCreateModal() {
   const lang = isEn() ? 'en' : 'es';
   const nick = state.config.general.nickname || 'HaxBall';
 
-  $('#createName').value = `${nick}'s room`;
+  $('#createName').value = lang === 'en' ? `${nick}'s room` : `La sala de ${nick}`;
   $('#createPass').value = '';
 
   const max = $('#createMax');
@@ -9599,7 +9635,7 @@ function myProfile() {
 
   return {
     id: remote ? remote.id : 0,
-    name: discord.username || (remote && remote.name) || '—',
+    name: discord.username || (remote && remote.name) || (state.config.general.nickname || '').trim() || '—',
     avatar: discord.avatar || (remote && remote.avatar) || null,
     vip: isVip(),
     online: true,
@@ -9675,6 +9711,7 @@ function paintProfile() {
   paintProfileStats(who.stats);
   paintProfileLooks(who, mine);
   paintProfileActions(who, mine);
+  window.HX.profile(who, mine);
 }
 
 function paintProfileLevel(stats) {
@@ -9693,7 +9730,7 @@ function paintProfileBio(who, mine) {
   $('#profileBio').hidden = mine || !text;
   $('#profileBio').textContent = text;
 
-  $('#profileBioForm').hidden = !mine;
+  $('#profileBioForm').hidden = true; // sin servidor de amigos no hay dónde guardarla
   if (!mine) return;
   // No se pisa lo que esté escribiendo: un sondeo que llega en el medio no puede
   // borrarle la frase a medio escribir.
@@ -10375,6 +10412,11 @@ function paintUpdateNotice() {
     : phase === 'failed'
       ? t('update.retry')
       : t('update.get'));
+  if (window.HX.on()) {
+    // En la pastilla entra una frase y un botón; el detalle queda en Configuración → Sistema.
+    $('#updateNoticeTitle').textContent = done ? window.HX.say('Lista para usar', 'Ready to use') : busy ? window.HX.say('Bajando la versión nueva', 'Downloading the new version') : phase === 'failed' ? window.HX.say('No se pudo bajar', 'Could not download') : window.HX.say('Hay una versión nueva', 'There is a new version');
+    setButtonLabel(go, done ? window.HX.say('Reiniciar', 'Restart') : phase === 'failed' ? window.HX.say('Probar de nuevo', 'Try again') : window.HX.say('Bajar', 'Download'));
+  }
   go.disabled = busy;
 
   // Descartar mientras baja dejaría la descarga corriendo sin nada que la
@@ -11205,11 +11247,14 @@ function showLoading(text) {
       state.gameView = 'connecting';
       renderTabs();
     }
+    window.HX.reveal(false);
     hideLoading();
   }, STUCK_AFTER_MS);
 }
 
 function hideLoading() {
+  // Se terminó la espera (entró, falló o tarda de más): si la barra sigue puesta, se muestra el juego.
+  if (window.HX.holding && !['connecting', 'loading', 'roomlist', null, undefined].includes(state.gameView)) window.HX.reveal(false);
   clearTimeout(stuckTimer);
   stuckTimer = null;
   $('#loadingHint').hidden = true;
@@ -11271,6 +11316,7 @@ function cancelConnecting() {
   state.autoJoin = null;
   stopAutoJoinPoll();
   state.pendingJoin = null;
+  window.HX.joinEnd();
   hideLoading();
   setStage('browser');
   setView('play');
@@ -11416,7 +11462,9 @@ function onGameView(kind) {
   // partida en curso o de la grabación entera.
   const wasReplay = state.gameView === 'replay';
   state.gameView = kind;
-  setStage(GAME_STAGES[kind] || 'browser');
+  const joining = window.HX.holding && !GAME_STAGES[kind];
+  if (!joining) setStage(GAME_STAGES[kind] || 'browser');
+  window.HX.joinView(kind);
   // Saliendo de un replay (con «Salir» del menú o con el de la barra) se vuelve
   // a la lista de replays, que es de donde se vino, y no a la lista de salas.
   if (wasReplay && kind !== 'replay' && !GAME_STAGES[kind]) setView('replays');
@@ -13161,8 +13209,10 @@ async function loadHostMaps() {
       clr.addEventListener('click', () => { delete hostMapFiles[k]; try { localStorage.setItem('tl_host_maps', JSON.stringify(hostMapFiles)); } catch (e) { /* nada */ } loadHostMaps(); });
       row.append(clr);
     }
+    row.dataset.map = k;
     return row;
   }));
+  window.HX.hostSize();
 }
 
 async function loadHostState() {
@@ -13173,6 +13223,7 @@ async function loadHostState() {
 }
 
 function paintHostMode() {
+  window.HX.hostCount();
   // Con un script propio, los comandos, los mutadores y la grabación los maneja ese script.
   const own = !!hostScript;
   if ($('#hostRecordRow')) $('#hostRecordRow').hidden = own;
@@ -13194,7 +13245,7 @@ function bindHost() {
   if ($('#hostMut')) $('#hostMut').addEventListener('change', paintHostMode);
   if ($('#hostMutWhen')) $('#hostMutWhen').addEventListener('change', paintHostMode);
   for (const [id, on] of [['#hostMutAll', true], ['#hostMutNone', false]]) {
-    if ($(id)) $(id).addEventListener('click', () => { for (const i of $$('#hostMutList input')) i.checked = on; });
+    if ($(id)) $(id).addEventListener('click', () => { for (const i of $$('#hostMutList input')) i.checked = on; window.HX.hostCount(); });
   }
   if ($('#hostScriptPick')) $('#hostScriptPick').addEventListener('click', async () => {
     try { hostScript = (await window.tvm.host.pickScript()) || hostScript; } catch (e) { /* cancelado */ }
@@ -13601,6 +13652,8 @@ initCollapsibles();
  * (`data-layout`) y reglas de CSS: no hay JS corriendo ni nada que repintar
  * por cuadro. «Clásico» es la de siempre y la que arranca por defecto. */
 const LAYOUTS = [
+  { id: 'haxtral', es: 'Haxtral', en: 'Haxtral',
+    desD: 'La de la app: menú de íconos que se abre solo y la música abajo.', desE: 'The app\u2019s own: icon menu that opens on hover and music at the bottom.' },
   { id: 'classic', es: 'Clásica', en: 'Classic',
     desD: 'Menú lateral a la izquierda. La de siempre.', desE: 'Side menu on the left. The usual one.' },
   { id: 'top', es: 'Barra superior', en: 'Top bar',
@@ -13622,16 +13675,16 @@ const LAYOUTS = [
   { id: 'radial', es: 'Radial', en: 'Radial',
     desD: 'Un botón en la esquina que abre los destinos en abanico.', desE: 'A corner button that fans the destinations out.' }
 ];
-const LAYOUT_IDS = ['top', 'dock', 'mini', 'right', 'island', 'bottom', 'consola', 'comando', 'radial'];
+const LAYOUT_IDS = ['haxtral', 'top', 'dock', 'mini', 'right', 'island', 'bottom', 'consola', 'comando', 'radial'];
 function paintLayout() {
   const host = $('#layoutCards');
   if (!host || !state.config) return;
   const en = isEn();
   $('#layTitle').textContent = en ? 'Interface layout' : 'Interfaz';
   $('#layDesc').textContent = en
-    ? 'Changes how the whole client is laid out. It starts on Classic and you can come back any time.'
-    : 'Cambia cómo se arma todo el cliente. Arranca en Clásica y podés volver cuando quieras.';
-  const cur = state.config.appearance.layout || 'classic';
+    ? 'Changes how the whole client is laid out. It starts on Haxtral and you can come back any time.'
+    : 'Cambia cómo se arma todo el cliente. Arranca en Haxtral y podés volver cuando quieras.';
+  const cur = state.config.appearance.layout || 'haxtral';
   const sig = `${cur}|${en}`;
   if (host.dataset.sig !== sig) {
     host.dataset.sig = sig;
@@ -13680,8 +13733,8 @@ function paintLayout() {
   /* Los íconos del menú no dicen nada sin la etiqueta: se las damos de tooltip. */
   for (const b of $$('#rail .railitem')) { const sp = b.querySelector('span'); if (sp && sp.textContent.trim()) b.title = sp.textContent.trim(); }
   const back = $('#layReset');
-  back.textContent = en ? 'Back to Classic' : 'Volver a la clásica';
-  back.hidden = cur === 'classic';
+  back.textContent = en ? 'Back to Haxtral' : 'Volver a la de Haxtral';
+  back.hidden = cur === 'haxtral';
   // Su fila también: si no, quedaba una tarjeta vacía debajo de «Barra de estado».
   const backRow = back.closest('.row');
   if (backRow) backRow.hidden = back.hidden;
@@ -13698,7 +13751,7 @@ $('#statusChips').addEventListener('click', (e) => {
   const b = e.target.closest('[data-sb]');
   if (b) patchConfig({ appearance: { statusBar: b.dataset.sb === 'true' } });
 });
-$('#layReset').addEventListener('click', () => patchConfig({ appearance: { layout: 'classic' } }));
+$('#layReset').addEventListener('click', () => patchConfig({ appearance: { layout: 'haxtral' } }));
 
 
 /* ── Barra de estado ─────────────────────────────────────────────────────────

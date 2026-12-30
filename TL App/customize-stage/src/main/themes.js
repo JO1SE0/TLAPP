@@ -52,10 +52,10 @@ const BUILT_IN = {
     label: 'Haxtral',
     description: 'Negro y morado, los colores de la app.',
     dark: true,
-    bg: '#0d0b12', bg1: '#14101d', panel: '#1d1729', panelTop: '#2a2140',
-    field: '#0f0c17',
-    text: '#f4f0fa', dim: '#c3b9d6', faint: '#9c91b5',
-    accent: '#a974ff', accent2: '#9160f2', accentText: '#0d0b12'
+    bg: '#0b0518', bg1: '#120829', panel: '#170b31', panelTop: '#2c1a57',
+    field: '#0f0722',
+    text: '#faf7ff', dim: '#d3c7ea', faint: '#b8a9d6',
+    accent: '#a56bff', accent2: '#9b5cff', accentText: '#12081f'
   },
   /* club:inicio */
   toda: {
@@ -461,7 +461,7 @@ const each = (list, suffix) => list.map((s) => `${s}${suffix}`).join(',');
  * La tipografía del cliente. El `@font-face` lo pone el preload en el documento
  * del juego (ver `fontFaceCss` en room-ui.js); sin él, la pila cae a Segoe UI.
  */
-const FONT = '"Outfit", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
+const FONT = '"DM Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
 
 /** Estilos del cartel de marcador (opcionales). `default` no toca nada. */
 function scoreboardCss(p, style) {

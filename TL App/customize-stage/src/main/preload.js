@@ -22,6 +22,8 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 function paintBootTheme() {
   const root = document.documentElement;
   if (!root) return false;
+  // Recién puso la clave: la app se recarga y sigue en la misma pantalla, sin carga ni intro.
+  try { if (sessionStorage.getItem('hx-key')) root.dataset.keyok = '1'; } catch { /* sin guardado */ }
   try {
     const vars = ipcRenderer.sendSync('theme:boot-vars');
     if (!vars) return true; // contestó que no hay nada: no se reintenta

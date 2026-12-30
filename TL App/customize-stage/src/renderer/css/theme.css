@@ -142,8 +142,8 @@
   --mid: var(--t-ui) var(--ease-ui);
   --slow: var(--t-ui) var(--ease-ui);
 
-  --font: "Outfit", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Outfit", Bahnschrift, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font: "DM Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "DM Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 
   --topbar-h: 48px;
   --panel-w: 424px;
@@ -199,6 +199,11 @@ svg { display: block; }
 
 /* Un `display` de autor le gana al atributo hidden del navegador. */
 [hidden] { display: none !important; }
+
+/* ── DM Sans (la letra de Haxtral) y Unbounded (sólo carteles) ── */
+@font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans.woff2") format("woff2"); font-weight: 100 1000; font-style: normal; font-display: block; }
+@font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans-ext.woff2") format("woff2"); font-weight: 100 1000; font-style: normal; font-display: swap; unicode-range: U+100-107, U+10A-11B, U+11E-123, U+126-130, U+132-133, U+136-137, U+139-148, U+14A-151, U+154-15B, U+15E-165, U+168-17E, U+18F, U+192, U+218-21B, U+1E9E; }
+@font-face { font-family: "Unbounded"; src: url("../fonts/unbounded-800.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
 
 /* ── Fuente Outfit ──────────────────────────────────────── */
 @font-face {

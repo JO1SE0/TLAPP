@@ -187,7 +187,7 @@ const STRINGS = {
 
     'start.title': 'Listo para entrar',
     'start.titleRoom': 'Entrar a la sala',
-    'start.text': 'Elegí el apodo con el que te van a ver en la cancha.',
+    'start.text': 'Con este nombre te van a ver en las salas.',
     'start.sum.matches': '{n} partidos',
     'start.sum.goals': '{n} goles',
     'start.sum.assists': '{n} asistencias',

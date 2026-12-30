@@ -1,0 +1,478 @@
+'use strict';
+
+/*
+ * La interfaz de Haxtral: lo que no se puede hacer sólo con CSS.
+ *
+ * Vive aparte de app.js, que la llama por `window.HX` en pocos lugares (la fila de
+ * la lista, elegir sala, entrar, salir). Todo está apagado si se elige otra interfaz
+ * en Personalización.
+ *
+ * Reglas de la casa: jugando no corre nada de acá (ni temporizadores ni animaciones),
+ * y lo que se mueve es transform, opacity o clip-path.
+ */
+(() => {
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const on = () => document.documentElement.dataset.layout === 'haxtral';
+  const still = () => document.documentElement.dataset.animations === 'off';
+  const en = () => typeof isEn === 'function' && isEn();
+  const say = (es, e) => (en() ? e : es);
+  const ICO = {
+    salas: 'M4 6.5h16M4 12h16M4 17.5h10', filtro: 'M4 7h16M7 12h10M10 17h4', mas: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18',
+    ant: 'M18 6v12l-9-6zM6 6v12', sig: 'M6 6v12l9-6zM18 6v12', link: 'M10 14a4 4 0 0 0 5.5 0l3-3a4 4 0 0 0-5.5-5.5L12 6.5M14 10a4 4 0 0 0-5.5 0l-3 3a4 4 0 0 0 5.5 5.5L12 17.5',
+    vol: 'M4 9.5v5h3.5L12 18V6L7.500 9.500ZM15.5 9.500a3.500 3.500 0 0 1 0 5M18 7a7 7 0 0 1 0 10', cora: 'M12 19.500s-7-4.300-7-9.500a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.200-7 9.500-7 9.500Z', casa: 'M4 11l8-7 8 7v9H4Z', reset: 'M20 12a8 8 0 1 1-2.5-5.800M20 4v5h-5'
+  };
+  const svg = (d, size = 16, w = 1.9) => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', w); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.append(p);
+    return s;
+  };
+  const btn = (cls, label, icon, size) => { const b = el('button', cls); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); if (icon) b.append(svg(icon, size)); return b; };
+
+  /* ── Las olas del fondo (entrada y salida) ─────────────────────────────── */
+  const WAVE = [['M-200 900V560C100 380 330 660 640 500S1160 220 1600 400V900Z', '#8A4BF5', '#4A20A6'], ['M-200 900V660C140 520 420 760 760 600S1240 420 1600 560V900Z', '#B78BFF', '#6B34DB'], ['M-200 900V770C200 640 460 850 840 720S1300 620 1600 700V900Z', '#E6D8FF', '#9B5CFF']];
+  const WAVES = `<div class="hxwaves" aria-hidden="true">${WAVE.map(([d, a, b], i) => `<svg class="hxwave hxwave--${i}" viewBox="0 0 1360 850" preserveAspectRatio="none"><defs><linearGradient id="hxw${i}" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="${d}" fill="url(#hxw${i})"/></svg>`).join('')}</div>`;
+  let nWave = 0;
+  // Cada copia con sus propios nombres: un degradado que vive en una pantalla escondida no pinta en otra.
+  const putWaves = (host) => { if (host && !host.querySelector('.hxwaves')) { nWave++; host.insertAdjacentHTML('afterbegin', WAVES.replace(/hxw(\d)/g, `hxw${nWave}_$1`)); } };
+
+  /** La pantalla del nombre: se arma una vez sobre la que ya existe. */
+  function buildStart() {
+    const screen = document.getElementById('startScreen');
+    const form = document.getElementById('startForm');
+    if (!screen || !form || form.dataset.hx) return;
+    form.dataset.hx = '1';
+    putWaves(screen);
+    const ok = el('span', 'hxok'); ok.setAttribute('aria-hidden', 'true');
+    ok.append(svg('M5 12.5l4.5 4.5L19 7.500', 18, 2.8), document.createTextNode(say('Clave correcta', 'Key accepted')));
+    form.append(ok);
+    document.getElementById('startNick').setAttribute('placeholder', say('Escribí tu nombre', 'Type your name'));
+    document.getElementById('startNick').setAttribute('aria-label', say('Tu nombre', 'Your name'));
+  }
+
+  function startShown() {
+    if (!on()) return;
+    buildStart();
+    const screen = document.getElementById('startScreen');
+    let key = false;
+    try { key = !!sessionStorage.getItem('hx-key'); sessionStorage.removeItem('hx-key'); } catch (e) { /* sin guardado */ }
+    screen.classList.remove('is-leaving');
+    screen.classList.toggle('is-keyok', key && !still());
+    if (key) setTimeout(() => { screen.classList.remove('is-keyok'); }, 1600);
+  }
+
+  /** Al tocar Entrar: las olas suben, tapan, dicen «Dale, nombre» y se van. Devuelve si se hizo cargo. */
+  function startLeave(nick) {
+    const screen = document.getElementById('startScreen');
+    if (!on() || still() || !screen || screen.hidden || document.querySelector('.hxout')) return false;
+    const o = el('div', 'hxout'); o.setAttribute('aria-hidden', 'true');
+    o.innerHTML = ['#6B34DB', '#9B5CFF', '#D9C2FF'].map((c, i) => `<svg class="hxout__w hxout__w--${i}" viewBox="0 0 1360 1700" preserveAspectRatio="none"><path d="M0 200C300 60 480 330 760 190S1180 60 1360 190V1500C1180 1370 1000 1500 760 1500S300 1370 0 1510Z" fill="${c}"/></svg>`).join('');
+    o.append(el('p', 'hxout__t', say(`Dale, ${nick}`, `Let's go, ${nick}`)));
+    document.body.append(o);
+    screen.classList.add('is-leaving');
+    setTimeout(() => { screen.hidden = true; screen.classList.remove('is-leaving'); }, 430);
+    setTimeout(() => o.remove(), 1250);
+    return true;
+  }
+
+  /** La clave se aceptó: se deja anotado para que, al recargar, siga en la misma pantalla. */
+  function keyAccepted() { if (on()) { try { sessionStorage.setItem('hx-key', '1'); } catch (e) { /* sin guardado */ } } }
+
+  /* ── La lista de salas ─────────────────────────────────────────────────── */
+  function row(node, room) {
+    if (!on()) return;
+    const bar = el('i', 'rrow__bar'); bar.append(el('i'));
+    node.querySelector('.rrow__players').before(bar);
+    const left = Math.max(0, (room.maxPlayers || 0) - (room.players || 0));
+    const free = el('span', 'rrow__free');
+    free.append(el('span', 'rrow__left', left ? say(left === 1 ? 'Queda 1 lugar' : `${left} lugares`, left === 1 ? '1 spot left' : `${left} spots`) : say('Llena', 'Full')));
+    node.append(free);
+    const club = node.querySelector('.rrow__club');
+    if (club) { const n = club.textContent.trim(); club.replaceChildren(document.createTextNode(say(`${n} de Haxtral`, `${n} on Haxtral`))); }
+    if (node.classList.contains('is-selected')) actions(node, room);
+  }
+  function actions(node, room) {
+    const free = node.querySelector('.rrow__free');
+    if (!free || free.querySelector('.rrow__btn')) return;
+    const full = room && room.players >= room.maxPlayers;
+    const tab = el('button', 'rrow__btn rrow__btn--tab', say('Otra pestaña', 'New tab')); tab.type = 'button'; tab.dataset.go = 'tab';
+    const go = el('button', 'rrow__btn rrow__btn--go', full ? say('Esperar lugar', 'Wait for a spot') : say('Entrar', 'Join')); go.type = 'button'; go.dataset.go = full ? 'wait' : 'join';
+    free.append(...(full ? [go] : [tab, go]));
+  }
+  function select(token) {
+    if (!on()) return;
+    for (const r of document.querySelectorAll('.rrow')) {
+      const me = r.dataset.token === token;
+      if (me) actions(r, (state.rooms.list || []).find((x) => x.token === token));
+      else for (const b of r.querySelectorAll('.rrow__btn')) b.remove();
+    }
+  }
+
+  /* ── Entrar: se llena el renglón (o la barra del link) ─────────────────── */
+  const J = { box: null, hold: false, ready: false, timer: 0, from: null };
+  const STEPS = () => [say('Conectando con HaxBall', 'Connecting to HaxBall'), say('Conectando con el host', 'Connecting to the host'), say('Entrando a la cancha', 'Getting on the pitch')];
+  function setStep(i) {
+    if (!J.box || J.box.dataset.step === String(i)) return;
+    J.box.dataset.step = String(i);
+    J.box.querySelector('.hxjoin__step').replaceChildren(el('span', '', STEPS()[i]));
+  }
+  /** Desde dónde sale la barra: el renglón de la sala, la barra del link o «Última sala». */
+  function joinStart(room, name) {
+    if (!on()) return false;
+    joinEnd();
+    const box = el('div', 'hxjoin');
+    box.setAttribute('role', 'status');
+    const cancel = el('button', 'hxjoin__x', say('Cancelar', 'Cancel')); cancel.type = 'button';
+    cancel.addEventListener('click', () => cancelConnecting());
+    const line = el('div', 'hxjoin__in');
+    line.append(el('span', 'hxspin'));
+    if (room && typeof flagElement === 'function') line.append(flagElement(room.country));
+    line.append(el('b', 'hxjoin__name', name || say('Sala por link', 'Room by link')), el('span', 'hxjoin__step'), cancel);
+    box.append(el('i', 'hxjoin__fill'), line);
+    const src = room && [...document.querySelectorAll('.rrow')].find((r) => r.dataset.token === room.token);
+    const area = src && document.getElementById('roomList').getBoundingClientRect();
+    const r = src && src.getBoundingClientRect();
+    const seen = r && r.height && r.top >= area.top - 4 && r.bottom <= area.bottom + 4;
+    const veil = el('div', 'hxveil');
+    document.body.append(veil, box);
+    if (seen) {
+      Object.assign(box.style, { left: `${r.left - 4}px`, top: `${r.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px` });
+    } else {
+      box.classList.add('hxjoin--mid');
+      const o = J.from && J.from.isConnected && J.from.getBoundingClientRect();
+      if (o && o.width && !still()) {
+        const b = box.getBoundingClientRect();
+        box.animate([
+          { left: `${o.left}px`, top: `${o.top}px`, width: `${o.width}px`, height: `${o.height}px`, margin: '0' },
+          { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, margin: '0' }
+        ], { duration: 420, easing: 'cubic-bezier(.5,0,.15,1)' });
+      }
+    }
+    J.from = null;
+    J.box = box; J.veil = veil; J.hold = true; J.ready = false;
+    document.documentElement.dataset.joining = '1';
+    setStep(0);
+    return true;
+  }
+  function joinEnd() {
+    clearTimeout(J.timer);
+    if (J.box) J.box.remove();
+    if (J.veil) J.veil.remove();
+    J.box = J.veil = null; J.hold = false; J.ready = false;
+    delete document.documentElement.dataset.joining;
+  }
+  /** El juego contó en qué pantalla está. Con sala o partido se abre la cortina; con un cartel, se muestra ya. */
+  function joinView(kind) {
+    if (!J.hold) return;
+    if (kind === 'connecting') { setStep(1); return; }
+    if (kind === 'roomlist' || kind === 'nickname' || !kind) return;
+    const inside = kind === 'room' || kind === 'game' || kind === 'replay';
+    if (inside) setStep(2);
+    reveal(inside);
+  }
+  function reveal(withCurtain) {
+    if (!J.hold) return;
+    J.hold = false;
+    const show = () => { joinEnd(); if (state.stage === 'game') paintStage('game'); focusGame(); };
+    const rd = document.documentElement.dataset;
+    if (!withCurtain || still() || rd.roomCurtain === 'off') { show(); return; }
+    curtain();
+    J.timer = setTimeout(show, 210);
+  }
+  /** «Entrando»: una franja violeta que cruza con el nombre de la sala. Menos de un segundo y no frena nada. */
+  function curtain() {
+    const info = state.curtainInfo || {};
+    state.curtainInfo = null;
+    if (document.querySelector('.hxcurtain')) return;
+    const c = el('div', 'hxcurtain'); c.setAttribute('aria-hidden', 'true');
+    const front = el('div', 'hxcurtain__b');
+    front.append(el('b', '', String(info.name || state.gameRoomName || state.joinedRoomName || 'Haxtral').slice(0, 60)));
+    c.append(el('i', 'hxcurtain__a'), front);
+    document.body.append(c);
+    setTimeout(() => c.remove(), 950);
+  }
+
+  /** «No hay lugar»: el cartel que cae. */
+  function fullRoom(room) {
+    if (!on() || !room || room.players < room.maxPlayers) return false;
+    const w = win({ art: `<g class="hxsign"><path d="M150 -30V34M250 -30V34" stroke="#FAF7FF" stroke-width="4"/><rect x="122" y="32" width="156" height="50" rx="10" fill="#FAF7FF"/><circle cx="150" cy="41" r="3.5" fill="#6B34DB"/><circle cx="250" cy="41" r="3.5" fill="#6B34DB"/><text x="200" y="69" text-anchor="middle" font-weight="900" font-size="28" letter-spacing="1" fill="#5A28C4">${say('LLENA', 'FULL')}</text></g>`,
+      title: say('No hay lugar', 'No room left'), label: say('Sala llena', 'Room is full') });
+    const p = el('p', 'hxwin__p'); p.append(el('b', '', room.name), document.createTextNode(say(` tiene ${room.players} de ${room.maxPlayers}. Si esperás, entrás solo apenas haya un lugar.`, ` has ${room.players} of ${room.maxPlayers}. Wait and you will join as soon as a spot opens.`)));
+    w.body.append(p, w.foot([say('Ver otras salas', 'Other rooms'), w.close], [say('Esperar lugar', 'Wait for a spot'), () => { w.close(); if (!state.autoJoin) { state.selected = room.token; toggleAutoJoin(); } }]));
+    return true;
+  }
+
+  /** Ventanita con dibujo arriba. La usan «sala llena» y las que se agreguen. */
+  function win({ art, title, label, red }) {
+    const old = document.querySelector('.hxwin'); if (old) old.remove();
+    const back = el('div', 'hxwin' + (red ? ' is-red' : ''));
+    const card = el('section', 'hxwin__card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', label || title); card.tabIndex = -1;
+    card.innerHTML = `<svg class="hxwin__art" viewBox="0 0 400 112" aria-hidden="true">${art}</svg>`;
+    const x = btn('hxwin__x', say('Cerrar', 'Close'), ICO.x, 14);
+    const body = el('div', 'hxwin__body'); body.append(el('h1', '', title));
+    card.append(x, body); back.append(card); document.body.append(back);
+    const prev = document.activeElement;
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+    const close = () => { back.remove(); document.removeEventListener('keydown', key, true); if (prev && prev.focus) prev.focus(); };
+    document.addEventListener('keydown', key, true);
+    x.addEventListener('click', close);
+    back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+    const foot = (a, b) => {
+      const f = el('div', 'hxwin__foot');
+      for (const [i, d] of [a, b].entries()) { if (!d) continue; const q = el('button', `hxb${i ? ' hxb--main' : ''}`, d[0]); q.type = 'button'; q.addEventListener('click', d[1]); f.append(q); }
+      return f;
+    };
+    setTimeout(() => { const m = card.querySelector('.hxb--main'); (m || card).focus(); }, 30);
+    return { back, card, body, close, foot };
+  }
+
+  /* ── Barra de música de Salas ──────────────────────────────────────────── */
+  const M = { bar: null, tick: 0, cover: '' };
+  const mmss = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  function buildMusic() {
+    if (M.bar) return;
+    const bar = el('section', 'hxmus'); bar.setAttribute('aria-label', say('Música', 'Music'));
+    const a = el('div', 'hxmus__a');
+    const open = btn('hxmus__now', say('Abrir Música', 'Open Music'));
+    const tx = el('span', 'hxmus__tx'); tx.append(el('b'), el('small'));
+    const eq = el('span', 'hxmus__eq'); eq.append(el('i'), el('i'), el('i'));
+    open.append(el('span', 'hxmus__cover'), tx, eq);
+    const like = btn('hxmus__like', say('Me gusta', 'Like'), ICO.cora, 16);
+    a.append(open, like);
+    const c = el('div', 'hxmus__c');
+    const bs = el('div', 'hxmus__bs');
+    const prev = btn('hxmus__b', say('Anterior', 'Previous'), ICO.ant, 17), play = btn('hxmus__p', say('Pausar', 'Pause')), next = btn('hxmus__b', say('Siguiente', 'Next'), ICO.sig, 17);
+    play.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path class="p" d="M7 5h3.600v14H7zM13.400 5H17v14h-3.600z"/><path class="r" d="M8 5l11 7-11 7z"/></svg>';
+    bs.append(prev, play, next);
+    const sk = el('div', 'hxmus__sk');
+    const line = el('button', 'hxmus__line'); line.type = 'button'; line.setAttribute('aria-label', say('Avance del tema', 'Song position')); line.append(el('i'));
+    sk.append(el('span', '', '0:00'), line, el('span', '', '0:00'));
+    c.append(bs, sk);
+    const v = el('div', 'hxmus__v');
+    const mute = btn('hxmus__b', say('Silenciar', 'Mute'), ICO.vol, 17);
+    const range = el('input'); range.type = 'range'; range.min = 0; range.max = 1; range.step = 0.01; range.setAttribute('aria-label', say('Volumen de la música', 'Music volume'));
+    v.append(mute, range);
+    bar.append(a, c, v);
+    document.querySelector('.body').append(bar);
+    const T = () => window.TLMusic;
+    prev.addEventListener('click', () => T() && T().prev()); next.addEventListener('click', () => T() && T().next());
+    play.addEventListener('click', () => {
+      if (state.config.appearance.music === false) return void patchConfig({ appearance: { music: true } });
+      if (T()) T().toggle();
+    });
+    open.addEventListener('click', () => setView('musica'));
+    like.addEventListener('click', () => document.getElementById('npLike').click());
+    line.addEventListener('click', (e) => { const r = line.getBoundingClientRect(); if (T() && r.width) { T().seek((e.clientX - r.left) / r.width); tick(); } });
+    mute.addEventListener('click', () => patchConfig({ appearance: { music: state.config.appearance.music === false } }));
+    range.addEventListener('input', () => { const n = document.getElementById('audVol'); n.value = range.value; n.dispatchEvent(new Event('input')); fill(range); });
+    range.addEventListener('change', () => document.getElementById('audVol').dispatchEvent(new Event('change')));
+    Object.assign(M, { bar, title: tx.children[0], artist: tx.children[1], cov: open.children[0], like, line: line.firstChild, t0: sk.children[0], t1: sk.children[2], play, mute, range });
+  }
+  const fill = (r) => r.style.setProperty('--v', `${Math.round(r.value * 100)}%`);
+  async function paintMusic() {
+    if (!M.bar) return;
+    if (!state.config) { setTimeout(paintMusic, 300); return; }
+    const T = window.TLMusic, ap = state.config.appearance, now = T && T.now;
+    const playing = !!(T && T.playing) && ap.music !== false;
+    M.bar.classList.toggle('is-playing', playing);
+    M.bar.classList.toggle('is-muted', ap.music === false);
+    M.title.textContent = (now && now.title) || say('Nada suena', 'Nothing playing');
+    M.artist.textContent = (now && now.artist) || say('Tocá para elegir un tema', 'Pick a song');
+    M.play.title = playing ? say('Pausar', 'Pause') : say('Reproducir', 'Play'); M.play.setAttribute('aria-label', M.play.title);
+    M.like.classList.toggle('is-on', !!(now && now.name && (ap.musicLikes || []).includes(now.name)));
+    const v = document.getElementById('audVol');
+    if (document.activeElement !== M.range) { M.range.value = v.value; M.range.disabled = v.disabled; fill(M.range); }
+    const key = now ? `${now.name || now.title}|${(T.spotify && T.spotify.cover) || ''}` : '';
+    if (key !== M.cover) {
+      M.cover = key;
+      let url = T && T.spotify ? T.spotify.cover : null;
+      if (!url && now && now.name) { try { url = await tvm.tracks.cover(now.name, !!now.user); } catch (e) { url = null; } }
+      if (M.cover === key) M.cov.style.backgroundImage = url ? `url("${url}")` : '';
+    }
+    schedule();
+  }
+  function tick() {
+    const T = window.TLMusic; if (!T || !M.bar) return;
+    const t = T.time();
+    M.line.style.transform = `scaleX(${(t.dur ? Math.min(1, t.cur / t.dur) : 0).toFixed(3)})`;
+    M.t0.textContent = mmss(t.cur); M.t1.textContent = mmss(t.dur);
+  }
+  /** El reloj de la barra corre sólo si la barra se ve y suena algo. */
+  function schedule() {
+    clearInterval(M.tick); M.tick = 0;
+    if (!on() || state.stage === 'game' || state.view !== 'play' || document.hidden) return;
+    tick();
+    if (window.TLMusic && window.TLMusic.playing) M.tick = setInterval(tick, 1000);
+  }
+
+  /* ── Cabecera de Salas: el título, crear sala y el botón de filtros ────── */
+  function buildHead() {
+    const modes = document.getElementById('roomModes');
+    if (!modes || modes.dataset.hx) return;
+    modes.dataset.hx = '1';
+    const h = el('h1', 'hxtitle', say('Salas', 'Rooms'));
+    modes.prepend(h);
+    const bar = document.querySelector('.rtoolbar');
+    const f = btn('hxfilter', say('Filtros y vista', 'Filters and view'), ICO.filtro, 18);
+    f.setAttribute('aria-expanded', 'false');
+    const c = btn('hxnew', say('Crear sala', 'Create room'), ICO.mas, 17); c.append(el('span', '', say('Crear sala', 'Create room')));
+    c.addEventListener('click', () => document.getElementById('actCreate').click());
+    const pop = el('div', 'hxpop'); pop.hidden = true;
+    // Los mismos controles de siempre, guardados en un panel chico: menos cosas a la vista y ninguna perdida.
+    // Con otra interfaz vuelven a su lugar (ver `layout`).
+    H.head = [[el('b', '', say('Mostrar', 'Show'))], ['#hideLocked'], ['#hideFull'], [el('b', '', say('Ordenar por', 'Sort by'))], ['#roomSort'], [el('b', '', say('Vista', 'View'))], ['.roommodes__view'], ['#roomsSummary']]
+      .map(([q]) => (typeof q === 'string' ? document.querySelector(q) : q));
+    H.pop = pop;
+    H.home = H.head.map((n) => (n.parentNode ? [n.parentNode, n.nextElementSibling] : null));
+    const shut = () => { pop.hidden = true; f.setAttribute('aria-expanded', 'false'); f.classList.remove('is-on'); };
+    f.addEventListener('click', () => { const o = pop.hidden; pop.hidden = !o; f.setAttribute('aria-expanded', String(o)); f.classList.toggle('is-on', o); });
+    document.addEventListener('mousedown', (e) => { if (!pop.hidden && !e.target.closest('.hxpop,.hxfilter,.gselect,[class*="glasssel"]')) shut(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { shut(); e.stopPropagation(); } }, true);
+    bar.append(f, c, pop);
+  }
+
+  /* ── Páginas: el título al lado de las partes ──────────────────────────── */
+  function panelTitle() {
+    const nav = document.getElementById('panelNav');
+    let h = nav.querySelector('.hxptitle');
+    if (!h) {
+      h = el('h1', 'hxptitle'); nav.prepend(h);
+      // La vista previa va justo debajo de la franja, tenga una línea o dos.
+      new ResizeObserver(() => { if (nav.offsetHeight) nav.parentElement.parentElement.style.setProperty('--hx-nav', `${nav.offsetHeight}px`); }).observe(nav);
+    }
+    h.textContent = t(NAV_PAGE_LABEL[state.view] || 'nav.config');
+    const only = document.getElementById('onlyChanged');
+    if (only) only.title = say('Sólo lo que cambié', 'Only what I changed');
+  }
+
+  /* ── Hostear: tres columnas (tu sala, la cancha, los mutadores) ────────── */
+  const SIZES = [['1', 'x1', 26], ['3', 'x3', 32], ['4', 'x4', 38], ['5', 'x5', 44], ['7', 'x7', 50], ['train', 'Train', 30]];
+  const pitch = (w) => { const h = Math.round(w * 0.56), x = (54 - w) / 2, y = (32 - h) / 2; return `<svg width="54" height="32" viewBox="0 0 54 32" fill="none" stroke="currentColor" stroke-width="1.700" aria-hidden="true"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.500"/><path d="M27 ${y}v${h}"/><circle cx="27" cy="16" r="${Math.max(3, h / 5).toFixed(1)}"/></svg>`; };
+  function buildHost() {
+    const form = document.getElementById('hostForm');
+    if (!form || form.dataset.hx || !on()) return;
+    form.dataset.hx = '1';
+    const [room, maps, opts] = form.querySelectorAll('.hcard');
+    const $$id = (id) => document.getElementById(id);
+    room.querySelector('.hcard__t').textContent = say('Tu sala', 'Your room');
+    for (const [id, es, e] of [['hostName', 'Nombre', 'Name'], ['hostMax', 'Lugares', 'Spots'], ['hostPass', 'Clave', 'Password'], ['hostAdminKey', 'Clave de admin', 'Admin key'], ['hostNick', 'Tu nombre en la sala', 'Your name in the room']]) form.querySelector(`label[for="${id}"]`).textContent = say(es, e);
+    $$id('hostPass').placeholder = say('Sin clave', 'No password'); $$id('hostAdminKey').placeholder = '!admin clave'; $$id('hostNick').placeholder = say('Quedás de admin', 'You become admin');
+    room.append($$id('hostListed').closest('label'), $$id('hostRecordRow'), $$id('hostScriptRow'));
+    // La cancha: se elige tocando y abajo queda el mapa que usa.
+    maps.querySelector('.hcard__t').textContent = say('Cancha', 'Pitch');
+    const sel = $$id('hostSize'), old = sel.closest('.field'); old.hidden = true;
+    const view = el('div'); view.innerHTML = '<svg class="hxpitch" viewBox="0 0 320 170" aria-hidden="true"><g fill="none" stroke="#c7e6bd" stroke-width="2.500"><rect x="34" y="18" width="252" height="134"/><path d="M160 18v134"/><circle cx="160" cy="85" r="24"/><path d="M34 62H20v46h14M286 62h14v46h-14"/></g><g id="hxdots" stroke="#1a1026" stroke-width="2"></g></svg>';
+    const grid = el('div', 'hxsizes');
+    for (const [v, n, w] of SIZES) { const b = el('button'); b.type = 'button'; b.dataset.size = v; b.innerHTML = pitch(w); b.append(el('span', '', n)); b.addEventListener('click', () => { sel.value = v; sel.dispatchEvent(new Event('change')); hostSize(); }); grid.append(b); }
+    const mf = maps.querySelector('.field'); mf.classList.add('hxmaps'); mf.querySelector(':scope > label').hidden = true; mf.querySelector('.hostscript').before($$id('hostMaps')); $$id('hostMapsInfo').textContent = '';
+    maps.querySelector('.hcard__t').after(view, grid);
+    // Mutadores.
+    opts.querySelector('.hcard__t').textContent = say('Mutadores', 'Mutators');
+    opts.append($$id('hostMutRow'));
+    for (const l of document.querySelectorAll('#hostMutList .hostchk')) { const tx = l.textContent.trim().replace(/^Pelota /, '').replace(/^./, (c) => c.toUpperCase()); for (const n of [...l.childNodes]) if (n.nodeType === 3) n.remove(); l.append(el('span', '', tx)); }
+    document.getElementById('hostMutList').addEventListener('change', hostCount);
+    // Arriba, al lado del título: el estado y «Abrir sala».
+    const hero = document.querySelector('.page[data-page="hostear"] .club__hero'), box = el('div', 'hxhost');
+    $$id('hostGo').textContent = say('Abrir sala', 'Open room'); $$id('hostStop').textContent = say('Cerrar sala', 'Close room');
+    box.append($$id('hostTag'), $$id('hostStop'), $$id('hostGo')); hero.append(box);
+    hostSize(); hostCount();
+  }
+  function hostSize() {
+    const sel = document.getElementById('hostSize'); if (!sel || !on()) return;
+    for (const b of document.querySelectorAll('.hxsizes button')) b.setAttribute('aria-pressed', String(b.dataset.size === sel.value));
+    const key = sel.value === 'train' ? 'train' : `x${sel.value}`;
+    for (const r of document.querySelectorAll('#hostMaps .hostmaps__row')) r.classList.toggle('is-now', r.dataset.map === key);
+    const dots = document.getElementById('hxdots'); if (!dots) return;
+    const n = sel.value === 'train' ? 2 : Number(sel.value), P = [[100, 85], [70, 50], [70, 120], [125, 45], [125, 125], [46, 85], [138, 85]];
+    dots.innerHTML = P.slice(0, n).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#e56e56"/>` + (sel.value === 'train' ? '' : `<circle cx="${320 - x}" cy="${y}" r="8" fill="#5689e5"/>`)).join('') + '<circle cx="160" cy="85" r="5" fill="#fff"/>';
+  }
+  function hostCount() {
+    const h = document.querySelector('#hostMutRow'), title = h && h.closest('.hcard') && h.closest('.hcard').querySelector('.hcard__t');
+    if (!title || !on() || !document.getElementById('hostForm').dataset.hx) return;
+    const all = document.querySelectorAll('#hostMutList input'), k = [...all].filter((i) => i.checked).length;
+    title.textContent = document.getElementById('hostMut').checked ? say(`Mutadores: ${k} de ${all.length}`, `Mutators: ${k} of ${all.length}`) : say('Mutadores', 'Mutators');
+  }
+
+  /* ── Tu perfil: la camiseta colgada ────────────────────────────────────── */
+  function profile(who, mine) {
+    const card = document.querySelector('#profileModal .profile__card');
+    if (!card || !who) return;
+    let sh = card.querySelector('.hxshirt');
+    if (!sh) {
+      const C = 'M104 22 58 40 10 104 52 138 74 116V322H226V116L248 138 290 104 242 40 196 22C186 44 114 44 104 22Z';
+      sh = el('div', 'hxshirt'); sh.setAttribute('aria-hidden', 'true');
+      sh.innerHTML = `<svg class="hxshirt__h" width="112" height="49" viewBox="0 0 120 52"><path d="M60 40V24M60 24C74 22 74 6 60 6 52 6 48 11 48 16M60 38 24 50M60 38 96 50" fill="none" stroke="#1a0b3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg class="hxshirt__s" viewBox="0 0 300 340"><defs><linearGradient id="hxsh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#faf7ff"/><stop offset="1" stop-color="#dccbff"/></linearGradient><clipPath id="hxshc"><path d="${C}"/></clipPath></defs><path d="${C}" fill="url(#hxsh)"/><g clip-path="url(#hxshc)"><path d="M10 104 52 138 62 128 20 91ZM290 104 248 138 238 128 280 91ZM74 300H226V322H74Z" fill="#7b3fe4"/><path d="M74 116V322H84V108ZM226 116V322H216V108Z" fill="#c3a6f5"/></g><path d="M104 22C114 44 186 44 196 22" fill="none" stroke="#7b3fe4" stroke-width="11"/><text class="n" x="150" y="112" text-anchor="middle" font-weight="800" fill="#3a1885"/><text class="d" x="150" y="222" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="800" font-size="84" letter-spacing="-6" fill="#5a28c4"/></svg>`;
+      card.prepend(sh);
+      const nums = el('div', 'hxnums'); card.querySelector('.profile__level').after(nums);
+      const nick = el('button', 'hxedit', say('Cambiar nombre', 'Change name')); nick.type = 'button'; nick.dataset.hx = 'nick';
+      nick.addEventListener('click', () => { closeProfile(); showStart(null); });
+      card.querySelector('.profile__id').after(nick);
+      const look = el('button', 'hxedit', say('Cambiar', 'Change')); look.type = 'button'; look.dataset.hx = 'look';
+      look.addEventListener('click', () => document.getElementById('profileLookWrap').classList.toggle('is-open'));
+      document.getElementById('profileLookPreview').append(look);
+    }
+    const name = String(who.name || ''), av = String((state.config.avatar || {}).static || '').trim(), st = who.stats || {};
+    const n = sh.querySelector('.n'), d = sh.querySelector('.d');
+    n.textContent = name.slice(0, 16); n.setAttribute('font-size', String(Math.min(30, Math.round(230 / Math.max(6, Math.min(16, name.length))))));
+    d.textContent = mine && /^[\w!?]{1,2}$/.test(av) ? av : String(st.level || 1);
+    const h = Math.floor((st.secondsPlayed || 0) / 3600);
+    card.querySelector('.hxnums').replaceChildren(...[[st.matches, 'partidos', 'matches'], [st.goals, 'goles', 'goals'], [st.assists, 'asistencias', 'assists'], [h, 'horas', 'hours']].map(([v, es, e]) => { const q = el('div'); q.append(el('b', '', String(v || 0)), el('span', '', say(es, e))); return q; }));
+    for (const b of card.querySelectorAll('.hxedit')) b.hidden = !mine || (b.dataset.hx === 'look' && document.getElementById('profileLookEdit').hidden);
+    document.getElementById('profileLookWrap').classList.remove('is-open');
+    document.getElementById('profileWhere').hidden = !!mine;
+  }
+
+  /** «Crear sala» lleva arriba la cancha que se dibuja sola. */
+  function buildCreate() {
+    const head = document.querySelector('#createModal .modal__head');
+    if (!head || head.querySelector('.hxart')) return;
+    head.insertAdjacentHTML('afterbegin', '<svg class="hxart" viewBox="0 0 400 106" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="hxdraw" fill="none" stroke="#faf7ff" stroke-width="3.500"><rect pathLength="1" x="112" y="16" width="176" height="74" rx="3"/><path pathLength="1" d="M200 16v74"/><circle pathLength="1" cx="200" cy="53" r="17"/><path pathLength="1" d="M112 38h-11v30h11M288 38h11v30h-11"/></g><circle class="hxpop1" cx="200" cy="53" r="6.500" fill="#fff" stroke="#1a0b3d" stroke-width="2.500"/></svg>');
+  }
+
+  const H = { was: null };
+  /** Pasa los controles al panel de filtros (interfaz nueva) o los devuelve a su barra (las otras). */
+  function layout() {
+    const is = on();
+    if (!H.head || H.was === is) return;
+    H.was = is;
+    if (is) buildHost();
+    // Avisos y carteles apilados en el mismo lugar: nunca se tapan entre ellos.
+    const ts = document.getElementById('toasts'), ns = document.querySelector('.notestack');
+    if (ts && ns) { if (is) { H.toasts = H.toasts || ts.nextElementSibling; ns.append(ts); } else document.body.insertBefore(ts, H.toasts || null); }
+    if (is) H.pop.append(...H.head);
+    else for (let i = H.head.length - 1; i >= 0; i--) { const h = H.home[i]; if (h) h[0].insertBefore(H.head[i], h[1] && h[1].parentNode === h[0] ? h[1] : null); else H.head[i].remove(); }
+    if (roomParts) paintRoomWindow(true);
+    schedule();
+  }
+
+  /** La pestaña recién abierta tarda un instante en estar lista para recibir la sala. */
+  function whenTab(run, n = 0) {
+    const tab = state.activeTab;
+    if (tab && tab.wcId != null && tab.view) return void run();
+    if (n < 100) setTimeout(() => whenTab(run, n + 1), 80);
+  }
+
+  function init() {
+    const ps = document.querySelector('#rail .railitem[data-view="play"] svg');
+    if (ps) ps.replaceChildren(svg(ICO.salas).firstChild);
+    buildStart(); buildHead(); buildMusic(); buildCreate(); layout(); paintMusic();
+    const again = () => paintMusic();
+    window.addEventListener('tl:track', again); window.addEventListener('tl:musicstate', again);
+    document.addEventListener('visibilitychange', schedule);
+    const list = document.getElementById('roomList');
+    list.addEventListener('click', (e) => {
+      const go = e.target.closest('[data-go]'); if (!go) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      const token = go.closest('.rrow').dataset.token;
+      if (go.dataset.go === 'wait') { state.selected = token; toggleAutoJoin(); return; }
+      if (go.dataset.go === 'tab') { if (state.tabs.length >= MAX_GAME_TABS) return void toast(t('tabs.max', { n: MAX_GAME_TABS }), 'err'); newGameTab(); whenTab(() => joinRoom(token)); return; }
+      joinRoom(token);
+    }, true);
+    for (const id of ['linkForm', 'topLastRoom', 'lastRoom']) { const n = document.getElementById(id); if (n) n.addEventListener(n.tagName === 'FORM' ? 'submit' : 'click', () => { J.from = n; }, true); }
+  }
+  document.addEventListener('DOMContentLoaded', init);
+
+  window.HX = { profile, panelTitle, hostSize, hostCount, on, layout, el, btn, svg, win, say, startShown, startLeave, keyAccepted, putWaves, row, select, joinStart, joinEnd, joinView, reveal, fullRoom, paintMusic, schedule, get holding() { return J.hold; } };
+})();

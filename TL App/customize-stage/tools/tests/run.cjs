@@ -59,6 +59,9 @@ async function open(browser) {
   // 5 · Lo de adentro del juego: pastilla, menú de TL, mapa chico, patada, pelotas 3D… (ver game.cjs)
   try { await require('./game.cjs')(check, browser); } catch (e) { check('pruebas del juego sin romperse', false, e.stack.split('\n').slice(0, 3).join(' ')); }
 
+  // La interfaz nueva (ver haxtral.cjs)
+  try { await require('./haxtral.cjs')(check, browser, { page, fixture, mock, tidy }); } catch (e) { check('interfaz nueva sin romperse', false, e.stack.split('\n').slice(0, 3).join(' ')); }
+
   // La intro: corre entera, deja ver el menú antes de irse, no queda nada en la página y se salta con una tecla
   {
     const { p, errs } = await open(browser);

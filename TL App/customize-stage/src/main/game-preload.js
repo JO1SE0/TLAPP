@@ -23,6 +23,7 @@ lookfx.setBallPhotos(require('./ball-photos'));
 const zoomControl = require('./game-zoom');
 const themes = require('./themes');
 const roomUi = require('./room-ui');
+const winUi = require('./windows-ui');
 const clubGoal = require('./club-goal');
 let goalSfx = null;
 try { goalSfx = require('../renderer/js/goal-sfx.js'); } catch { /* sin sonidos incluidos */ }
@@ -674,13 +675,31 @@ function ensureFontFace(doc) {
   mount.append(style);
 }
 
+/** ¿Van las ventanas nuevas? Sí con la interfaz de Haxtral; con las otras quedan las de siempre. */
+function hxSkin() {
+  const ap = state.config && state.config.appearance;
+  return !!ap && (ap.layout || 'haxtral') === 'haxtral';
+}
+
+/** Viste las ventanas que HaxBall tenga abiertas. Se llama al cambiar de pantalla y después de un clic. */
+function dressWindows(doc, opts) {
+  if (!doc || !hxSkin() || currentPalette().skipGame) return;
+  winUi.decorate(doc, {
+    en: (state.config.appearance.language || 'es') === 'en',
+    // Volver a la misma sala: el link sigue en la dirección de la pestaña.
+    again: /[?&]c=/.test(location.search) ? () => location.reload() : null,
+    ...opts
+  });
+}
+
 /** Inyecta el tema dentro del documento del juego (el iframe). */
 function applyGameTheme(doc) {
   if (!doc) return;
   const mount = doc.head || doc.documentElement;
   if (!mount) return;
 
-  const css = themes.gameCss(currentPalette(), { hudScale: state.config.appearance.hudScale, scoreboard: state.config.appearance.scoreboard, scoreboardScale: state.config.appearance.scoreboardScale, scoreboardPos: state.config.appearance.scoreboardPos });
+  const css = themes.gameCss(currentPalette(), { hudScale: state.config.appearance.hudScale, scoreboard: state.config.appearance.scoreboard, scoreboardScale: state.config.appearance.scoreboardScale, scoreboardPos: state.config.appearance.scoreboardPos })
+    + (hxSkin() && !currentPalette().skipGame ? winUi.css(currentPalette()) : '');
   let style = doc.getElementById('tvm-theme');
   if (!css) {
     if (style) style.remove();
@@ -1972,6 +1991,7 @@ function watchViews(doc) {
       if (kind === 'nickname') skipNicknameScreen(doc);
       // La contraseña la escribe el usuario: le dejamos el cursor puesto.
       if (kind === 'password') safe(focusPasswordField, doc);
+      else if (kind !== 'loading') safe(dressWindows, doc);
       /*
        * También con la vista en `game`, y acá está la razón de que la lista no
        * se pintara NUNCA.
@@ -2250,7 +2270,7 @@ function quickCss(doc) {
     html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn { color: #c5a4f9 !important; background: rgba(197,164,249,.16) !important; }
     html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn:hover, html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn.is-open { background: rgba(197,164,249,.3) !important; color: #d8c1fd !important; }
     html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn svg { width: 17px; height: 17px; pointer-events: none; }
-    #tvm-qm { position: fixed; right: 12px; top: 10px; width: 0; height: 0; z-index: 2147482400; font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; user-select: none; }
+    #tvm-qm { position: fixed; right: 12px; top: 10px; width: 0; height: 0; z-index: 2147482400; font-family: 'DM Sans', 'Segoe UI', sans-serif; user-select: none; }
     #tvm-qm .qm-panel { position: absolute; right: 0; top: 44px; width: 300px; max-height: calc(100vh - 80px); overflow-y: auto; overscroll-behavior: contain;
       padding: 6px 8px 8px; border-radius: 18px; background: rgba(21,18,29,.97); color: #e9edf6;
       box-shadow: 0 18px 36px -12px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.08);
@@ -2298,7 +2318,7 @@ function quickCss(doc) {
     #tvm-qm .qm-undo:disabled { color: rgba(233,237,246,.3); background: rgba(255,255,255,.04); cursor: default; }
     #tvm-qm .qm-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; margin: 0 2px 6px; border-radius: 14px; background: rgba(255,255,255,.05); }
     #tvm-qm .qm-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 6px; border: 0; border-radius: 11px; cursor: pointer;
-      background: transparent; color: #9aa3b8; font: 700 9.5px Outfit, Bahnschrift, 'Segoe UI', sans-serif; transition: background .15s, color .15s; }
+      background: transparent; color: #9aa3b8; font: 700 9.5px 'DM Sans', 'Segoe UI', sans-serif; transition: background .15s, color .15s; }
     #tvm-qm .qm-tab svg { width: 18px; height: 18px; }
     #tvm-qm .qm-tab:hover { color: #e9edf6; background: rgba(255,255,255,.05); }
     #tvm-qm .qm-tab.on { color: #c5a4f9; background: rgba(197,164,249,.16); }
@@ -3857,6 +3877,16 @@ function focusPasswordField(doc) {
   const input = view && view.querySelector('input');
   if (!input) return;
   input.focus();
+  if (hxSkin()) {
+    const bad = Date.now() - pwTry.at < 15000;
+    pwTry.at = 0;
+    const sent = () => { pwTry.at = Date.now(); };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sent(); });
+    const ok = view.querySelector('[data-hook="ok"]');
+    if (ok) ok.addEventListener('click', sent);
+    safe(dressWindows, doc, { badPass: bad });
+    return;
+  }
   safe(passwordLock, doc, view, input);
 }
 
@@ -5131,7 +5161,7 @@ function watchKickDialog(doc) {
   // El cuadro lo abre el «Echar» del menú del jugador, adentro de un clic: se
   // mira un turno después, igual que el menú. Nada de observar la vista entera.
   doc.addEventListener('click', () => {
-    setTimeout(() => safe(enhanceKickDialog, doc), 0);
+    setTimeout(() => { safe(dressWindows, doc); safe(enhanceKickDialog, doc); }, 0);
   });
 }
 
@@ -5305,6 +5335,7 @@ function watchRoomPanel(doc) {
     roomRefreshTimer = null;
     safe(noteRecButton, doc);
     safe(injectRoomTools, doc);
+    if (hxSkin()) safe(winUi.roomTools, doc);
     safe(injectPlayerActions, doc);
     // La lista se rehace sola cuando entra o sale gente: las marcas se vuelven
     // a poner acá, y no cuando llega el latido, que es cada treinta segundos.
@@ -6612,7 +6643,7 @@ function clubArrival(doc, members) {
     st.textContent = `
       #tvm-arrival { position: fixed; left: 50%; top: 56px; z-index: 2147482500; pointer-events: none;
         width: max-content; max-width: 92vw; transform: translate(-50%, -26px) scale(.9); opacity: 0;
-        font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; color: #2a233a; }
+        font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #2a233a; }
       #tvm-arrival .a-pill { position: relative; display: flex; align-items: center; gap: 14px;
         padding: 6px 22px 6px 6px; border-radius: 999px; background: #faf7ee;
         box-shadow: 0 16px 32px -12px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.06); }
@@ -6955,7 +6986,7 @@ function profileCss(doc) {
   st.id = 'tvm-profile-css';
   st.textContent = `
     #tvm-profile { position: fixed; inset: 0; z-index: 2147482600; display: grid; place-items: center;
-      background: rgba(10, 8, 13, .45); font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; animation: tvmPfBg .18s ease-out both; }
+      background: rgba(10, 8, 13, .45); font-family: 'DM Sans', 'Segoe UI', sans-serif; animation: tvmPfBg .18s ease-out both; }
     #tvm-profile .pf { position: relative; width: 380px; max-width: 92vw; background: #faf7ee; color: #2a233a; border-radius: 20px; overflow: hidden;
       box-shadow: 0 30px 60px -20px rgba(0,0,0,.85); animation: tvmPfIn .26s cubic-bezier(.2,.9,.3,1.15) both; }
     #tvm-profile .cover { height: 70px; background: linear-gradient(135deg, #403558, #1a1625); position: relative; }
@@ -12305,7 +12336,7 @@ function showFinalBoard(doc, red, blue, endSec, ms) {
     st.textContent = `
       #tvm-final { position: fixed; left: 50%; top: 8px; z-index: 2147482550; pointer-events: none; display: flex; align-items: center; gap: 10px;
         padding: 6px 16px; border-radius: 10px; background: rgba(18,15,24,.92); color: #eef1f8; transform-origin: top center;
-        font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+        font-family: 'DM Sans', 'Segoe UI', sans-serif; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
         transform: translateX(-50%); opacity: 0; animation: tvmFinal var(--dur, 4s) cubic-bezier(.2,.8,.2,1) forwards; }
       #tvm-final.bot { top: auto; bottom: 8px; transform-origin: bottom center; animation-name: tvmFinalBot; }
       #tvm-final .tag { font-size: 11px; letter-spacing: .24em; color: #b085f5; font-weight: 800; padding-right: 2px; }
@@ -12360,7 +12391,7 @@ function summaryCss(doc) {
   const st = doc.createElement('style');
   st.id = 'tvm-summary-css';
   st.textContent = `
-    #tvm-summary { position: fixed; inset: 0; z-index: 2147482550; pointer-events: none; font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; color: #fff; }
+    #tvm-summary { position: fixed; inset: 0; z-index: 2147482550; pointer-events: none; font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #fff; }
     #tvm-summary .top, #tvm-summary .bot { pointer-events: auto; cursor: pointer; position: absolute; left: 24px; right: 24px; display: flex; align-items: center;
       box-shadow: 0 14px 30px -12px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.08); }
     #tvm-summary .top { top: 18px; height: 84px; border-radius: 999px; overflow: hidden;

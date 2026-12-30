@@ -34,12 +34,17 @@ const path = require('path');
  * pasa por CORS, y el esquema propio no está marcado para eso. Son tres pesos de
  * 14 KB; se leen una vez y la hoja se pone una vez por documento.
  */
-const FONT_STACK = '"Outfit", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
+const FONT_STACK = '"DM Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
 let fontFaces = null;
 
 function fontFaceCss() {
   if (fontFaces !== null) return fontFaces;
   const out = [];
+  try {
+    // DM Sans es una sola letra con todos los grosores (36 KB).
+    const data = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'fonts', 'dm-sans.woff2')).toString('base64');
+    out.push(`@font-face { font-family: "DM Sans"; src: url(data:font/woff2;base64,${data}) format("woff2"); font-weight: 100 1000; font-style: normal; font-display: swap; }`);
+  } catch { /* cae a Segoe UI */ }
   for (const weight of [400, 600, 700]) {
     try {
       const file = path.join(__dirname, '..', 'renderer', 'fonts', `outfit-${weight}.woff2`);

@@ -9,7 +9,7 @@ const haxball = require('./haxball-settings');
 const FILE = 'config.json';
 
 const DEFAULTS = {
-  version: 36,
+  version: 37,
   general: {
     gameUrl: 'https://www.haxball.com/play',
     nickname: '',
@@ -80,7 +80,7 @@ const DEFAULTS = {
     welcome: true,
     welcomeSound: true,
     /** Partículas doradas flotando en el menú. */
-    sparks: true,
+    sparks: false,
     /** Estilo de las partículas del menú: oro | estrellas | luciernagas | nieve | confeti. */
     sparkStyle: 'oro',
     /** Cantidad de partículas: 20 | 40 | 80. */
@@ -122,8 +122,8 @@ const DEFAULTS = {
     uiScale: 'auto',
     /** Con la ventana achicada, la interfaz y el juego se achican con ella (como una pantalla completa en chico). */
     scaleWithWindow: true,
-    /** Estructura de la interfaz: classic | top (barra superior) | dock (dock flotante). */
-    layout: 'classic',
+    /** Estructura de la interfaz: haxtral (la de la app) | classic | top (barra superior) | dock (dock flotante). */
+    layout: 'haxtral',
     /** Alto de las filas de la lista de salas: dense | normal | large. */
     roomRows: 'normal',
     /** Barra fina de estado abajo (hora, club conectado, jugadores online). Apagada por defecto. */
@@ -967,7 +967,13 @@ function migrate(stored) {
     if (next.pitch && next.pitch.clubKit === true) next.pitch = { ...next.pitch, clubKit: false };
   }
 
-  next.version = 36;
+  // v37: la interfaz nueva de Haxtral. Entra para todos una sola vez, con sus colores y sin
+  // las partículas del fondo; la clásica y los otros temas siguen en Personalización.
+  if (!(next.version >= 37) && next.appearance) {
+    next.appearance = { ...next.appearance, layout: 'haxtral', theme: 'haxtral', sparks: false, roomRows: 'normal' };
+  }
+
+  next.version = 37;
   return next;
 }
 
