@@ -5530,7 +5530,9 @@ html .app[data-stage="game"] .profcard { display: none; }
 @media (prefers-reduced-motion: reduce) { .profcard__glow::before { animation: none; } }
 
 .hostmut__body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
-.hostmut__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; }
+.hostmut__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; align-items: start; }
+.hostmut__g { display: grid; gap: 8px; }
+.hostmut__g > b { font: 700 var(--fs-detail)/1.2 var(--font); color: var(--accent-text); }
 .hostmut { display: flex; flex-direction: column; gap: 8px; }
 .hostmut > .hostchk { justify-content: flex-start; }
 
@@ -8639,3 +8641,4 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 .splash__word img { display: block; width: 400px; height: auto; }
 .splash__sub { margin-top: 0; letter-spacing: .06em; padding-left: 0; font-size: 14px; text-transform: none; color: #b9adcf; }
 .splash__foot .splash__version, .splash__foot .splash__status { color: #8a7fa0; }
+.hostchk input[type="checkbox"] { accent-color: var(--accent); }

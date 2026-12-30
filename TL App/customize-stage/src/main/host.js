@@ -91,7 +91,7 @@ function create(deps) {
 
   const set = (patch) => { state = { ...state, ...patch }; try { onState && onState({ ...state }); } catch { /* sin panel */ } };
 
-  const MUT_IDS = ['gigante', 'mini', 'pesada', 'resbalosa', 'chicos', 'grandes', 'viento'];
+  const MUT_IDS = ['gigante', 'mini', 'pesada', 'resbalosa', 'rebotona', 'loca', 'iman', 'chicos', 'grandes', 'turbo', 'lentos', 'chocadores', 'fantasmas', 'viento', 'gravedad', 'arcos'];
 
   function sanitize(raw) {
     const r = raw || {};
@@ -107,12 +107,13 @@ function create(deps) {
       token: clean(r.token, 200),
       record: r.record !== false,
       customPath: clean(r.customPath, 500),
-      // Mutadores de gol (sólo con el script de Haxtral).
+      // Mutadores (sólo con el script de Haxtral).
       mutators: (() => {
         const m = r.mutators;
         const list = m && Array.isArray(m.list) ? MUT_IDS.filter((id) => m.list.includes(id)) : [];
-        if (!m || m.on !== true || !list.length) return { on: false, secs: 45, list: [] };
-        return { on: true, secs: Math.max(15, Math.min(180, Math.round(Number(m.secs)) || 45)), list };
+        if (!m || m.on !== true || !list.length) return { on: false, secs: 45, list: [], when: 'gol', every: 120 };
+        return { on: true, secs: Math.max(15, Math.min(180, Math.round(Number(m.secs)) || 45)), list,
+          when: ['gol', 'tiempo', 'voto'].includes(m.when) ? m.when : 'gol', every: Math.max(60, Math.min(600, Math.round(Number(m.every)) || 120)) };
       })(),
       mapFiles: MAP_KEYS.reduce((o, k) => { const v = r.mapFiles && clean(r.mapFiles[k], 500); if (v) o[k] = v; return o; }, {})
     };

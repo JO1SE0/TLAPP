@@ -13178,6 +13178,13 @@ function paintHostMode() {
   if ($('#hostRecordRow')) $('#hostRecordRow').hidden = own;
   if ($('#hostMutRow')) $('#hostMutRow').hidden = own;
   if ($('#hostMutBody') && $('#hostMut')) $('#hostMutBody').hidden = !$('#hostMut').checked;
+  const when = $('#hostMutWhen') ? $('#hostMutWhen').value : 'gol';
+  if ($('#hostMutEveryRow')) $('#hostMutEveryRow').hidden = when === 'gol';
+  if ($('#hostMutHint')) $('#hostMutHint').textContent = {
+    gol: 'Sale uno al azar cuando la pelota vuelve al medio.',
+    tiempo: 'Sale uno al azar según el reloj del partido. En pausa no corre.',
+    voto: 'La sala ofrece tres y cada uno vota escribiendo 1, 2 o 3 en el chat. Son 15 segundos y, si nadie vota, sale uno al azar.'
+  }[when];
   const nameEl = $('#hostName');
   if (nameEl && !nameEl.value) nameEl.value = 'Sala Haxtral';
 }
@@ -13185,6 +13192,10 @@ function paintHostMode() {
 function bindHost() {
   if (!window.tvm.host || !$('#hostSec')) return;
   if ($('#hostMut')) $('#hostMut').addEventListener('change', paintHostMode);
+  if ($('#hostMutWhen')) $('#hostMutWhen').addEventListener('change', paintHostMode);
+  for (const [id, on] of [['#hostMutAll', true], ['#hostMutNone', false]]) {
+    if ($(id)) $(id).addEventListener('click', () => { for (const i of $$('#hostMutList input')) i.checked = on; });
+  }
   if ($('#hostScriptPick')) $('#hostScriptPick').addEventListener('click', async () => {
     try { hostScript = (await window.tvm.host.pickScript()) || hostScript; } catch (e) { /* cancelado */ }
     if ($('#hostScriptName')) $('#hostScriptName').textContent = hostScript ? hostScript.split(/[\\/]/).pop() : 'Usa el script de Haxtral';
@@ -13205,9 +13216,10 @@ function bindHost() {
         name: $('#hostName').value, size: ($('#hostSize').value === 'train' ? 'train' : Number($('#hostSize').value)), maxPlayers: Number($('#hostMax').value),
         password: $('#hostPass').value, adminKey: $('#hostAdminKey').value, hostNick: $('#hostNick').value,
         record: $('#hostRecord').checked, listed: $('#hostListed').checked,
-        mutators: { on: $('#hostMut').checked, secs: Number($('#hostMutSecs').value), list: $$('#hostMutList input:checked').map((i) => i.dataset.mut) }, mapFiles: hostMapFiles, customPath: hostScript
+        mutators: { on: $('#hostMut').checked, secs: Number($('#hostMutSecs').value), when: $('#hostMutWhen').value, every: Number($('#hostMutEvery').value), list: $$('#hostMutList input:checked').map((i) => i.dataset.mut) }, mapFiles: hostMapFiles, customPath: hostScript
       });
-      try { localStorage.setItem('tl_host_prefs', JSON.stringify({ nick: $('#hostNick').value, adminKey: $('#hostAdminKey').value })); } catch (e) { /* sin guardar */ }
+      try { localStorage.setItem('tl_host_prefs', JSON.stringify({ nick: $('#hostNick').value, adminKey: $('#hostAdminKey').value,
+        mut: { on: $('#hostMut').checked, secs: $('#hostMutSecs').value, when: $('#hostMutWhen').value, every: $('#hostMutEvery').value, off: $$('#hostMutList input:not(:checked)').map((i) => i.dataset.mut) } })); } catch (e) { /* sin guardar */ }
     } catch (e) {
       hostSt = { ...(hostSt || {}), error: String((e && e.message) || e).replace(/^Error:\s*/, '') };
     }
@@ -13224,6 +13236,13 @@ function bindHost() {
   try {
     const p = JSON.parse(localStorage.getItem('tl_host_prefs') || '{}');
     if (p.nick) $('#hostNick').value = p.nick;
+    if (p.mut) {
+      $('#hostMut').checked = p.mut.on === true;
+      for (const [id, v] of [['#hostMutSecs', p.mut.secs], ['#hostMutWhen', p.mut.when], ['#hostMutEvery', p.mut.every]]) {
+        if ([...$(id).options].some((o) => o.value === v)) $(id).value = v;
+      }
+      for (const i of $$('#hostMutList input')) i.checked = !(p.mut.off || []).includes(i.dataset.mut);
+    }
     if (p.adminKey) $('#hostAdminKey').value = p.adminKey;
   } catch (e) { /* sin preferencias */ }
   paintHostMode();

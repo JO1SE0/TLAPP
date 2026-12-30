@@ -1878,20 +1878,43 @@
               <div class="hcard"><h3 class="hcard__t">Opciones</h3>
               <label class="hostchk" id="hostRecordRow"><input type="checkbox" id="hostRecord" checked /> Grabar replay de cada partido</label>
               <div class="hostmut" id="hostMutRow">
-                <label class="hostchk"><input type="checkbox" id="hostMut" /> Mutadores de gol</label>
-                <p class="note">Después de cada gol la sala cambia una regla al azar durante un rato (la pelota, los discos o el viento). Vale para los dos equipos por igual y todo vuelve a la normalidad solo. Con <code>!mutadores</code> lo prendés o apagás en pleno partido.</p>
+                <label class="hostchk"><input type="checkbox" id="hostMut" /> Mutadores</label>
+                <p class="note">Cambian una regla al azar durante un rato, igual para los dos equipos, y todo vuelve a la normalidad solo. En la sala: <code>!mutadores</code> los prende o apaga, <code>!mutador turbo</code> tira uno en el acto y <code>!votar</code> abre una votación.</p>
                 <div class="hostmut__body" id="hostMutBody" hidden>
-                  <div class="field"><label for="hostMutSecs">Duración de cada mutación</label>
-                    <select id="hostMutSecs" class="sortselect"><option value="30">30 segundos</option><option value="45" selected>45 segundos</option><option value="60">1 minuto</option><option value="90">1 minuto y medio</option></select></div>
-                  <div class="hostmut__list" id="hostMutList">
-                    <label class="hostchk"><input type="checkbox" data-mut="gigante" checked /> Pelota gigante</label>
-                    <label class="hostchk"><input type="checkbox" data-mut="mini" checked /> Pelota mini</label>
-                    <label class="hostchk"><input type="checkbox" data-mut="pesada" checked /> Pelota pesada</label>
-                    <label class="hostchk"><input type="checkbox" data-mut="resbalosa" checked /> Pelota resbalosa</label>
-                    <label class="hostchk"><input type="checkbox" data-mut="chicos" checked /> Discos chicos</label>
-                    <label class="hostchk"><input type="checkbox" data-mut="grandes" checked /> Discos grandes</label>
-                    <label class="hostchk"><input type="checkbox" data-mut="viento" checked /> Viento</label>
+                  <div class="hostgrid">
+                    <div class="field"><label for="hostMutWhen">Cuándo salen</label>
+                      <select id="hostMutWhen" class="sortselect"><option value="gol" selected>Después de cada gol</option><option value="tiempo">Cada tanto tiempo</option><option value="voto">Los votan en el chat</option></select></div>
+                    <div class="field" id="hostMutEveryRow" hidden><label for="hostMutEvery">Cada cuánto</label>
+                      <select id="hostMutEvery" class="sortselect"><option value="60">1 minuto</option><option value="120" selected>2 minutos</option><option value="180">3 minutos</option><option value="300">5 minutos</option></select></div>
+                    <div class="field"><label for="hostMutSecs">Cuánto dura cada uno</label>
+                      <select id="hostMutSecs" class="sortselect"><option value="30">30 segundos</option><option value="45" selected>45 segundos</option><option value="60">1 minuto</option><option value="90">1 minuto y medio</option></select></div>
                   </div>
+                  <p class="note" id="hostMutHint"></p>
+                  <div class="hostmut__list" id="hostMutList">
+                    <div class="hostmut__g"><b>Pelota</b>
+                      <label class="hostchk"><input type="checkbox" data-mut="gigante" checked /> Pelota gigante</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="mini" checked /> Pelota mini</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="pesada" checked /> Pelota pesada</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="resbalosa" checked /> Pelota resbalosa</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="rebotona" checked /> Pelota rebotona</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="loca" checked /> Pelota loca</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="iman" checked /> Pelota imán</label>
+                    </div>
+                    <div class="hostmut__g"><b>Jugadores</b>
+                      <label class="hostchk"><input type="checkbox" data-mut="chicos" checked /> Discos chicos</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="grandes" checked /> Discos grandes</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="turbo" checked /> Turbo</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="lentos" checked /> Cámara lenta</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="chocadores" checked /> Autitos chocadores</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="fantasmas" checked /> Fantasmas</label>
+                    </div>
+                    <div class="hostmut__g"><b>Cancha</b>
+                      <label class="hostchk"><input type="checkbox" data-mut="viento" checked /> Viento</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="gravedad" checked /> Gravedad</label>
+                      <label class="hostchk"><input type="checkbox" data-mut="arcos" checked /> Arcos chicos</label>
+                    </div>
+                  </div>
+                  <div class="hostact"><button class="btn btn--ghost btn--sm" id="hostMutAll" type="button">Marcar todos</button><button class="btn btn--ghost btn--sm" id="hostMutNone" type="button">Desmarcar todos</button></div>
                 </div>
               </div>
               <label class="hostchk"><input type="checkbox" id="hostListed" checked /> Sala pública (aparece en la lista)</label>

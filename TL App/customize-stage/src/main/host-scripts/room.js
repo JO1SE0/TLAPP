@@ -22,6 +22,10 @@
   // Mutadores de gol. Se pueden prender y apagar con !mutadores.
   var MUT_LIST = (CFG.mutators && CFG.mutators.on) ? CFG.mutators.list : [];
   var MUT_SECS = Math.max(15, Math.min(180, Number(CFG.mutators && CFG.mutators.secs) || 45));
+  // Cuándo salen: en cada gol, cada tanto tiempo, o por votación en el chat.
+  var MUT_WHEN = ['gol', 'tiempo', 'voto'].indexOf(CFG.mutators && CFG.mutators.when) >= 0 ? CFG.mutators.when : 'gol';
+  var MUT_EVERY = Math.max(60, Math.min(600, Number(CFG.mutators && CFG.mutators.every) || 120));
+  var VOTE_SECS = 15;
   var mutOn = MUT_LIST.length > 0;
 
   /* ── Canchas y reglas por modo ─────────────────────────────────────────── */
@@ -261,79 +265,221 @@
     BR.emit('players', { count: players().length });
   };
 
-  room.onPlayerTeamChange = function (p) { if (game && !game.done) ensure(byId(p.id)); };
-
-
-  /* ── Mutadores de gol ───────────────────────────────────────────────────
-     Después de cada gol, y cuando el partido ya está de nuevo en el medio, se
-     cambia una propiedad de la cancha al azar durante unos segundos. Vale para
-     los dos equipos por igual. Los valores de antes se guardan y se devuelven
-     al terminar, al próximo gol, o cuando el partido se frena. */
-  var MUTATORS = {
-    gigante:    { name: 'Pelota gigante',    ball: function (b) { return { radius: b.radius * 1.8 }; } },
-    mini:       { name: 'Pelota mini',       ball: function (b) { return { radius: Math.max(3, b.radius * 0.6) }; } },
-    pesada:     { name: 'Pelota pesada',     ball: function (b) { return { invMass: b.invMass * 0.35, damping: Math.min(0.999, b.damping - 0.004) }; } },
-    resbalosa:  { name: 'Pelota resbalosa',  ball: function () { return { damping: 0.999 }; } },
-    chicos:     { name: 'Discos chicos',     all: function (d) { return { radius: Math.max(6, d.radius * 0.65) }; } },
-    grandes:    { name: 'Discos grandes',    all: function (d) { return { radius: d.radius * 1.5 }; } },
-    viento:     { name: 'Viento',            ball: function () { return { xgravity: (Math.random() < 0.5 ? -1 : 1) * 0.02 }; } }
+  room.onPlayerTeamChange = function (p) {
+    if (game && !game.done) ensure(byId(p.id));
+    // Quien entra a la cancha con un mutador en marcha juega con las mismas reglas.
+    if (!mut.saved) return;
+    delete mut.saved.players[p.id];
+    var m = MUTATORS[mut.id];
+    if (p.team && m && m.all) { try { touchPlayer(p.id, m.all); } catch (e) { /* todavía sin disco */ } }
   };
-  var mut = { pending: null, saved: null, timer: 0, last: '' };
+
+
+  /* ── Mutadores ──────────────────────────────────────────────────────────
+     Cambian una regla durante unos segundos, para los dos equipos por igual.
+     Salen en cada gol, cada tanto tiempo o por votación (MUT_WHEN). Lo que se
+     toca se anota antes y se devuelve al terminar o cuando el partido se frena.
+     `ball`, `all` y `posts` dicen qué propiedades cambian; `tick` se repite
+     mientras dura, cada `each` milisegundos. */
+  var MUTATORS = {
+    gigante:    { name: 'Pelota gigante',     ball: function (b) { return { radius: b.radius * 1.8 }; } },
+    mini:       { name: 'Pelota mini',        ball: function (b) { return { radius: Math.max(3, b.radius * 0.6) }; } },
+    pesada:     { name: 'Pelota pesada',      ball: function (b) { return { invMass: b.invMass * 0.35, damping: Math.min(0.999, b.damping - 0.004) }; } },
+    resbalosa:  { name: 'Pelota resbalosa',   ball: function () { return { damping: 0.999 }; } },
+    rebotona:   { name: 'Pelota rebotona',    ball: function () { return { bCoeff: 1.05, damping: 0.995 }; } },
+    loca:       { name: 'Pelota loca',        each: 1500, tick: tickCrazy },
+    iman:       { name: 'Pelota imán',        each: 200, ball: function () { return { xgravity: 0, ygravity: 0 }; }, tick: tickMagnet },
+    chicos:     { name: 'Discos chicos',      all: function (d) { return { radius: Math.max(6, d.radius * 0.65) }; } },
+    grandes:    { name: 'Discos grandes',     all: function (d) { return { radius: d.radius * 1.5 }; } },
+    turbo:      { name: 'Turbo',              all: function (d) { return { damping: slip(d.damping, 0.75) }; } },
+    lentos:     { name: 'Cámara lenta',       all: function (d) { return { damping: slip(d.damping, 1.6) }; } },
+    chocadores: { name: 'Autitos chocadores', all: function () { return { bCoeff: 1.2 }; } },
+    fantasmas:  { name: 'Fantasmas (los jugadores se atraviesan)', all: function (d) { return { cMask: d.cMask & ~TEAMS_MASK }; } },
+    viento:     { name: 'Viento',             ball: function () { return { xgravity: (Math.random() < 0.5 ? -1 : 1) * 0.02 }; } },
+    gravedad:   { name: 'Gravedad (todo cae para abajo)', ball: function () { return { ygravity: 0.025 }; }, all: function () { return { ygravity: 0.03 }; } },
+    arcos:      { name: 'Arcos chicos',       posts: function (d) { return { radius: Math.max(d.radius, Math.abs(d.y) * 0.4) }; } }
+  };
+  var CF = room.CollisionFlags || { red: 2, blue: 4 };
+  var TEAMS_MASK = CF.red | CF.blue;
+  var mut = { pending: null, saved: null, id: '', timer: 0, tick: 0, last: '', next: 0 };
+  var vote = null; // { options, by, timer } mientras se vota
+
+  /** Más o menos frenado que lo normal: con menos freno se corre más rápido. */
+  function slip(damping, k) { return 1 - (1 - (damping || 0.96)) * k; }
+
+  function tickCrazy() {
+    var b = room.getDiscProperties(0);
+    // Quieta en el saque no se toca: si no, la pelota saca sola.
+    if (!b || Math.abs(b.xspeed) + Math.abs(b.yspeed) < 0.3) return;
+    var a = Math.random() * Math.PI * 2;
+    room.setDiscProperties(0, { xspeed: b.xspeed + Math.cos(a) * 2.2, yspeed: b.yspeed + Math.sin(a) * 2.2 });
+  }
+
+  function tickMagnet() {
+    var b = room.getDiscProperties(0);
+    if (!b) return;
+    var near = null, best = 130;
+    players().forEach(function (p) {
+      if (!p.team || !p.position) return;
+      var d = Math.sqrt(Math.pow(p.position.x - b.x, 2) + Math.pow(p.position.y - b.y, 2));
+      if (d < best && d > 1) { best = d; near = p.position; }
+    });
+    var gx = near ? (near.x - b.x) / best * 0.045 : 0, gy = near ? (near.y - b.y) / best * 0.045 : 0;
+    // Sin nadie cerca y ya sin tirón no se manda nada: no se le carga la red a la sala.
+    if (!near && !b.xgravity && !b.ygravity) return;
+    room.setDiscProperties(0, { xgravity: gx, ygravity: gy });
+  }
+
+  /** Los palos: de los discos fijos a cada lado, el par más cercano al medio del arco. */
+  function findPosts() {
+    var n = room.getDiscCount ? room.getDiscCount() : 0;
+    var all = [], far = 0;
+    for (var i = 1; i < n; i++) {
+      var d = room.getDiscProperties(i);
+      if (!d || d.invMass || !(d.radius >= 2 && d.radius <= 20)) continue;
+      all.push({ i: i, d: d });
+      far = Math.max(far, Math.abs(d.x));
+    }
+    var out = [];
+    [-1, 1].forEach(function (side) {
+      [-1, 1].forEach(function (half) {
+        var c = all.filter(function (o) { return o.d.x * side > far * 0.6 && o.d.y * half > 15; })
+          .sort(function (a, b) { return Math.abs(a.d.y) - Math.abs(b.d.y); })[0];
+        if (c) out.push(c.i);
+      });
+    });
+    return out.length === 4 ? out : [];
+  }
+
+  /** Cambia un disco anotando cómo estaba. Si ya estaba anotado, parte de lo original. */
+  function touch(store, key, get, set, change) {
+    var now = get();
+    if (!now) return;
+    var orig = store[key] || {};
+    var base = {};
+    Object.keys(now).forEach(function (k) { base[k] = k in orig ? orig[k] : now[k]; });
+    var next = change(base);
+    Object.keys(next).forEach(function (k) { if (!(k in orig)) orig[k] = base[k] == null ? 0 : base[k]; });
+    store[key] = orig;
+    set(next);
+  }
+  function touchDisc(i, change) {
+    touch(mut.saved.discs, i, function () { return room.getDiscProperties(i); }, function (v) { room.setDiscProperties(i, v); }, change);
+  }
+  function touchPlayer(id, change) {
+    touch(mut.saved.players, id, function () { return room.getPlayerDiscProperties(id); }, function (v) { room.setPlayerDiscProperties(id, v); }, change);
+  }
+
+  function mutPaint(m) {
+    if (m.ball) touchDisc(0, m.ball);
+    if (m.posts) mut.saved.posts.forEach(function (i) { touchDisc(i, m.posts); });
+    if (m.all) players().forEach(function (p) { if (p.team) touchPlayer(p.id, m.all); });
+  }
 
   function mutRestore() {
     clearTimeout(mut.timer);
-    mut.timer = 0;
+    clearInterval(mut.tick);
+    mut.timer = mut.tick = 0;
+    mut.id = '';
     var s = mut.saved;
     mut.saved = null;
     if (!s) return;
-    try { room.setDiscProperties(0, s.ball); } catch (e) { /* sin pelota */ }
-    Object.keys(s.players).forEach(function (id) {
-      try { room.setPlayerDiscProperties(Number(id), s.players[id]); } catch (e) { /* ya se fue */ }
-    });
+    Object.keys(s.discs).forEach(function (i) { try { room.setDiscProperties(Number(i), s.discs[i]); } catch (e) { /* ya no está */ } });
+    Object.keys(s.players).forEach(function (id) { try { room.setPlayerDiscProperties(Number(id), s.players[id]); } catch (e) { /* ya se fue */ } });
+  }
+
+  function options() {
+    // Sin palos reconocibles (mapas raros), «Arcos chicos» no entra en el sorteo.
+    return MUT_LIST.filter(function (id) { return MUTATORS[id] && (id !== 'arcos' || findPosts().length); });
   }
 
   function pick() {
-    var pool = MUT_LIST.filter(function (id) { return id !== mut.last; });
-    if (!pool.length) pool = MUT_LIST;
-    return pool[Math.floor(Math.random() * pool.length)];
+    var pool = options().filter(function (id) { return id !== mut.last; });
+    if (!pool.length) pool = options();
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   }
 
   function mutApply(id) {
     var m = MUTATORS[id];
-    if (!m || !game || game.done) return;
-    var ball = room.getDiscProperties(0);
-    if (!ball) return;
+    if (!m || !game || game.done || !room.getDiscProperties(0)) return false;
     mutRestore();
-    mut.saved = { ball: { radius: ball.radius, invMass: ball.invMass, damping: ball.damping, xgravity: ball.xgravity || 0, ygravity: ball.ygravity || 0 }, players: {} };
-    if (m.ball) room.setDiscProperties(0, m.ball(ball));
-    if (m.all) {
-      players().forEach(function (p) {
-        if (p.team === 0) return;
-        var d = room.getPlayerDiscProperties(p.id);
-        if (!d) return;
-        mut.saved.players[p.id] = { radius: d.radius };
-        room.setPlayerDiscProperties(p.id, m.all(d));
-      });
-    }
-    mut.last = id;
+    mut.saved = { discs: {}, players: {}, posts: m.posts ? findPosts() : [] };
+    if (m.posts && !mut.saved.posts.length) { mut.saved = null; return false; }
+    mut.id = mut.last = id;
+    mutPaint(m);
+    if (m.tick) mut.tick = setInterval(function () { try { m.tick(); } catch (e) { /* sin pelota */ } }, m.each);
     say('Mutador: ' + m.name + ' durante ' + MUT_SECS + ' s.', null, 0xFFD23F);
     mut.timer = setTimeout(function () {
       mutRestore();
       say('Vuelve todo a la normalidad.', null, 0xB8C0D0);
     }, MUT_SECS * 1000);
+    return true;
   }
+
+  /* Votación: tres opciones; se vota escribiendo 1, 2 o 3 en el chat. */
+  function voteClose() { if (vote) clearTimeout(vote.timer); vote = null; }
+
+  function voteStart() {
+    if (vote || !game || game.done) return false;
+    var pool = options().filter(function (id) { return id !== mut.last; });
+    if (pool.length < 2) { mutApply(pick()); return true; }
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    var opts = pool.slice(0, 3);
+    vote = { options: opts, by: {}, timer: setTimeout(voteEnd, VOTE_SECS * 1000) };
+    say('¡A votar! Escribí el número en el chat (' + VOTE_SECS + ' s):  ' +
+      opts.map(function (id, n) { return (n + 1) + ' = ' + MUTATORS[id].name; }).join('  ·  '), null, 0xB48CFF);
+    return true;
+  }
+
+  function voteEnd() {
+    var v = vote;
+    voteClose();
+    if (!v || !game || game.done || !mutOn) return;
+    var count = v.options.map(function () { return 0; });
+    var ids = players().map(function (p) { return String(p.id); });
+    Object.keys(v.by).forEach(function (id) { if (ids.indexOf(id) >= 0) count[v.by[id]]++; });
+    var top = Math.max.apply(null, count);
+    var best = v.options.filter(function (id, n) { return count[n] === top; });
+    var win = best[Math.floor(Math.random() * best.length)];
+    say(top ? 'Ganó «' + MUTATORS[win].name + '» con ' + top + (top === 1 ? ' voto.' : ' votos.') : 'Nadie votó: sale uno al azar.', null, 0xB48CFF);
+    mutApply(win);
+  }
+
+  /** Un voto. Devuelve true si el mensaje era eso (y entonces no va al chat). */
+  function voteTake(p, text) {
+    var n = vote && /^\s*[1-3]\s*$/.test(text) ? Number(text) - 1 : -1;
+    if (n < 0 || n >= vote.options.length) return false;
+    vote.by[p.id] = n;
+    say('Votaste ' + MUTATORS[vote.options[n]].name + '.', p.id);
+    return true;
+  }
+
+  // El reloj es el del partido: con el juego en pausa o entre goles no corre.
+  if (MUT_LIST.length && MUT_WHEN !== 'gol') {
+    setInterval(function () {
+      if (!mutOn || !game || game.done || vote) return;
+      var sc = room.getScores();
+      if (!sc || sc.time < mut.next) return;
+      mut.next = sc.time + MUT_EVERY;
+      try { if (MUT_WHEN === 'voto') voteStart(); else mutApply(pick()); } catch (e) { /* se prueba en la próxima */ }
+    }, 1000);
+  }
+
+  function mutStop() { mut.pending = null; voteClose(); mutRestore(); }
 
   // Los discos vuelven al medio después del gol: ahí recién se aplica, para que
   // el cambio no los agarre en pleno festejo ni en una posición rara.
   room.onPositionsReset = function () {
-    if (mut.pending) { var id = mut.pending; mut.pending = null; try { mutApply(id); } catch (e) { /* sin mutador */ } }
+    try {
+      if (mut.pending) { var id = mut.pending; mut.pending = null; mutApply(id); }
+      else if (mut.id) mutPaint(MUTATORS[mut.id]);
+    } catch (e) { /* sin mutador */ }
   };
 
-  room.onGameStart = function () { mut.pending = null; mutRestore(); startGame(); };
+  room.onGameStart = function () { mutStop(); mut.next = MUT_EVERY; startGame(); };
 
   room.onGameStop = function () {
-    mut.pending = null;
-    mutRestore();
+    mutStop();
     if (game && !game.done) {
       game.done = true;
       if (RECORD) { try { room.stopRecording(); } catch (e) { /* nada */ } }
@@ -369,7 +515,7 @@
     }
     game.kicks = [];
     say(line + '.');
-    if (mutOn) { mutRestore(); mut.pending = pick(); }
+    if (mutOn && MUT_WHEN === 'gol') { mutRestore(); mut.pending = pick(); }
   };
 
   room.onTeamVictory = function (scores) { finishGame(scores); };
@@ -377,7 +523,7 @@
   /* ── Comandos ──────────────────────────────────────────────────────────── */
   var HELP = [
     'Comandos de todos: !ayuda · !stats · !admin <clave>',
-    'Admin: !x1 !x3 !x4 !x5 !x7 !train · !swap · !mezclar · !camis · !mutadores · !start · !stop · !pausa · !limite N · !tiempo N · !mapa nombre · !spec · !kick nombre'
+    'Admin: !x1 !x3 !x4 !x5 !x7 !train · !swap · !mezclar · !camis · !mutadores · !mutador nombre · !votar · !start · !stop · !pausa · !limite N · !tiempo N · !mapa nombre · !spec · !kick nombre'
   ];
 
   function isAdmin(p) { var cur = byId(p.id); return !!(cur && cur.admin); }
@@ -409,11 +555,24 @@
         if (running()) { say('Con el partido en juego no. Usá !stop primero.', p.id); return; }
         shuffleTeams(); return;
       case 'camis': case 'camisetas': case 'camiseta': kitCommand(args); return;
-      case 'mutadores': case 'mutador':
+      case 'mutadores':
         if (!MUT_LIST.length) { say('Los mutadores se eligen al hostear la sala.', p.id); return; }
         mutOn = !mutOn;
-        if (!mutOn) { mut.pending = null; mutRestore(); }
+        if (!mutOn) mutStop();
         say('Mutadores ' + (mutOn ? 'activados' : 'desactivados') + '.');
+        return;
+      case 'mutador': {
+        var want = fold(args.join(''));
+        if (want === 'fin' || want === 'nada') { mutStop(); say('Vuelve todo a la normalidad.', null, 0xB8C0D0); return; }
+        if (!MUTATORS[want]) { say('Uso: !mutador nombre (o fin). Hay: ' + Object.keys(MUTATORS).join(', '), p.id); return; }
+        if (!game || game.done) { say('Hace falta un partido en juego.', p.id); return; }
+        voteClose();
+        if (!mutApply(want)) say('Ese mutador no anda en esta cancha.', p.id);
+        return;
+      }
+      case 'votar':
+        if (!MUT_LIST.length) { say('Los mutadores se eligen al hostear la sala.', p.id); return; }
+        if (!voteStart()) say(vote ? 'Ya hay una votación.' : 'Hace falta un partido en juego.', p.id);
         return;
       case 'start': case 'iniciar': room.startGame(); return;
       case 'stop': case 'parar': room.stopGame(); return;
@@ -439,6 +598,7 @@
   }
 
   room.onPlayerChat = function (p, text) {
+    if (typeof text === 'string' && voteTake(p, text)) return false;
     if (typeof text === 'string' && text.charAt(0) === '!') {
       try { command(p, text); } catch (e) { say('Error en el comando: ' + (e && e.message), p.id); }
       return false;

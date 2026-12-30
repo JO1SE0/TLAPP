@@ -12,7 +12,7 @@ window.TL_NEWS = {
   items: { es: [
     'La app cambió de nombre, logo y colores, y ahora es para todos. Tus ajustes, tu clave y tus amigos siguen igual.',
     'Intro nueva al abrir, con sonido. Se salta con un clic y se apaga en Personalización.',
-    'Hostear es para todos: abrí tu sala con mapas, mutadores de gol y replays, o cargá tu propio script.',
+    'Hostear es para todos: abrí tu sala con mapas, replays y 16 mutadores que salen por gol, por tiempo o votando en el chat, o cargá tu propio script.',
     'Los informes de partido también son para todos.',
     'Tu imagen de césped se ve con sus colores de verdad.',
     'Las actualizaciones pesan mucho menos: la música de Haxtral se baja una sola vez.',
