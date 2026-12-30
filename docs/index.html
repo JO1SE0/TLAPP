@@ -33,6 +33,22 @@ a{color:inherit}button,input{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<style>
+.tajo{position:fixed;inset:0;z-index:99;visibility:hidden;pointer-events:none;animation:ver 1.55s linear}
+.tajo i{position:absolute;inset:0;background:#0D0B12;display:grid;place-items:center}
+.tajo i svg{width:min(74vw,900px);height:auto;display:block;transform:translateX(9.6%)}
+.tajo i:nth-child(1){clip-path:polygon(0 0,calc(50% + 47vh) 0,calc(50% - 47vh) 100%,0 100%);animation:izq 1.55s cubic-bezier(.75,0,.2,1)}
+.tajo i:nth-child(2){clip-path:polygon(calc(50% + 47vh) 0,100% 0,100% 100%,calc(50% - 47vh) 100%);animation:der 1.55s cubic-bezier(.75,0,.2,1)}
+.tajo b{position:absolute;inset:0;background:#8E3CFF;clip-path:polygon(calc(50% + 47vh) 0,calc(50% + 47vh) 0,calc(50% + 47vh) 0,calc(50% + 47vh) 0);animation:filo 1.55s linear}
+@keyframes ver{0%,100%{visibility:visible}}
+@keyframes izq{0%,52%{transform:none}100%{transform:translate(calc(-50vw - 50vh),-14vh)}}
+@keyframes der{0%,52%{transform:none}100%{transform:translate(calc(50vw + 50vh),14vh)}}
+@keyframes filo{0%,26%{clip-path:polygon(calc(50% + 47vh) 0,calc(50% + 47vh) 0,calc(50% + 47vh) 0,calc(50% + 47vh) 0)}40%{clip-path:polygon(calc(50% + 47vh) 0,calc(50% + 1.6vh) 50%,calc(50% - 47vh) 100%,calc(50% - 1.6vh) 50%)}56%{clip-path:polygon(calc(50% + 47vh) 0,calc(50% + .8vh) 50%,calc(50% - 47vh) 100%,calc(50% - .8vh) 50%)}66%,100%{clip-path:polygon(calc(50% - 47vh) 100%,calc(50% - 47vh) 100%,calc(50% - 47vh) 100%,calc(50% - 47vh) 100%)}}
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:barrido .75s cubic-bezier(.65,0,.2,1)}
+@keyframes barrido{from{clip-path:polygon(-100vh 0,-100vh 0,-200vh 100%,-200vh 100%)}to{clip-path:polygon(-100vh 0,calc(100% + 100vh) 0,100% 100%,-200vh 100%)}}
+</style>
+<div class="tajo" aria-hidden="true"><i><svg viewBox="140 408 1320 205" overflow="visible"><path fill="#EDE9F2" fill-rule="evenodd" d="M617.0 489.0L657.4 452.8L641.6 421.9L552.5 421.9L598.8 512.5ZM271.1 528.7L253.3 600.0L307.7 589.3L349.4 421.9L297.7 421.9L283.5 478.9L229.2 489.5L246.1 421.9L191.8 432.5L150.0 600.0L201.7 600.0L216.8 539.4ZM422.4 421.9L324.6 600.0L381.6 600.0L398.5 567.9L444.8 567.9L445.7 600.0L502.7 600.0L490.1 421.9ZM419.0 528.7L441.2 482.4L443.9 528.7ZM942.6 421.9L796.6 421.9L773.9 470.0L829.1 470.0L796.7 600.0L851.9 585.7L880.8 470.0L916.4 470.0ZM1056.7 528.7L1092.3 500.2L1103.9 453.9L1079.8 421.9L962.2 421.9L917.8 600.0L969.5 600.0L985.5 535.9L1001.5 535.9L1017.6 600.0L1078.1 600.0ZM1043.8 466.4L1049.1 473.5L1045.1 489.5L1034.4 496.7L995.2 496.7L1002.8 466.4ZM1195.6 421.9L1097.7 600.0L1154.8 600.0L1171.7 567.9L1218.0 567.9L1218.9 600.0L1275.9 600.0L1263.3 421.9ZM1192.1 528.7L1214.4 482.4L1217.1 528.7ZM1295.5 600.0L1416.6 600.0L1450.0 551.9L1359.1 551.9L1391.6 421.9L1339.9 421.9ZM669.9 534.9L630.0 573.7L643.5 600.0L732.5 600.0L688.5 513.8Z"/><path fill="#8E3CFF" fill-rule="evenodd" d="M437.6 742.5L626.5 497.9L909.7 243.7L660.5 525.9Z"/></svg></i><i><svg viewBox="140 408 1320 205" overflow="visible"><path fill="#EDE9F2" fill-rule="evenodd" d="M617.0 489.0L657.4 452.8L641.6 421.9L552.5 421.9L598.8 512.5ZM271.1 528.7L253.3 600.0L307.7 589.3L349.4 421.9L297.7 421.9L283.5 478.9L229.2 489.5L246.1 421.9L191.8 432.5L150.0 600.0L201.7 600.0L216.8 539.4ZM422.4 421.9L324.6 600.0L381.6 600.0L398.5 567.9L444.8 567.9L445.7 600.0L502.7 600.0L490.1 421.9ZM419.0 528.7L441.2 482.4L443.9 528.7ZM942.6 421.9L796.6 421.9L773.9 470.0L829.1 470.0L796.7 600.0L851.9 585.7L880.8 470.0L916.4 470.0ZM1056.7 528.7L1092.3 500.2L1103.9 453.9L1079.8 421.9L962.2 421.9L917.8 600.0L969.5 600.0L985.5 535.9L1001.5 535.9L1017.6 600.0L1078.1 600.0ZM1043.8 466.4L1049.1 473.5L1045.1 489.5L1034.4 496.7L995.2 496.7L1002.8 466.4ZM1195.6 421.9L1097.7 600.0L1154.8 600.0L1171.7 567.9L1218.0 567.9L1218.9 600.0L1275.9 600.0L1263.3 421.9ZM1192.1 528.7L1214.4 482.4L1217.1 528.7ZM1295.5 600.0L1416.6 600.0L1450.0 551.9L1359.1 551.9L1391.6 421.9L1339.9 421.9ZM669.9 534.9L630.0 573.7L643.5 600.0L732.5 600.0L688.5 513.8Z"/><path fill="#8E3CFF" fill-rule="evenodd" d="M437.6 742.5L626.5 497.9L909.7 243.7L660.5 525.9Z"/></svg></i><b></b></div>
 
 <style>
 .cab{display:flex;align-items:center;gap:30px;padding-block:20px}
@@ -76,14 +92,7 @@ a{color:inherit}button,input{font:inherit;color:inherit}
 .acc button{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:transparent;cursor:pointer;color:var(--luz)}
 .acc button:hover{color:var(--a)}
 .acc button[aria-pressed=true]{color:var(--a)}
-#cartel{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:color-mix(in srgb,var(--fondo) 78%,transparent);padding:20px 20px 40px}
-#cartel[hidden]{display:none}
-#cartel strong{font-family:Unbounded,sans-serif;font-weight:350;font-size:clamp(28px,4vw,54px);letter-spacing:-.035em;line-height:1.1}
-#cartel p{color:var(--luz)}
-#cartel div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-#cartel button{min-height:46px;padding:0 22px;border:0;border-radius:23px;background:var(--luz);color:#0D0B12;font-weight:650;cursor:pointer}
-#cartel button+button{background:var(--borde);color:var(--luz)}
-#reloj{margin-left:.9em;font-variant-numeric:tabular-nums;color:var(--a)}
+.nota{color:var(--gris);font-size:15px;padding:16px 14px 0}
 .op{display:flex;gap:10px;overflow-x:auto;padding:14px 6px 4px;scrollbar-width:thin;scrollbar-color:var(--borde) transparent;min-height:128px}
 .op button{flex:none;width:104px;border:0;background:transparent;padding:0;cursor:pointer;font-size:14px;line-height:1.3;color:var(--gris)}
 .op button canvas{display:block;width:104px;height:72px;border-radius:14px;margin-bottom:8px}
@@ -101,11 +110,23 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radiu
 @media(max-width:600px){.mesa{width:100%;border-radius:20px}.escena{height:clamp(230px,38vh,340px)}}
 </style>
 <section class="campo" aria-label="Partido de prueba">
-  <div class="escena"><div id="tanteo"><span id="goles" aria-live="polite">0 a 0</span><span id="reloj" hidden></span></div><div id="cartel" hidden><strong id="cn"></strong><p id="cp"></p><div><button type="button" id="cotra">Otra vez</button><button type="button" id="ccerrar">Seguir jugando</button></div></div><canvas id="cancha" tabindex="0" role="application" aria-label="Cancha jugable. Flechas para moverte, X o espacio para patear."></canvas></div>
+  <div class="escena"><div id="tanteo"><span id="goles" aria-live="polite">0 a 0</span></div><canvas id="cancha" tabindex="0" role="application" aria-label="Cancha jugable. Flechas para moverte, X o espacio para patear."></canvas></div>
   <div class="w mesa">
     <div class="fila"><div class="pes" role="tablist" aria-label="Qué querés cambiar" id="pes"></div><div class="acc" id="acc"></div></div>
     <div class="op" id="op" role="tabpanel"></div>
   </div>
+  <p class="w nota">Esto es una muestra hecha para la página. Los efectos de gol, los sonidos y las animaciones de la app son otros: tiene los suyos.</p>
+</section>
+
+<style>
+.antes{padding-top:clamp(80px,9vw,140px)}
+.antes .arr{display:flex;align-items:flex-end;justify-content:space-between;gap:18px 60px;flex-wrap:wrap}
+.antes .arr p{margin:0 0 6px;max-width:42ch}
+#compara{display:block;width:100%;height:clamp(260px,42vw,560px);margin-top:36px;border-radius:26px;cursor:ew-resize;touch-action:pan-y}
+</style>
+<section class="w antes">
+  <div class="arr"><h2>De esto, a esto</h2><p class="sub">La misma jugada. De un lado, como viene HaxBall. Del otro, con lo que elegiste recién. Arrastrá el tajo.</p></div>
+  <canvas id="compara" tabindex="0" role="slider" aria-label="Comparar cómo viene HaxBall y cómo lo ves vos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="46"></canvas>
 </section>
 
 <style>
