@@ -113,7 +113,18 @@ let W = 0, H = 0, k = 1, dpr = 1;
 const nuevo = (x, y, m, f) => ({ x, y, vx: 0, vy: 0, m, f });
 let yo, ri, pe, goles = [0, 0], fiesta = 0, giro = 0, estela = [], papel = [], gotas = [], raton = null, patea = false, visto = true, sigue = false, ultimo = 0, resto = 0, toque = -1e9, reloj = 0;
 const tecla = {};
-const saque = () => { yo = nuevo(-170, 0, 1, .94); ri = nuevo(190, 0, 1, .94); pe = nuevo(0, 0, .45, .988); estela = []; };
+let cinta = [], rep = null, repPide = false, reto = 0, fin = 0;
+/* ── Sonido: hecho en el momento, sin archivos. Arranca apagado. ── */
+let son = null, conSonido = false;
+const sonar = (que, v = 1) => {
+  if (!conSonido || !son) return; const t = son.currentTime, sal = son.createGain(); sal.connect(son.destination);
+  const nota = (f0, f1, d, vol, tipo = 'sine', dem = 0) => { const o = son.createOscillator(), e = son.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t + dem); o.frequency.exponentialRampToValueAtTime(f1, t + dem + d); e.gain.setValueAtTime(vol, t + dem); e.gain.exponentialRampToValueAtTime(.001, t + dem + d); o.connect(e).connect(sal); o.start(t + dem); o.stop(t + dem + d + .02); };
+  if (que === 'pata') { nota(240, 70, .11, .5 * v); nota(1500, 500, .02, .12 * v, 'triangle'); }
+  if (que === 'pared') nota(320, 170, .06, .12 * v, 'triangle');
+  if (que === 'gol') { [392, 494, 587, 784].forEach((f, i) => nota(f, f, .5, .13, 'triangle', i * .085)); }
+  if (que === 'pito') nota(2300, 2200, .28, .06, 'square');
+};
+const saque = () => { yo = nuevo(-170, 0, 1, .94); ri = nuevo(190, 0, 1, .94); pe = nuevo(0, 0, .45, .988); estela = []; cinta = []; };
 saque();
 const choque = (a, b, ra, rb, reb) => {
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, s = ra + rb - d; if (s <= 0) return;
@@ -121,10 +132,15 @@ const choque = (a, b, ra, rb, reb) => {
   const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (v > 0) return; const j = -(1 + reb) * v / (1 / a.m + 1 / b.m);
   a.vx -= j * nx / a.m; a.vy -= j * ny / a.m; b.vx += j * nx / b.m; b.vy += j * ny / b.m;
 };
-const patada = (d) => { const dx = pe.x - d.x, dy = pe.y - d.y, l = Math.hypot(dx, dy) || .01; if (l < cfg.rf + cfg.rp + 8) { pe.vx += dx / l * 6.6; pe.vy += dy / l * 6.6; return true; } };
+const patada = (d) => { const dx = pe.x - d.x, dy = pe.y - d.y, l = Math.hypot(dx, dy) || .01; if (l < cfg.rf + cfg.rp + 8) { pe.vx += dx / l * 6.6; pe.vy += dy / l * 6.6; sonar('pata'); return true; } };
 const empujar = (d, ax, ay, f) => { const l = Math.hypot(ax, ay); if (l > .01) { d.vx += ax / l * f; d.vy += ay / l * f; } };
 const paso = () => {
-  if (fiesta > 0 && --fiesta === 0) saque();
+  if (rep) { /* la repetición va a la mitad de velocidad */
+    rep.i += .5; const f = rep.f[Math.floor(rep.i)]; if (!f) { rep = null; saque(); return; }
+    [yo.x, yo.y, ri.x, ri.y, pe.x, pe.y, giro] = f; if (rep.i % 1 === 0) { estela.push([pe.x, pe.y]); if (estela.length > 16) estela.shift(); } return;
+  }
+  if (reto && !fin) { if (reto % 60 === 0) verReloj(); if (--reto === 0) { terminar(); return; } }
+  if (fiesta > 0 && --fiesta === 0) { if (repPide && !reto) { rep = { i: 0, f: cinta }; estela = []; repPide = false; return; } saque(); }
   const ax = (tecla.ArrowRight ? 1 : 0) - (tecla.ArrowLeft ? 1 : 0), ay = (tecla.ArrowDown ? 1 : 0) - (tecla.ArrowUp ? 1 : 0);
   if (!ax && !ay && raton) { const x = raton.x - yo.x, y = raton.y - yo.y; empujar(yo, x, y, .21 * Math.min(1, Math.hypot(x, y) / 26)); } else empujar(yo, ax, ay, .21);
   if (patea && patada(yo)) patea = false;
@@ -134,16 +150,19 @@ const paso = () => {
   for (const d of [yo, ri, pe]) { d.x += d.vx; d.y += d.vy; d.vx *= d.f; d.vy *= d.f; }
   choque(yo, ri, cfg.rf, cfg.rf, .3); choque(yo, pe, cfg.rf, cfg.rp, .5); choque(ri, pe, cfg.rf, cfg.rp, .5);
   for (const d of [yo, ri]) { d.x = Math.max(-455, Math.min(455, d.x)); d.y = Math.max(-205, Math.min(205, d.y)); }
-  const r = cfg.rp, enArco = Math.abs(pe.y) < F.arco - r * .4;
+  const vx0 = pe.vx, vy0 = pe.vy, r = cfg.rp, enArco = Math.abs(pe.y) < F.arco - r * .4;
   if (pe.y < F.y + r) { pe.y = F.y + r; pe.vy = Math.abs(pe.vy) * .6; } if (pe.y > -F.y - r) { pe.y = -F.y - r; pe.vy = -Math.abs(pe.vy) * .6; }
   if (Math.abs(pe.x) > 400 - r) { const s = Math.sign(pe.x); if (!enArco && !fiesta) { pe.x = s * (400 - r); pe.vx *= -.6; } pe.x = s * Math.min(434 - r, Math.abs(pe.x)); }
+  const reb = Math.abs(pe.vx - vx0) + Math.abs(pe.vy - vy0); if (reb > 1.4) sonar('pared', Math.min(1, reb / 8));
   if (!fiesta && Math.abs(pe.x) > 400 + r) {
-    const mio = pe.x > 0; goles[mio ? 0 : 1]++; fiesta = 120; $('#tanteo').textContent = `${goles[0]} a ${goles[1]}`;
+    const mio = pe.x > 0; goles[mio ? 0 : 1]++; fiesta = reto ? 55 : 105; repPide = mio && !calmo.matches; sacude = mio && !calmo.matches ? 16 : 0; $('#goles').textContent = `${goles[0]} a ${goles[1]}`; sonar(mio ? 'gol' : 'pito');
     const c = mio ? [cfg.color, '#F4F0FA', '#F2B33D'] : ['#8C84A0', '#4A4358'];
     if (!calmo.matches) for (let i = 0; i < 90; i++) { const a = Math.random() * T, v = 2 + Math.random() * 9; papel.push({ x: pe.x, y: pe.y, vx: Math.cos(a) * v - pe.x / 80, vy: Math.sin(a) * v, a, va: Math.random() * .4 - .2, c: c[i % c.length], t: 60 + Math.random() * 50, s: 4 + Math.random() * 6 }); }
   }
   giro += pe.vx * .06; estela.push([pe.x, pe.y]); if (estela.length > 16) estela.shift();
+  if (fiesta === 0 || fiesta > 80) { cinta.push([yo.x, yo.y, ri.x, ri.y, pe.x, pe.y, giro]); if (cinta.length > 130) cinta.shift(); }
 };
+let sacude = 0;
 const climaPaso = () => {
   const n = { lluvia: 130, nieve: 90, luciernagas: 34, brasas: 46, hojas: 26 }[cfg.clima] || 0, w = W / k, h = H / k;
   while (gotas.length < n) gotas.push({ x: (Math.random() - .5) * w, y: (Math.random() - .5) * h, z: .4 + Math.random() * .6, f: Math.random() * T });
@@ -168,7 +187,8 @@ const climaDibujo = (c, lista, tipo) => {
 const sombra = (x, y, r) => { g.fillStyle = 'rgba(0,0,0,.34)'; g.beginPath(); g.ellipse(x + r * .28, y + r * .42, r * 1.05, r * .95, 0, 0, T); g.fill(); };
 const pintar = () => {
   if (!W) return; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0);
-  g.setTransform(dpr * k, 0, 0, dpr * k, dpr * W / 2, dpr * H / 2);
+  const sx = sacude > 0 ? (Math.random() - .5) * sacude * .5 : 0, sy = sacude > 0 ? (Math.random() - .5) * sacude * .5 : 0; if (sacude > 0) { sacude--; g.drawImage(base, sx * dpr, sy * dpr); }
+  g.setTransform(dpr * k, 0, 0, dpr * k, dpr * (W / 2 + sx), dpr * (H / 2 + sy));
   /* marcador en el piso */
   g.save(); g.globalAlpha = fiesta ? .3 : .1; g.fillStyle = CANCHAS[cfg.cancha][3]; g.font = '600 170px Unbounded,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(goles[0], -205, 10); g.fillText(goles[1], 205, 10); g.restore();
   const v = Math.hypot(pe.vx, pe.vy);
@@ -181,27 +201,39 @@ const pintar = () => {
   g.fillStyle = 'rgba(255,255,255,.94)'; g.font = '500 13px Onest,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(cfg.nick, yo.x, yo.y - cfg.rf * (cfg.aro === 'corona' || cfg.aro === 'doble' ? 1.8 : 1.35) - 6); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText('rival', ri.x, ri.y - cfg.rf * 1.35 - 6);
   climaDibujo(g, gotas, cfg.clima);
   for (const p of papel) { g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.globalAlpha = Math.min(1, p.t / 25); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .62); g.restore(); }
+  if (fiesta && Math.abs(pe.x) > 390) { const mio = pe.x > 0, n = mio ? (/^(vos)?$/i.test(cfg.nick.trim()) ? '¡Golazo!' : `Gol de ${cfg.nick.trim()}`) : 'Gol del rival', to = reto ? 55 : 105, e = Math.min(1, (to - fiesta) / 9); g.save(); g.globalAlpha = Math.min(1, fiesta / 14) * e; g.fillStyle = '#fff'; g.font = '500 58px Unbounded,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const an = Math.min(1, 720 / g.measureText(n).width) * (1.12 - .12 * e); g.scale(an, an); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 26; g.fillText(n, 0, 0); g.restore(); }
+  if (rep) { g.save(); g.fillStyle = '#fff'; g.font = '600 16px Onest,sans-serif'; g.textAlign = 'left'; g.globalAlpha = .9; g.fillText('Repetición', F.x + 16, F.y + 30); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(F.x + 16, F.y + 40, 90, 3); g.fillStyle = cfg.color; g.fillRect(F.x + 16, F.y + 40, 90 * rep.i / rep.f.length, 3); g.restore(); }
 };
 const cuadro = (t) => {
   if (!sigue) return;
   resto += Math.min(60, t - ultimo); ultimo = t;
   while (resto >= 1000 / 60) { /* si nadie juega, el partido espera; el clima no */
-    if (t - toque < 4000 || Object.values(tecla).some(Boolean) || fiesta) paso();
+    if (t - toque < 4000 || Object.values(tecla).some(Boolean) || fiesta || rep || (reto && !fin)) paso();
     climaPaso(); reloj += 1 / 60; papel = papel.filter((p) => { p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy = p.vy * .95 + .05; p.a += p.va; return --p.t > 0; }); resto -= 1000 / 60;
   }
   pintar(); revisar(); if (sigue) requestAnimationFrame(cuadro);
 };
 const revisar = () => {
-  const juega = performance.now() - toque < 4500 || fiesta || Object.values(tecla).some(Boolean);
+  const juega = performance.now() - toque < 4500 || fiesta || rep || (reto && !fin) || Object.values(tecla).some(Boolean);
   const va = visto && !document.hidden && (juega || papel.length || (!calmo.matches && cfg.clima !== 'nada'));
   if (va && !sigue) { sigue = true; ultimo = performance.now(); requestAnimationFrame(cuadro); } else if (!va) sigue = false;
 };
+/* ── Desafío: cuántos metés en un minuto ── */
+const verReloj = () => { const s = Math.ceil(reto / 60); $('#reloj').textContent = `0:${String(s === 60 ? 59 : s).padStart(2, '0')}`; };
+let record = 0; try { record = +localStorage.getItem('haxtral-record') || 0; } catch { /* sin guardar */ }
+const cero = () => { goles = [0, 0]; $('#goles').textContent = '0 a 0'; fiesta = 0; rep = null; repPide = false; papel = []; saque(); };
+const desafio = () => { $('#cartel').hidden = true; fin = 0; cero(); reto = 3600; $('#reloj').hidden = false; verReloj(); sonar('pito'); cv.focus({ preventScroll: true }); $('.escena').scrollIntoView({ block: 'center', behavior: calmo.matches ? 'auto' : 'smooth' }); empezar(); };
+const terminar = () => {
+  fin = 1; reto = 0; fiesta = 0; sonar('pito'); const n = goles[0], nuevoR = n > record; if (nuevoR) { record = n; try { localStorage.setItem('haxtral-record', n); } catch { /* sin guardar */ } }
+  $('#reloj').hidden = true; $('#cn').textContent = n === 1 ? '1 gol en un minuto' : `${n} goles en un minuto`; $('#cp').textContent = nuevoR ? 'Es tu mejor marca.' : record ? `Tu mejor marca es ${record}. El rival te hizo ${goles[1]}.` : `El rival te hizo ${goles[1]}. Dale otra vez.`; $('#cartel').hidden = false; $('#cotra').focus({ preventScroll: true });
+};
+$('#cotra').onclick = desafio; $('#ccerrar').onclick = () => { $('#cartel').hidden = true; fin = 0; cero(); empezar(); };
 const hacerBase = () => { if (!W) return; base.width = cv.width; base.height = cv.height; const b = base.getContext('2d'); b.setTransform(dpr * k, 0, 0, dpr * k, dpr * W / 2, dpr * H / 2); terreno(b, W / k + 2, H / k + 2, cfg.cancha, cfg.luz, cfg.linea); };
 const medir = () => { W = cv.clientWidth; H = cv.clientHeight; if (!W) return; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); k = Math.min(W / 900, H / 430); gotas = []; if (!calmo.matches) climaPaso(); hacerBase(); pintar(); };
 const empezar = () => { toque = performance.now(); revisar(); };
 const lugar = (e) => ({ x: (e.offsetX - W / 2) / k, y: (e.offsetY - H / 2) / k });
 cv.addEventListener('pointermove', (e) => { raton = lugar(e); empezar(); });
-cv.addEventListener('pointerdown', (e) => { raton = lugar(e); patea = true; empezar(); cv.focus({ preventScroll: true }); });
+cv.addEventListener('pointerdown', (e) => { if (rep) { rep = null; saque(); } raton = lugar(e); patea = true; empezar(); cv.focus({ preventScroll: true }); });
 addEventListener('pointerup', () => { patea = false; });
 cv.addEventListener('pointerleave', () => { raton = null; });
 const DE = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
@@ -243,8 +275,22 @@ const mesa = () => {
   }
 };
 for (const n of [...Object.keys(PES), 'Medidas']) { const b = crear('button', { type: 'button', textContent: n }); b.setAttribute('role', 'tab'); b.onclick = () => { pes = n; mesa(); }; $('#pes').append(b); }
-{ const b = crear('button', { type: 'button', className: 'azar', textContent: 'Sorprendeme' }), uno = (o) => { const l = Object.keys(o).filter((x) => x !== 'nada'); return l[Math.floor(Math.random() * l.length)]; };
-  b.onclick = () => { Object.assign(cfg, { cancha: uno(CANCHAS), luz: uno(LUCES), clima: uno(CLIMAS), ficha: uno(FICHAS), pelota: uno(PELOTAS), aro: uno(AROS), color: COLORES[Math.floor(Math.random() * COLORES.length)] }); gotas = []; if (!calmo.matches) climaPaso(); mesa(); tiras(); cambio(); }; $('#pes').append(b); }
+/* ── Diseño para pasar por link: #look-… con el número de cada opción ── */
+const orden = [['cancha', CANCHAS], ['luz', LUCES], ['clima', CLIMAS], ['ficha', FICHAS], ['pelota', PELOTAS], ['aro', AROS]];
+const aHex = (t) => [...new TextEncoder().encode(t)].map((b) => b.toString(16).padStart(2, '0')).join('') || '0';
+const deHex = (t) => { try { return t === '0' ? '' : new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(t.match(/../g) || [], (x) => parseInt(x, 16))); } catch { return ''; } };
+const escribirLook = () => 'look-' + [...orden.map(([q, l]) => Object.keys(l).indexOf(cfg[q])), COLORES.indexOf(cfg.color), cfg.rf, cfg.rp, Math.round(cfg.linea * 2), +cfg.tres, aHex(cfg.nick), aHex(cfg.cara)].join('-');
+const leerLook = () => {
+  const p = location.hash.replace(/^#look-/, '').split('-'); if (!location.hash.startsWith('#look-') || p.length !== 13) return;
+  orden.forEach(([q, l], i) => { const c = Object.keys(l)[+p[i]]; if (c) cfg[q] = c; }); cfg.color = COLORES[+p[6]] || cfg.color;
+  const n = (x, a, b, d) => (Number.isFinite(+x) ? Math.max(a, Math.min(b, +x)) : d); cfg.rf = n(p[7], 11, 25, 17); cfg.rp = n(p[8], 6, 17, 10); cfg.linea = n(p[9], 2, 16, 6) / 2; cfg.tres = p[10] === '1'; cfg.nick = deHex(p[11]).slice(0, 14); cfg.cara = deHex(p[12]).slice(0, 2);
+  cv.classList.toggle('tres', cfg.tres); $('#nick').value = cfg.nick; $('#cara').value = cfg.cara;
+};
+{ const boton = (t, f) => { const b = crear('button', { type: 'button', textContent: t }); b.onclick = () => f(b); $('#acc').append(b); return b; }, uno = (o) => { const l = Object.keys(o).filter((x) => x !== 'nada'); return l[Math.floor(Math.random() * l.length)]; };
+  boton('Desafío de 60 segundos', desafio);
+  boton('Sorprendeme', () => { Object.assign(cfg, { cancha: uno(CANCHAS), luz: uno(LUCES), clima: uno(CLIMAS), ficha: uno(FICHAS), pelota: uno(PELOTAS), aro: uno(AROS), color: COLORES[Math.floor(Math.random() * COLORES.length)] }); gotas = []; if (!calmo.matches) climaPaso(); mesa(); tiras(); cambio(); });
+  boton('Copiar mi diseño', async (b) => { try { await navigator.clipboard.writeText(`https://jo1se0.github.io/TLAPP/#${escribirLook()}`); b.textContent = 'Link copiado'; } catch { b.textContent = 'No se pudo copiar'; } setTimeout(() => { b.textContent = 'Copiar mi diseño'; }, 2200); });
+  const bs = boton('Con sonido', () => { conSonido = !conSonido; if (conSonido) { try { son = son || new AudioContext(); son.resume(); } catch { conSonido = false; } } bs.setAttribute('aria-pressed', conSonido); sonar('pata'); }); bs.setAttribute('aria-pressed', false); }
 
 /* ── Tu ficha de cerca ── */
 const gr = $('#grande'), G = gr.getContext('2d'); let grVisto = false, grCorre = false, inc = [0, 0], incv = [0, 0];
@@ -288,6 +334,20 @@ sl.addEventListener('input', () => { $('#nfps').textContent = `${sl.value} FPS`;
 const ojoArco = new IntersectionObserver((l) => { arVisto = l[0].isIntersecting; arVa(); }); ojoArco.observe(ar);
 const reglaArco = new ResizeObserver(arcoYa); reglaArco.observe(ar);
 
+/* ── Cartel de teclas ── */
+{ const te = $('#teclado'), desde = {}, DEK = { arrowup: 'w', arrowleft: 'a', arrowdown: 's', arrowright: 'd', ' ': 'x' }; let teVisto = false;
+  const de = (q) => te.querySelector(`[data-k="${q}"]`);
+  const baja = (q) => { const b = de(q); if (!b || desde[q]) return; desde[q] = performance.now(); b.classList.add('va'); };
+  const sube = (q) => { const b = de(q); if (!b || !desde[q]) return; const ms = Math.round(performance.now() - desde[q]); desde[q] = 0; b.classList.remove('va'); $('#dura').textContent = `La ${q.toUpperCase()} estuvo apretada ${ms} milésimas.`; };
+  const cual = (e) => { const q = (e.key || '').toLowerCase(); return DEK[q] || q; }, escribe = (e) => /^(INPUT|TEXTAREA)$/.test(e.target.tagName || '');
+  addEventListener('keydown', (e) => { if (teVisto && !e.repeat && !escribe(e) && e.target !== cv) baja(cual(e)); }); addEventListener('keyup', (e) => sube(cual(e))); addEventListener('blur', () => Object.keys(desde).forEach(sube));
+  te.addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); b.setPointerCapture(e.pointerId); baja(b.dataset.k); });
+  for (const ev of ['pointerup', 'pointercancel']) te.addEventListener(ev, (e) => { const b = e.target.closest('button'); if (b) sube(b.dataset.k); });
+  const ojoTeclas = new IntersectionObserver((l) => { teVisto = l[0].isIntersecting; }); ojoTeclas.observe(te);
+  const pinta = (c) => { te.style.setProperty('--t', c); [...$('#tcartel').children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.c === c)); };
+  COLORES.forEach((c, i) => { const b = crear('button', { type: 'button', className: 'c' }); b.dataset.c = c; b.style.background = c; b.setAttribute('aria-label', ['Violeta', 'Rojo', 'Azul', 'Verde', 'Dorado', 'Rosa', 'Blanco'][i]); b.onclick = () => pinta(c); $('#tcartel').append(b); }); pinta(COLORES[0]);
+}
+
 /* ── Reflejos ── */
 { const b = $('#boton'), n = $('#rn'), d = $('#rd'); let est = 'fin', t0 = 0, id = 0, mejor = Infinity;
   const di = (c, x, y) => { b.className = c; n.textContent = x; d.textContent = y; };
@@ -318,6 +378,7 @@ fetch('https://api.github.com/repos/JO1SE0/TLAPP/releases/latest').then((r) => (
 }).catch(() => {});
 
 document.addEventListener('visibilitychange', () => { revisar(); arVa(); });
-mesa(); tiras(); tema(0); medir();
+leerLook(); mesa(); tiras(); tema(0); medir();
+addEventListener('hashchange', () => { leerLook(); mesa(); tiras(); gotas = []; cambio(); });
 document.fonts.ready.then(() => { mesa(); pintar(); grandeYa(); });
 }
