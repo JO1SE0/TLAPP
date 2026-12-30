@@ -2730,8 +2730,8 @@ handle('theme:scoreboards', (_e, ids) => {
     if (/^#[0-9a-f]{6}$/i.test(v.teamBlue || '')) pal.blue = v.teamBlue;
   }
   const out = {};
-  for (const id of Array.isArray(ids) ? ids.slice(0, 24) : []) {
-    if (/^[a-z]{1,16}$/.test(String(id))) out[id] = themes.gameCss(pal, { scoreboard: id, hudScale: 1, scoreboardScale: 1 });
+  for (const id of Array.isArray(ids) ? ids.slice(0, 40) : []) {
+    if (/^[a-z]{1,16}$/.test(String(id))) out[id] = themes.scoreboardPreviewCss(pal, id);
   }
   return out;
 });

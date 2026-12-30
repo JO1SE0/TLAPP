@@ -5878,15 +5878,15 @@ let musFilter = 'all';
 let musQuery = '';
 let musCoverFor = '';
 const MUS_TXT = {
-  es: { eyebrow: 'Ahora suena', idle: 'Nada suena', idleSub: 'Prendé la música o elegí un tema', sw: 'Ajustes de música', list: 'Tus temas', add: 'Agregar canciones…', search: 'Buscar tema…',
+  es: { eyebrow: 'Ahora suena', idle: 'Nada suena', idleSub: 'Prendé la música o elegí un tema', sw: 'Ajustes de música', list: 'Tus temas', add: 'Agregar', search: 'Buscar…',
     music: 'Música del menú', musicD: 'Prende o apaga todo el sonido de la música.', club: 'Canciones de Haxtral', clubD: 'Apagalo y suenan sólo las tuyas.', game: 'Dentro de la sala', gameD: 'Sigue sonando más bajito mientras jugás.',
     all: 'Todos', clubF: 'De Haxtral', mine: 'Míos', fav: 'Favoritos', off: 'Desactivados', mineTag: 'Mío', clubTag: 'Haxtral',
-    empty: 'No hay temas con ese filtro.', noteA: 'Sumá mp3, ogg, m4a, wav, flac u opus de tu PC (hasta 60 archivos). El corazón hace que un tema suene más seguido; el interruptor lo saca de la rotación.',
+    empty: 'No hay temas con ese filtro.', noteA: 'Podés sumar hasta 60 archivos de tu PC. Con el corazón, un tema suena más seguido.',
     remove: 'Quitar de mi lista', play: 'Reproducir', fav1: 'Favorito', on: 'Suena', offTip: 'No suena', songs: (n, a) => `${a} de ${n} suenan` },
   en: { eyebrow: 'Now playing', idle: 'Nothing playing', idleSub: 'Turn music on or pick a song', sw: 'Music settings', list: 'Your songs', add: 'Add songs…', search: 'Search song…',
     music: 'Menu music', musicD: 'Turns all music sound on or off.', club: 'Haxtral songs', clubD: 'Turn it off to hear only your own.', game: 'Inside the room', gameD: 'Keeps playing quieter while you play.',
     all: 'All', clubF: 'Haxtral', mine: 'Mine', fav: 'Favorites', off: 'Disabled', mineTag: 'Mine', clubTag: 'Haxtral',
-    empty: 'No songs match this filter.', noteA: 'Add mp3, ogg, m4a, wav, flac or opus files from your PC (up to 60). The heart makes a song play more often; the switch takes it out of the rotation.',
+    empty: 'No songs match this filter.', noteA: 'Add up to 60 files from your PC. The heart makes a song play more often.',
     remove: 'Remove from my list', play: 'Play', fav1: 'Favorite', on: 'Plays', offTip: 'Does not play', songs: (n, a) => `${a} of ${n} playing` }
 };
 const musT = () => MUS_TXT[isEn() ? 'en' : 'es'];
@@ -5899,7 +5899,7 @@ const MUS_X = 'M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6';
    tema), se decodifica y se saca la energía de los graves cada ~23 ms. Después,
    con el segundo que va sonando, se busca cuánto golpea y la tapa se agranda un
    pelito. Sólo con la página Música abierta y sonando. */
-const pulse = { name: '', env: null, hop: 0, loading: '', raf: 0, v: 0, cache: new Map() };
+const pulse = { name: '', env: null, hop: 0, loading: '', cache: new Map() };
 async function pulseLoad(t) {
   if (!t || pulse.loading === t.name) return;
   const hit = pulse.cache.get(t.name);
@@ -5919,11 +5919,18 @@ async function pulseLoad(t) {
     const raw = new Float32Array(n);
     const k = 1 - Math.exp((-2 * Math.PI * 140) / sr);
     let y = 0;
+    const STEP = Math.max(1, Math.ceil(n / 600)); // la onda: unos 600 tramos por tema
+    const wave = new Float32Array(Math.ceil(n / STEP));
     for (let i = 0; i < n; i++) {
-      let acc = 0;
-      for (let j = i * HOP, e = j + HOP; j < e; j++) { const x = b ? (a[j] + b[j]) * 0.5 : a[j]; y += k * (x - y); acc += y * y; }
+      let acc = 0, all = 0;
+      for (let j = i * HOP, e = j + HOP; j < e; j++) { const x = b ? (a[j] + b[j]) * 0.5 : a[j]; y += k * (x - y); acc += y * y; all += x * x; }
       raw[i] = Math.sqrt(acc / HOP);
+      wave[(i / STEP) | 0] += all / HOP / STEP;
+      // De a tandas: un tema entero de una trababa la página un instante.
+      if (i % 700 === 699) await new Promise((next) => setTimeout(next));
     }
+    let most = 0; for (let i = 0; i < wave.length; i++) { wave[i] = Math.sqrt(wave[i]); if (wave[i] > most) most = wave[i]; }
+    for (let i = 0; i < wave.length; i++) wave[i] = Math.pow(wave[i] / (most || 1), 1.35);
     const sorted = Float32Array.from(raw).sort();
     const top = sorted[Math.floor(sorted.length * 0.96)] || 1;
     const env = new Float32Array(n);
@@ -5934,7 +5941,7 @@ async function pulseLoad(t) {
       // Lo que importa es el GOLPE: cuánto sube sobre lo que venía sonando.
       env[i] = Math.min(1, 0.3 * v + 2.4 * Math.max(0, v - avg));
     }
-    const entry = { env, hop: HOP / sr };
+    const entry = { env, wave, hop: HOP / sr };
     pulse.cache.set(t.name, entry);
     if (pulse.cache.size > 8) pulse.cache.delete(pulse.cache.keys().next().value);
     const now = window.TLMusic && window.TLMusic.now;
@@ -5945,52 +5952,13 @@ async function pulseLoad(t) {
     if (pulse.loading === t.name) pulse.loading = '';
   }
 }
-function pulseStop() {
-  if (pulse.raf) cancelAnimationFrame(pulse.raf);
-  pulse.raf = 0; pulse.v = 0;
-  const c = $('#musCover');
-  if (c) { c.style.transform = ''; c.style.removeProperty('--pulse'); }
-}
-function pulseWanted() {
-  const M = window.TLMusic;
-  return !!(M && M.playing && !M.spotify && state.view === 'musica' && state.stage !== 'game' && !document.hidden
-    && state.config && state.config.appearance.musicPulse !== false && document.documentElement.dataset.animations !== 'off');
-}
-function pulseStart() {
-  const M = window.TLMusic;
-  const now = M && M.now;
-  if (!pulseWanted() || !now) { pulseStop(); return; }
-  if (pulse.name !== now.name) { pulse.env = null; pulse.name = now.name; pulseLoad(now); }
-  if (!pulse.env || pulse.raf) return;
-  const tick = () => {
-    if (!pulseWanted() || !pulse.env) { pulseStop(); return; }
-    const t = window.TLMusic.time();
-    const i = Math.floor(t.cur / pulse.hop);
-    const target = pulse.env[Math.min(pulse.env.length - 1, Math.max(0, i))] || 0;
-    pulse.v = target > pulse.v ? target : pulse.v * 0.86;
-    const c = $('#musCover');
-    if (c) { c.style.transform = `scale(${(1 + pulse.v * 0.075).toFixed(4)})`; c.style.setProperty('--pulse', pulse.v.toFixed(3)); }
-    pulse.raf = requestAnimationFrame(tick);
-  };
-  pulse.raf = requestAnimationFrame(tick);
-}
+// Lo que se mueve con el tema lo dibuja musica.js; acá sólo se le avisa.
+function pulseStop() { if (window.HXMus) window.HXMus.stop(); }
+function pulseStart() { if (window.HXMus && state.view === 'musica') window.HXMus.sync(); }
 window.addEventListener('tl:track', () => setTimeout(pulseStart, 60));
 window.addEventListener('tl:musicstate', () => setTimeout(pulseStart, 30));
 document.addEventListener('visibilitychange', () => setTimeout(pulseStart, 30));
 
-/*
- * Música va sin marco: las tarjetas flotan sobre el fondo oscuro y la X vive
- * adentro del reproductor (arriba a la derecha), así scrollea con él y no
- * queda una X suelta encima de la lista. Al salir vuelve a la tarjeta.
- */
-function musCloseIn(on) {
-  const x = $('#panelClose');
-  const hero = $('.page[data-page="musica"] .mus__hero');
-  const card = $('#panel .panel__card');
-  if (!x || !hero || !card) return;
-  if (on && x.parentElement !== hero) { hero.append(x); x.classList.add('panel__close--mus'); }
-  else if (!on && x.parentElement === hero) { card.prepend(x); x.classList.remove('panel__close--mus'); }
-}
 /* Club sin marco: la X va afuera, arriba a la derecha de la pantalla (sobre el velo). */
 function clubCloseOut(on) {
   const x = $('#panelClose');
@@ -6001,7 +5969,7 @@ function clubCloseOut(on) {
   else if (!on && x.parentElement === panel) { card.prepend(x); x.classList.remove('panel__close--out'); }
 }
 function musicPageOpen() {
-  musCloseIn(true);
+  window.HXMus.show();
   if (window.TLMusic) window.TLMusic.spotifyRefresh();
   paintMusicPage();
   paintSpotify();
@@ -6009,7 +5977,7 @@ function musicPageOpen() {
   clearInterval(musTimer);
   musTimer = setInterval(musicPageTick, 500);
 }
-function musicPageClose() { musCloseIn(false); clearInterval(musTimer); musTimer = null; pulseStop(); }
+function musicPageClose() { clearInterval(musTimer); musTimer = null; pulseStop(); }
 function musicPageTick() {
   const M = window.TLMusic;
   if (!M || state.view !== 'musica' || state.stage === 'game' || document.hidden) return;
@@ -6024,17 +5992,15 @@ async function musicCoverFor(t) {
   const box = $('#musCover');
   if (!box || !t) return;
   const key = t.name;
+  if (musCoverFor && musCoverFor !== key) window.HXMus.leave();
   musCoverFor = key;
   // Spotify: la tapa la manda Windows junto con el tema.
   if (t.spotify) {
     const sp = window.TLMusic && window.TLMusic.spotify;
     const url = (sp && sp.cover) || '';
-    if (box.dataset.sp !== url) {
-      box.dataset.sp = url;
-      box.classList.remove('is-swap'); void box.offsetWidth; box.classList.add('is-swap');
-    }
     box.style.backgroundImage = url ? `url("${url}")` : '';
     box.classList.toggle('has-img', !!url);
+    window.HXMus.enter(t, url);
     return;
   }
   let url = musCovers.get(key);
@@ -6046,6 +6012,7 @@ async function musicCoverFor(t) {
   if (musCoverFor !== key) return;
   box.style.backgroundImage = url ? `url("${url}")` : '';
   box.classList.toggle('has-img', !!url);
+  window.HXMus.enter(t, url);
   musBgTl = url || '';
   if (!$('.page[data-page="musica"]').classList.contains('is-spotify')) musBgSet(musBgTl);
 }
@@ -6103,6 +6070,7 @@ function paintMusicPage() {
   if (document.activeElement !== vr) vr.value = String(sp ? Math.max(0, sp.vol) : vol);
   syncRangeFill(vr);
   if (now && musCoverFor !== now.name) musicCoverFor(now);
+  window.HXMus.paint();
   musicPageTick();
 
   // Interruptores
@@ -6112,7 +6080,7 @@ function paintMusicPage() {
     ['music', T.music, T.musicD, ap.music !== false],
     ['musicClub', T.club, T.clubD, ap.musicClub !== false],
     ['musicInGame', T.game, T.gameD, ap.musicInGame !== false],
-    ['musicPulse', isEn() ? 'Beating cover' : 'Tapa que late', isEn() ? 'The cover pulses with the song.' : 'La tapa se mueve con los golpes del tema.', ap.musicPulse !== false]
+    ['musicPulse', isEn() ? 'Kick to the beat' : 'Patea al ritmo', isEn() ? 'The disc kicks on every beat.' : 'La ficha patea en cada golpe del tema.', ap.musicPulse !== false]
   ];
   if (!!sp !== !$('#musSpotify').hidden || $('#musSrcSp').classList.contains('is-on') !== !!sp) paintSpotify();
   sws.replaceChildren(...defs.map(([key, label, desc, on]) => {
@@ -6197,7 +6165,8 @@ function paintMusicPage() {
       if (h.has(t.name)) h.delete(t.name); else { h.add(t.name); lk = lk.filter((x) => x !== t.name); }
       await patchConfig({ appearance: { musicHidden: [...h], musicLikes: lk } });
     });
-    row.append(n, tx, tag, heart, sw);
+    const fd = window.HXMus.disc(t); row.style.setProperty('--i', Math.min(i, 16));
+    row.append(n, fd, tx, tag, heart, sw);
     if (t.user) {
       const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mus__ib mus__ib--rm'; rm.title = T.remove; rm.append(musIcon(MUS_X));
       rm.addEventListener('click', async (ev) => {
@@ -6207,7 +6176,7 @@ function paintMusicPage() {
       });
       row.append(rm);
     }
-    if (!off) { row.title = T.play; row.addEventListener('click', () => { if (window.TLMusic.playName(t.name)) setTimeout(paintMusicPage, 60); }); }
+    if (!off) { row.title = T.play; row.tabIndex = 0; row.setAttribute('role', 'button'); const go = () => { const same = isNow; if (!same) window.HXMus.fly(fd); if (window.TLMusic.playName(t.name)) setTimeout(paintMusicPage, 60); }; row.addEventListener('click', go); row.addEventListener('keydown', (ev) => { if (ev.target === row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); go(); } }); }
     return row;
   }));
 }
@@ -6220,10 +6189,6 @@ $('#musLike').addEventListener('click', async () => {
   const set = new Set((state.config.appearance.musicLikes || []));
   if (set.has(now.name)) set.delete(now.name); else set.add(now.name);
   await patchConfig({ appearance: { musicLikes: [...set] } });
-});
-$('#musBar').addEventListener('click', (e) => {
-  const r = e.currentTarget.getBoundingClientRect();
-  if (window.TLMusic && r.width) window.TLMusic.seek((e.clientX - r.left) / r.width);
 });
 $('#musVol').addEventListener('input', (e) => {
   syncRangeFill(e.target);
@@ -7060,23 +7025,38 @@ const SCOREBOARDS = [
   ['default', 'Normal', 'Default'], ['club', 'Haxtral', 'Haxtral'], ['neon', 'Neón', 'Neon'],
   ['minimal', 'Minimal', 'Minimal'], ['tv', 'Clásico TV', 'TV classic'],
   ['match', 'Partido', 'Match'], ['cream', 'Crema', 'Cream'], ['split', 'Mitad y mitad', 'Split'],
-  ['led', 'Tablero LED', 'LED board'], ['float', 'Flotante', 'Floating'], ['outline', 'Contorno', 'Outline']
+  ['led', 'Tablero LED', 'LED board'], ['float', 'Flotante', 'Floating'], ['outline', 'Contorno', 'Outline'],
+  ['fichas', 'Fichas', 'Discs'], ['tajo', 'Tajo', 'Slash'], ['camis', 'Camisetas', 'Jerseys'], ['cartas', 'Paletas', 'Flip cards'],
+  ['cesped', 'Césped', 'Grass'], ['banderin', 'Banderines', 'Pennants'], ['copa', 'Final', 'Final'], ['entrada', 'Entrada', 'Ticket'],
+  ['pizarra', 'Pizarrón', 'Chalkboard'], ['pixel', 'Pixel', 'Pixel'], ['reloj', 'Reloj digital', 'Digital watch'], ['cinta', 'Cinta', 'Tape']
 ];
 /*
  * Vistas previas del cartel de marcador: cada una es el marcador de HaxBall de
  * verdad (la misma estructura) con el estilo que arma el juego (`theme:scoreboards`
- * en main.js), dentro de un iframe chiquito para que los estilos no se mezclen.
+ * en main.js), en un «shadow root» para que los estilos no se mezclen: pesa mucho
+ * menos que el iframe de antes.
  * Se rearman sólo si cambia el tema o los colores; elegir otro sólo mueve el
  * resaltado.
  */
-const SB_MARKUP = "<div class='game-state-view'><div class='bar-container'><div class='bar'><div class='scoreboard'><div class='teamicon red'></div><div class='score' data-hook='red-score'>2</div><div>-</div><div class='score' data-hook='blue-score'>1</div><div class='teamicon blue'></div></div><div class='fps-limit-fix'></div><div data-hook='timer'><div class='game-timer-view'><span class='overtime'>OVERTIME!</span><span class='digit'>0</span><span class='digit'>3</span><span>:</span><span class='digit'>2</span><span class='digit'>7</span></div></div></div></div></div>";
+const SB_MARKUP = "<div class='game-state-view'><div class='bar-container'><div class='bar'><div class='scoreboard'><div class='teamicon red'></div><div class='score' data-hook='red-score'>2</div><div>-</div><div class='score' data-hook='blue-score'>1</div><div class='teamicon blue'></div></div><div class='fps-limit-fix'></div><div class='game-timer-view'><span class='overtime'>OVERTIME!</span><span class='digit'>0</span><span class='digit'>3</span><span class='null'>:</span><span class='digit'>2</span><span class='digit'>7</span></div></div></div></div>";
 // Lo mínimo de HaxBall para que el cartel tenga su forma (el resto lo pone el tema).
-const SB_BASE = 'html,body{margin:0;height:100%;overflow:hidden;background:#4b5c40 !important;font-family:Outfit,"Segoe UI",sans-serif;color:#fff}'
+const SB_BASE = ':host{display:block;height:100%}.sb{height:100%;font:700 16px/1.2 "DM Sans","Segoe UI",sans-serif;color:#fff;text-align:center}.fps-limit-fix{display:none}'
   + '.game-state-view{position:relative;height:100%}.game-state-view .bar-container{position:absolute !important;left:0;right:0;top:0;display:flex;justify-content:center;transform:none !important}'
   + '.bar{display:flex;align-items:center;gap:8px;padding:4px 12px;background:#1a2125;font-weight:bold}'
   + '.scoreboard{display:flex;align-items:center;gap:6px;font-size:20px}.teamicon{width:14px;height:14px;border-radius:3px}.teamicon.red{background:#e56e56}.teamicon.blue{background:#5689e5}'
-  + '.game-timer-view{display:flex;border-left:1px solid #555;padding-left:8px;font-size:18px}.game-timer-view .overtime{display:none}';
+  + '.game-timer-view{display:flex;align-items:center;border-left:1px solid #555;padding-left:8px;font-size:18px}.game-timer-view .overtime{display:none}';
 let sbPreviewKey = '';
+let sbCss = {};
+/** Pinta el marcador con un estilo adentro de `host`. */
+function sbInto(host, id) {
+  const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  if (host.dataset.key === id + sbPreviewKey) return;
+  host.dataset.key = id + sbPreviewKey;
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(SB_BASE + String(sbCss[id] || '').replace(/\bhtml(?= \.)/g, '.sb'));
+  root.adoptedStyleSheets = [sheet];
+  if (!root.firstChild) { const d = document.createElement('div'); d.className = 'sb'; d.innerHTML = SB_MARKUP; root.append(d); }
+}
 async function paintScoreboardPreviews(cur) {
   const host = $('#scoreboardChips');
   if (!host) return;
@@ -7090,6 +7070,7 @@ async function paintScoreboardPreviews(cur) {
     try { css = (window.tvm && window.tvm.theme && window.tvm.theme.scoreboards) ? await window.tvm.theme.scoreboards(SCOREBOARDS.map((s) => s[0])) : {}; } catch (e) { css = {}; }
     if (!css || typeof css !== 'object') css = {}; // sin respuesta: se ven con el estilo base, pero se ven
     if (sbPreviewKey !== key) return; // llegó otra pintada mientras tanto
+    sbCss = css;
     host.replaceChildren();
     for (const it of SCOREBOARDS) {
       const b = document.createElement('button');
@@ -7099,12 +7080,11 @@ async function paintScoreboardPreviews(cur) {
       b.title = en ? it[2] : it[1];
       const frameBox = document.createElement('span');
       frameBox.className = 'sbprev__view';
-      const f = document.createElement('iframe');
+      const f = document.createElement('span');
+      f.className = 'sbv';
       f.setAttribute('aria-hidden', 'true');
-      f.tabIndex = -1;
-      f.setAttribute('sandbox', '');
-      f.srcdoc = `<!doctype html><html><head><style>${SB_BASE}</style><style>${css[it[0]] || ''}</style></head><body>${SB_MARKUP}</body></html>`;
       frameBox.appendChild(f);
+      sbInto(f, it[0]);
       const name = document.createElement('span');
       name.className = 'sbprev__name';
       name.textContent = en ? it[2] : it[1];
@@ -7113,6 +7093,14 @@ async function paintScoreboardPreviews(cur) {
     }
   }
   for (const b of host.children) b.classList.toggle('is-active', b.dataset.sb === cur);
+  // Y el mismo, en la vista de la derecha, con su tamaño y su lugar.
+  const big = document.querySelector('#pv .hxhud [data-w="score"]');
+  if (!big) return;
+  let i = big.querySelector('.sbv');
+  if (!i) { i = document.createElement('span'); i.className = 'sbv'; big.replaceChildren(i); }
+  sbInto(i, cur);
+  big.style.setProperty('--k', String(Number(ap.scoreboardScale) || 1));
+  big.classList.toggle('is-bottom', ap.scoreboardPos === 'bottom');
 }
 function paintGameExtras() {
   const ap = (state.config && state.config.appearance) || {};

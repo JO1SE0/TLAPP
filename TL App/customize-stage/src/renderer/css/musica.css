@@ -1,0 +1,111 @@
+/* ══════════════════════════════════════════════════════════
+   Música: la ficha que suena, en el centro de la cancha
+   (el movimiento y la onda, en js/musica.js)
+   ══════════════════════════════════════════════════════════ */
+html:not(#_#_#_) .panel .page[data-page="musica"] { --st: 344px; --song: var(--hx-on); }
+html:not(#_#_#_) .page[data-page="musica"] .mus { max-width: 1520px; margin: 0 auto; padding: 22px 76px 28px 40px; box-sizing: border-box; display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 0 48px; align-items: start; }
+html:not(#_#_#_) .page[data-page="musica"] .mus > :not(.mus__hero) { grid-column: 2; }
+
+/* ── El que suena ── */
+html:not(#_#_#_) .panel .page[data-page="musica"] .mus__hero, html:not(#_#_#_) .panel .page[data-page="musica"].is-spotify .mus__hero { position: sticky; top: 22px; grid-column: 1; grid-row: 1 / span 6; min-width: 0; min-height: 0; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; isolation: auto; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__hero::before, html:not(#_#_#_) .page[data-page="musica"] .mus__bg { display: none; }
+.hxmh { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .hxmh h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.035em; color: var(--hx-tx); }
+.hxst { position: relative; width: var(--st); height: var(--st); margin: 20px auto 10px; display: grid; place-items: center; }
+.hxmring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__cover, html:not(#_#_#_) .page[data-page="musica"].is-spotify .mus__cover, .hxfd {
+  --ficha: #8a5cf0; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; background-color: var(--ficha); background-size: cover; background-position: center; background-clip: border-box; background-origin: border-box; color: #fff; font-weight: 800; letter-spacing: -.04em; line-height: 1; box-shadow: none; animation: none;
+}
+html:not(#_#_#_) .page[data-page="musica"] .mus__cover, html:not(#_#_#_) .page[data-page="musica"].is-spotify .mus__cover { grid-area: 1 / 1; align-self: center; width: 70%; height: 70%; border: 9px solid #12091f; font-size: calc(var(--st) * .25); will-change: transform; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__cover.is-kick { border-color: #fff; transform: scale(1.018); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__cover svg { display: none; }
+.mus__cover:not(.has-img)::before, .hxfd:not(.has-img)::before { content: attr(data-av); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__cover::after { display: none; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__info { width: 100%; padding: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+html:not(#_#_#_) .page[data-page="musica"] :is(#musEyebrow, #musSrc) { display: none; }
+html:not(#_#_#_) .page[data-page="musica"] #musTitle, html:not(#_#_#_) .page[data-page="musica"].is-spotify #musTitle { margin: 0; font-size: 27px; line-height: 1.25; font-weight: 800; letter-spacing: -.035em; text-align: center; color: var(--hx-tx); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__artist { min-height: 22px; font-size: 15px; font-weight: 500; text-align: center; color: var(--hx-t2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── La onda y la pelota ── */
+html:not(#_#_#_) .page[data-page="musica"] .mus__bar, html:not(#_#_#_) .page[data-page="musica"].is-spotify .mus__bar { height: 56px; margin: 14px 0 0; border-radius: 6px; overflow: visible; background: none; box-shadow: none; cursor: pointer; touch-action: none; }
+.mus__bar #musBarFill { display: none; } .hxmwave { position: absolute; inset: 0; width: 100%; height: 100%; }
+html:not(#_#_#_) .mus__bar .hxwb { position: absolute; left: -9px; top: 50%; right: auto; bottom: auto; width: 18px; height: 18px; margin-top: -9px; box-sizing: border-box; border: 3px solid #12091f; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.500px rgb(var(--cal) / 34%); transform-origin: 50% 50%; }
+.hxwt { position: absolute; left: 0; top: -24px; padding: 2px 8px; border-radius: 7px; background: var(--hx-paper); color: var(--hx-ink); font-size: 12px; font-weight: 700; font-style: normal; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity .12s; } .mus__bar.is-tip .hxwt { opacity: 1; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__times { margin-top: 2px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--hx-sub); }
+
+/* ── Controles: «reproducir» es la pelota ── */
+html:not(#_#_#_) .page[data-page="musica"] .mus__ctl { margin-top: 8px; flex-wrap: nowrap; justify-content: center; gap: 6px; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__btn:not(.mus__btn--main) { width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; box-shadow: none; color: var(--hx-t2); transition: background-color .12s, color .12s; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__btn:not(.mus__btn--main):hover { background: rgb(var(--cal) / 9%); color: var(--hx-tx); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__btn:active svg { transform: scale(.86); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__btn--main, html:not(#_#_#_) .page[data-page="musica"].is-spotify .mus__btn--main { width: 66px; height: 66px; margin: 0 8px; box-sizing: border-box; border: 6px solid #12091f; border-radius: 50%; background: #fff; color: #12091f; box-shadow: 0 0 0 2px rgb(var(--cal) / 26%); transition: transform .18s var(--rueda), box-shadow .12s; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__btn--main::after { display: none; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__btn--main:hover { transform: scale(1.06); } html:not(#_#_#_) .page[data-page="musica"] .mus__btn--main:active { transform: scale(.94); box-shadow: 0 0 0 5px #fff; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__btn--main svg { width: 24px; height: 24px; }
+html:not(#_#_#_) .page[data-page="musica"] :is(.mus__btn--like, .mus__ib--heart).is-on { color: var(--song); background: none; } :is(.mus__btn--like, .mus__ib--heart).is-on svg { fill: currentColor; }
+html:not([data-animations="off"]) :is(.mus__btn--like, .mus__ib--heart).is-on svg { animation: hxlate .34s var(--rueda); } @keyframes hxlate { from { transform: scale(.4); } }
+html:not(#_#_#_) .page[data-page="musica"] .mus__vol { flex: 0 1 132px; min-width: 0; height: 44px; margin: 0 0 0 6px; padding: 0; border: 0; background: none; } html:not(#_#_#_) .page[data-page="musica"] .mus__vol svg { flex: none; stroke: var(--hx-sub); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__vol input::-webkit-slider-thumb { width: 16px; height: 16px; box-sizing: border-box; border: 3px solid #12091f; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.500px rgb(var(--cal) / 26%); }
+.hxup { align-self: center; max-width: 100%; margin-top: 10px; padding: 7px 14px; display: flex; align-items: center; gap: 8px; border-radius: 10px; color: var(--hx-t2); font-size: 13px; font-weight: 600; } .hxup[hidden] { display: none; } .hxup:hover { background: rgb(var(--cal) / 7%); color: var(--hx-tx); }
+.hxup small { flex: none; font-size: 13px; font-weight: 500; color: var(--hx-sub); } .hxup span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Pistas: de dónde suena y qué se ve ── */
+html:not(#_#_#_) .page[data-page="musica"] :is(.seg, .mus__srcsw) { position: static; display: inline-flex; width: auto; height: auto; gap: 2px; padding: 3px; border: 0; border-radius: 11px; background: rgb(var(--cal) / 8%); box-shadow: none; }
+html:not(#_#_#_) .page[data-page="musica"] :is(.seg, .mus__srcsw) > button { position: relative; z-index: 0; height: 32px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--hx-t2); font-size: 13px; font-weight: 600; white-space: nowrap; transition: color .15s; }
+html:not(#_#_#_) .page[data-page="musica"] :is(.seg, .mus__srcsw) > button:hover { color: var(--hx-tx); }
+html:not(#_#_#_) .page[data-page="musica"] :is(.seg, .mus__srcsw) > button.is-on { color: var(--hx-onx); } html:not(#_#_#_) .page[data-page="musica"] :is(.seg, .mus__srcsw) > button::after { display: none; }
+html:not(#_#_#_) .page[data-page="musica"] :is(.seg, .mus__srcsw) > button::before { content: none; }
+html:not(#_#_#_) .page[data-page="musica"] :is(.seg, .mus__srcsw) > button.is-on::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--hx-on); transform-origin: 0 50%; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__srcsw #musSrcSp.is-on { color: #06240f; } html:not(#_#_#_) .page[data-page="musica"] .mus__srcsw #musSrcSp.is-on::before { background: #1ed760; }
+.mus__srcsw button i { box-shadow: none !important; }
+
+/* ── La lista: el plantel ── */
+html:not(#_#_#_) .panel .page[data-page="musica"] #musLibrary { margin: 0; padding: 18px 12px 14px; border: 0; border-radius: 20px; background: var(--hx-card); box-shadow: none; }
+html:not(#_#_#_) .page[data-page="musica"] #musLibrary > .csec__head { margin: 0; padding: 0 8px 14px 12px; display: flex; align-items: center; gap: 10px; border: 0; } html:not(#_#_#_) .page[data-page="musica"] #musLibrary > .csec__head h2 { font-size: 24px; font-weight: 800; letter-spacing: -.035em; }
+html:not(#_#_#_) .page[data-page="musica"] #musCount { margin: 5px auto 0 2px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--hx-sub); }
+.hxcfg, html:not(#_#_#_) .page[data-page="musica"] #musAdd { flex: none; height: 38px; padding: 0 16px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 700; } .hxcfg { background: rgb(var(--cal) / 8%); color: var(--hx-tx); } .hxcfg:hover, .hxcfg[aria-expanded="true"] { background: rgb(var(--cal) / 14%); }
+html:not(#_#_#_) .page[data-page="musica"] #musLibrary > #musSwitches { display: none; margin: 0 0 12px; padding: 6px; border: 0; border-radius: 14px; background: rgb(var(--cal) / 4%); box-shadow: none; }
+html:not(#_#_#_) .page[data-page="musica"] #musLibrary.is-cfg > #musSwitches { display: block; } html:not([data-animations="off"]) #musLibrary.is-cfg > #musSwitches { animation: hxbaja .26s var(--hx-out); } @keyframes hxbaja { from { opacity: 0; transform: translateY(-10px); } }
+#musSwitches > .csec__head { display: none !important; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__sws { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; }
+html:not(#_#_#_) .panel .page[data-page="musica"] .mus__sw { min-height: 54px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; box-shadow: none; } html:not(#_#_#_) .panel .page[data-page="musica"] .mus__sw:hover { background: rgb(var(--cal) / 5%); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__sw b { font-size: 14px; font-weight: 600; } html:not(#_#_#_) .page[data-page="musica"] .mus__sw small { display: block; font-size: 12.500px; color: var(--hx-sub); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__bartools { padding: 0 8px 10px 12px; gap: 10px; flex-wrap: wrap; } html:not(#_#_#_) .page[data-page="musica"] .mus__bartools .mus__search { flex: 1 1 150px; min-width: 130px; height: 38px; border: 0; border-radius: 10px; background: rgb(var(--cal) / 6%); box-shadow: none; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__list { max-height: none; padding: 0; gap: 0; overflow: visible; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__row { position: relative; height: 58px; padding: 0 12px; gap: 14px; border: 0; border-radius: 12px; background: none; box-shadow: none; transform: none; transition: background-color .12s; content-visibility: auto; contain-intrinsic-size: 58px; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__row:hover { background: rgb(var(--cal) / 6%); } html:not(#_#_#_) .page[data-page="musica"] .mus__row.is-now { background: rgb(var(--cal) / 9%); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__row.is-off { opacity: 1; } .mus__row.is-off :is(.mus__n, .hxfd, .mus__t) { opacity: .42; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__n { width: 24px; height: 24px; padding: 0; border-radius: 0; background: none; font-size: 13px; font-weight: 600; color: var(--hx-sub); } html:not(#_#_#_) .page[data-page="musica"] .mus__n.is-eq { align-items: center; } html:not(#_#_#_) .page[data-page="musica"] .mus__n.is-eq i { background: var(--song); }
+.hxfd { flex: none; width: 42px; height: 42px; border: 3px solid #12091f; font-size: 15px; transition: transform .2s var(--rueda), border-color .12s; }
+.mus__row:not(.is-off):hover .hxfd { transform: scale(1.1); border-color: #fff; } .mus__row.is-now .hxfd { border-color: #fff; }
+.hxfd--fly { position: fixed; z-index: 90; margin: 0; border-width: 9px; border-color: #fff; pointer-events: none; transition: none; }
+html:not(#_#_#_) .page[data-page="musica"] .mus__t b { font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--hx-tx); } html:not(#_#_#_) .page[data-page="musica"] .mus__row.is-now .mus__t b { color: var(--song); font-weight: 750; } html:not(#_#_#_) .page[data-page="musica"] .mus__t small { font-size: 13px; color: var(--hx-sub); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__tag { display: none; } html:not(#_#_#_) .page[data-page="musica"] .mus__tag.is-mine { display: block; padding: 0; border: 0; background: none; font-size: 12.500px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--hx-sub); }
+html:not(#_#_#_) .page[data-page="musica"] .mus__ib { width: 34px; height: 34px; border-radius: 10px; color: var(--hx-sub); }
+/* Los botones de cada fila salen al pasar; quedan a la vista los que dicen algo. */
+.mus__row :is(.mus__ib, .mus__tg) { opacity: 0; transition: opacity .12s; } .mus__row:is(:hover, :focus-within) :is(.mus__ib, .mus__tg), .mus__row .mus__ib--heart.is-on, .mus__row.is-off .mus__tg { opacity: 1; }
+html:not(#_#_#_) .page[data-page="musica"] #musNote { margin: 10px 12px 0; font-size: 13px; color: var(--hx-sub); }
+html:not(#_#_#_):not([data-animations="off"]) .page[data-page="musica"].is-in .mus__row { animation: hxfilita .36s var(--hx-out) calc(var(--i) * 22ms + 60ms) backwards; }
+html:not(#_#_#_):not([data-animations="off"]) .page[data-page="musica"].is-in .hxst { animation: hxaire .5s var(--rueda) backwards; } @keyframes hxaire { from { opacity: 0; transform: scale(.7); } }
+
+/* Interruptores, como en los ajustes. */
+html:not(#_#_#_):not([data-sw]) .page[data-page="musica"] :is(.mus__sw i, .mus__tg i) { width: 50px; height: 26px; box-sizing: border-box; overflow: hidden; border: 0; border-radius: 7px; background: var(--hx-inp2); box-shadow: none; transition: none; }
+html:not(#_#_#_):not([data-sw]) .page[data-page="musica"] :is(.mus__sw i, .mus__tg i)::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 26' fill='none' stroke='%23fff' stroke-opacity='.34' stroke-width='1.500'%3E%3Cpath d='M25 0v26M50 6h-9v14h9'/%3E%3C/svg%3E") 0 0 / 50px 26px no-repeat, linear-gradient(var(--hx-go), var(--hx-go)) no-repeat 0 0 / 0 100%; transition: background-size .26s var(--hx-out); }
+html:not(#_#_#_):not([data-sw]) .page[data-page="musica"] :is(.mus__sw.is-on i, .mus__tg.is-on i)::before { background-size: 50px 26px, 100% 100%; }
+html:not(#_#_#_):not([data-sw]) .page[data-page="musica"] :is(.mus__sw i, .mus__tg i)::after { content: ""; top: 5px; left: 5px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--tinta); border-radius: 50%; background: #fff; box-shadow: none; transition: transform .3s var(--rueda); }
+html:not(#_#_#_):not([data-sw]) .page[data-page="musica"] :is(.mus__sw.is-on i, .mus__tg.is-on i)::after { transform: translateX(24px); }
+
+/* ── Tamaños ── */
+@media (max-width: 1500px) { html:not(#_#_#_) .panel .page[data-page="musica"] { --st: 288px; } html:not(#_#_#_) .page[data-page="musica"] .mus { grid-template-columns: 372px minmax(0, 1fr); gap: 0 32px; padding: 20px 66px 24px 28px; } html:not(#_#_#_) .page[data-page="musica"] .mus__vol { flex-basis: 104px; } }
+@media (max-width: 1180px) { html:not(#_#_#_) .panel .page[data-page="musica"] { --st: 220px; } html:not(#_#_#_) .page[data-page="musica"] .mus { grid-template-columns: 296px minmax(0, 1fr); gap: 0 22px; padding: 16px 58px 20px 22px; } .hxmh h1 { font-size: 24px; } html:not(#_#_#_) .page[data-page="musica"] .mus__vol { display: none; } html:not(#_#_#_) .page[data-page="musica"] .mus__sws { grid-template-columns: minmax(0, 1fr); } }
+@media (max-height: 700px) { html:not(#_#_#_) .panel .page[data-page="musica"] { --st: 220px; } .hxst { margin: 10px auto 4px; } }
+@media (max-width: 860px) { html:not(#_#_#_) .page[data-page="musica"] .mus { grid-template-columns: minmax(0, 1fr); gap: 20px; } html:not(#_#_#_) .page[data-page="musica"] .mus > :not(.mus__hero) { grid-column: 1; } html:not(#_#_#_) .panel .page[data-page="musica"] .mus__hero { position: static; grid-row: auto; } }
+@media (min-width: 1700px) and (min-height: 940px) { html:not(#_#_#_) .panel .page[data-page="musica"] { --st: 410px; } html:not(#_#_#_) .page[data-page="musica"] .mus { grid-template-columns: 460px minmax(0, 1fr); } html:not(#_#_#_) .page[data-page="musica"] #musTitle, html:not(#_#_#_) .page[data-page="musica"].is-spotify #musTitle { font-size: 32px; } html:not(#_#_#_) .page[data-page="musica"] .mus__bar, html:not(#_#_#_) .page[data-page="musica"].is-spotify .mus__bar { height: 68px; } }
+html:not(#_#_#_) .page[data-page="musica"] .mus__search input { background: none; border: 0; box-shadow: none; }
+/* ── Con Spotify ── */
+html:not(#_#_#_) .page[data-page="musica"] .spdev { position: relative; inset: auto; align-self: center; margin: 10px 0 0; } html:not(#_#_#_) .page[data-page="musica"] .spdev[hidden] { display: none; }
+html:not(#_#_#_) .page[data-page="musica"] :is(.sp__field, .sp__search) input { background: none; border: 0; box-shadow: none; }
+html:not(#_#_#_) .page[data-page="musica"] .sp__connect { flex-wrap: wrap; max-width: 100%; } html:not(#_#_#_) .page[data-page="musica"] .sp__field { flex: 1 1 200px; min-width: 0; } html:not(#_#_#_) .page[data-page="musica"] :is(.sp__login, .sp__how) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+html:not(#_#_#_) .page[data-page="musica"] .sp { margin: 0; min-width: 0; }
+html:not(#_#_#_) .page[data-page="musica"].is-sp-api .mus__ctl { flex-wrap: wrap; } html:not(#_#_#_) .page[data-page="musica"].is-sp-api .mus__vol { flex: 0 0 100%; justify-content: center; margin: 0; } html:not(#_#_#_) .page[data-page="musica"].is-sp-api .mus__vol input { flex: 0 0 180px; }
+/* Sin nada sonando: la nota, en vez de una ficha vacía. */
+html:not(#_#_#_) .page[data-page="musica"] .mus__cover[data-av=""]:not(.has-img) svg { display: block; width: 34%; height: 34%; stroke: #fff; }

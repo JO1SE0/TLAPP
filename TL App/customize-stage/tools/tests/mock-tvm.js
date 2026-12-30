@@ -25,7 +25,7 @@
     'app.info': () => ({ version: '1.0.58', electron: '13.6.9', chrome: '91.0', node: '14', platform: 'Windows 10', cpu: 'Ryzen', totalMemory: 16e9, userData: 'C:/', configPath: 'C:/x.json', gamePreload: '/tmp/game-preload.js' }),
     'rooms.list': () => ({ rooms, totalRooms: rooms.length, totalPlayers: 51, fetchedAt: Date.now() }),
     'replays.list': () => ({ folder: 'C:/replays', items: [] }),
-    'tracks.list': () => [],
+    'tracks.list': () => window.__TRACKS || [], 'tracks.cover': (n) => (window.__COVERS || {})[n] || null, 'tracks.bytes': (n) => (window.__BYTES ? window.__BYTES(n) : null),
     'presence.roster': () => [],
     'window.state': () => ({ maximized: false, fullscreen: false }),
     'auth.state': () => ({ identities: [], active: null }),

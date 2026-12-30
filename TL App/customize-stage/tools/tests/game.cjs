@@ -403,10 +403,11 @@ ${src}
   /* ── Panel: el cartel de marcador con vistas previas ─────────── */
   {
     const look = store.DEFAULTS.appearance;
-    const pal = themes.palette(look.theme, look.accent, look.customThemes);
-    const sbIds = ['default', 'club', 'neon', 'minimal', 'tv', 'match', 'cream', 'split', 'led', 'float', 'outline'];
+    const pal = themes.palette('clasico', look.accent, look.customThemes); // el tema en el que salían todos iguales
+    const sbIds = [...fs.readFileSync(path.join(__dirname, '../../src/renderer/js/app.js'), 'utf8').match(/const SCOREBOARDS = \[([\s\S]*?)\n\];/)[1].matchAll(/\['(\w+)'/g)].map((m) => m[1]);
     const sbcss = {};
-    for (const id of sbIds) sbcss[id] = themes.gameCss(pal, { scoreboard: id, hudScale: 1, scoreboardScale: 1 });
+    for (const id of sbIds) sbcss[id] = themes.scoreboardPreviewCss(pal, id);
+    check('marcador: con «HaxBall original» también se aplica jugando', sbIds.every((id) => id === 'default' ? themes.gameCss(pal, { scoreboard: id }) === '' : themes.gameCss(pal, { scoreboard: id }).includes('.game-state-view .bar')) && themes.gameCss(pal, { scoreboardPos: 'bottom', scoreboardScale: 1.2 }).includes('scale(1.20)'));
     const here = __dirname;
     const fixture = fs.readFileSync(path.join(here, 'fixture-config.js'), 'utf8').replace(/"welcome":true/g, '"welcome":false');
     const mock = fs.readFileSync(path.join(here, 'mock-tvm.js'), 'utf8');
@@ -426,14 +427,16 @@ ${src}
         const lab = document.querySelector('#scoreboardLabel').getBoundingClientRect();
         const items = [...document.querySelectorAll('#scoreboardChips .sbprev')];
         const rects = items.map((e) => e.getBoundingClientRect());
-        const styled = items.filter((e) => /\.bar/.test(e.querySelector('iframe').srcdoc)).length;
+        const look = (e) => { const b = e.querySelector('.sbv').shadowRoot.querySelector('.bar'), c = getComputedStyle(b), t = getComputedStyle(b.querySelector('.score')); return [c.backgroundColor, c.backgroundImage, c.border, c.borderRadius, t.color, t.backgroundColor, t.fontSize, t.clipPath].join(); };
+        const styled = new Set(items.map(look)).size;
+        const cut = items.filter((e) => { const v = e.querySelector('.sbprev__view').getBoundingClientRect(), b = e.querySelector('.sbv').shadowRoot.querySelector('.bar').getBoundingClientRect(); return b.width < 40 || b.left < v.left || b.right > v.right || b.bottom > v.bottom; }).map((e) => e.dataset.sb).join();
         return {
-          n: items.length, styled,
+          n: items.length, styled, cut,
           out: rects.filter((i) => i.right > card.right + 0.5 || i.left < card.left - 0.5).length,
           overlap: rects.filter((i) => !(i.top >= lab.bottom || i.bottom <= lab.top || i.left >= lab.right || i.right <= lab.left)).length
         };
       });
-      check(`panel: marcador con ${r.n} vistas previas, sin salirse ni pisar el título (${width} px)`, r.n === 11 && r.styled === 11 && r.out === 0 && r.overlap === 0 && errs.length === 0, JSON.stringify(r) + errs.join(' | '));
+      check(`panel: marcador con ${r.n} vistas previas, sin salirse ni pisar el título (${width} px)`, r.n === sbIds.length && r.n >= 23 && r.styled === r.n && !r.cut && r.out === 0 && r.overlap === 0 && errs.length === 0, JSON.stringify(r) + errs.join(' | '));
       if (width === 1400) {
         await p.click('#scoreboardChips .sbprev[data-sb="neon"]');
         await p.waitForTimeout(400);

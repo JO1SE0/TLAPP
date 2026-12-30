@@ -31,7 +31,7 @@
     const cam = document.createElement('div'); cam.className = 'hxcam';
     box.append(s); cam.append(box); card.prepend(cam); C.box = box;
     box.addEventListener('animationend', () => box.classList.remove('is-first'));
-    window.addEventListener('resize', () => { const a = C.at; C.at = ''; go(a); });
+    window.addEventListener('resize', () => { const a = C.at; if (a === 'musica') return; C.at = ''; go(a); });
   }
 
   /** Lleva la cámara a un lugar. */
@@ -42,6 +42,12 @@
     const [zone, part = ''] = place.split('/'), num = (t) => { let n = 7; for (const c of t) n = (n * 31 + c.charCodeAt(0)) % 9973; return n; };
     const k = num(part), [a, b] = SPOTS[zone] || REST[num(zone) % REST.length], x = a + (part ? (k % 7 - 3) * 70 : 0), y = b + (part ? (k % 5 - 2) * 80 : 0);
     C.box.style.transform = `translate(${Math.round(innerWidth * 0.62 - x)}px, ${Math.round(170 - y)}px)`;
+  }
+
+  /** Pone el centro de la cancha, parada, en un punto de la pantalla (Música: debajo de la ficha). */
+  function put(name, x, y, k = 1) {
+    build(); if (!C.box) return;
+    C.at = name; C.box.style.transform = `translate(${Math.round(x - 1200)}px, ${Math.round(y - 700)}px) rotate(90deg) scale(${k.toFixed(3)})`;
   }
 
   /* ── Hostear: las fichas corren a su lugar, y si tocás una se la pasan ── */
@@ -71,5 +77,5 @@
     setTimeout(() => { c.classList.add('is-kick'); setTimeout(() => c.classList.remove('is-kick'), 180); }, 260);
   }
 
-  window.HXCan = { go, dots };
+  window.HXCan = { go, put, dots };
 })();

@@ -65,7 +65,7 @@ html:not([data-animations="off"]) .panel :is(.page[data-page="aspecto"], .page[d
 
 /* ── El fondo: una cancha enorme y una cámara que la recorre ── */
 .hxcam { position: absolute; inset: 0; overflow: hidden; contain: strict; pointer-events: none; display: none; }
-.app:not([data-stage="game"]):is([data-view="aspecto"], [data-view="ajustes"], [data-view="hostear"], [data-view="replays"]) .hxcam { display: block; }
+.app:not([data-stage="game"]):is([data-view="aspecto"], [data-view="ajustes"], [data-view="hostear"], [data-view="replays"], [data-view="musica"]) .hxcam { display: block; }
 .hxcan { position: absolute; left: 0; top: 0; width: 2400px; height: 1400px; color: rgb(var(--cal) / 9%); transition: transform .8s var(--camara); }
 .hxcan svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 5; }
 html[data-animations="off"] .hxcan { transition: none; }
@@ -172,7 +172,19 @@ html[data-layout="classic"]:not(#_#_#_)[data-roomview="cards"] .rrow .rrow__dist
 .hxjoin__fl { grid-column: 1; grid-row: 1; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--hx-t2); }
 .hxjoin--mid .hxjoin__fl + .hxjoin__name { grid-column: 2; grid-row: 1; }
 @media (max-width: 1240px) { html:not(#_#_#_) .panel :is(.page[data-page="aspecto"], .page[data-page="ajustes"]) .row__ctl { max-width: 66%; } }
-@media (max-width: 1400px) { html:not(#_#_#_) .panel .page[data-page="replays"] .page__inner { padding-right: 66px; } }
+@media (max-width: 1400px) { html:not(#_#_#_) .panel .page[data-page="replays"] .page__inner { padding-right: 66px !important; } }
 html[data-layout="classic"]:not(#_#_#_) .boardcol .rrow { grid-template-columns: auto minmax(0, 1fr) auto; }
 /* Los números de los nombres salían con la letra de los emojis, casi borrados. */
 html[data-layout="classic"]:not(#_#_#_) :is(.rrow__label, .rrow__name) { font-family: "TL Box", "DM Sans", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", system-ui, sans-serif; font-variant-emoji: normal; }
+
+/* ── Marcadores: cada miniatura es el cartel de verdad ── */
+html:not(#_#_#_) .sbgrid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; }
+html:not(#_#_#_) .sbprev { padding: 5px 5px 8px; border: 0; border-radius: 13px; background: rgb(var(--cal) / 4%); box-shadow: none; transition: background-color .15s; }
+html:not(#_#_#_) .sbprev:hover { background: rgb(var(--cal) / 9%); } html:not(#_#_#_) .sbprev.is-active { background: var(--hx-on); }
+html:not(#_#_#_) .sbprev__view { height: 46px; border-radius: 9px; background: repeating-linear-gradient(90deg, #6d8c57 0 28px, #668552 28px 56px); }
+.sbprev__view > .sbv { position: absolute; left: 50%; top: 0; width: 320px; height: 80px; margin-left: -160px; transform: scale(.5); transform-origin: 50% 0; transition: transform .25s var(--hx-out); }
+.sbprev:hover .sbprev__view > .sbv { transform: scale(.54); }
+html:not(#_#_#_) .sbprev__name { color: var(--hx-t2); opacity: 1; } html:not(#_#_#_) .sbprev.is-active .sbprev__name { color: var(--hx-onx); font-weight: 700; }
+html:not(#_#_#_) .hxhud > [data-w="score"], html:not(#_#_#_) .hxhud > [data-w="score"].is-on { top: 0; width: 0; height: 60px; padding: 0; overflow: visible; background: none; box-shadow: none; }
+.hxhud [data-w="score"] > .sbv { position: absolute; left: -200px; top: 0; width: 400px; height: 60px; transform: scale(calc(var(--k, 1) * .82)); transform-origin: 50% 0; transition: transform .2s var(--hx-out); }
+.hxhud [data-w="score"].is-bottom { top: auto !important; bottom: 0; } .hxhud [data-w="score"].is-bottom > .sbv { top: auto; bottom: -14px; transform-origin: 50% 100%; }

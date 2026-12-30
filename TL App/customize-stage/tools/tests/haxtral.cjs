@@ -231,6 +231,38 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
     await p.close();
   }
 
+  // Música: la ficha, la onda del archivo, elegir dónde, volar desde la lista y no gastar nada en la sala
+  {
+    const { p, errs } = await open({ width: 1366, height: 768 });
+    const r = await p.evaluate(async () => {
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)), o = {};
+      const s = document.querySelector('#splash'); if (s) s.remove(); document.querySelector('#startForm').requestSubmit(); await w(1400);
+      // Un tema de mentira: 20 s con un golpe por medio segundo, y un reproductor que se deja mirar.
+      const SR = 8000, D = 20, N = SR * D, b = new Uint8Array(44 + N * 2), v = new DataView(b.buffer), W = (at, t) => { for (let i = 0; i < t.length; i++) v.setUint8(at + i, t.charCodeAt(i)); };
+      W(0, 'RIFF'); v.setUint32(4, 36 + N * 2, true); W(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); W(36, 'data'); v.setUint32(40, N * 2, true);
+      for (let i = 0; i < N; i++) { const t = i / SR, q = t % 0.5; v.setInt16(44 + i * 2, Math.sin(377 * q) * Math.exp(-q * 14) * (t > 10 ? 30000 : 6000), true); }
+      window.__BYTES = () => b;
+      const T = [['a.mp3', 'Vámonos', 'ASAN'], ['b.mp3', 'Goteo', 'Duki'], ['c.mp3', 'Mi tema', '', true]].map(([name, title, artist, user]) => ({ name, title, artist, user: !!user }));
+      const F = { i: 0, cur: 0, playing: true, enabled: true, spotify: null, tracks: T, get now() { return T[this.i]; }, get upNext() { return T[(this.i + 1) % 3]; }, time() { return { cur: this.cur, dur: D }; }, seek(f) { this.cur = f * D; }, playName(n) { this.i = T.findIndex((t) => t.name === n); this.cur = 0; return true; }, next() { this.i = (this.i + 1) % 3; }, prev() {}, toggle() {}, setInGame() {}, setInGameMusic() {}, configure() {}, setLists() {}, spotifyRefresh() {}, hold() {}, start() {}, reload() {} };
+      window.TLMusic = F; setView('musica'); await w(1500);
+      const pinta = (q) => { const c = document.querySelector(q), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
+      const e = pulse.cache.get('a.mp3'); o.onda = !!e && e.wave.length > 100 && e.wave[Math.floor(e.wave.length * 0.8)] > 2 * e.wave[Math.floor(e.wave.length * 0.2)]; o.dibujo = pinta('.hxmwave') > 300 && pinta('.hxmring') > 100;
+      F.cur = 12.45; await w(80); F.cur = 12.56; await w(40); o.patea = document.querySelector('#musCover').classList.contains('is-kick');
+      const bar = document.querySelector('#musBar'), q = bar.getBoundingClientRect(), pe = (t, x) => bar.dispatchEvent(new PointerEvent(t, { clientX: q.left + q.width * x, clientY: q.top + 9, pointerId: 1, bubbles: true }));
+      bar.setPointerCapture = () => {}; pe('pointermove', 0.25); o.cartel = document.querySelector('.hxwt').textContent; pe('pointerdown', 0.25); pe('pointermove', 0.5); await w(50); o.antes = F.cur > 12; pe('pointerup', 0.5); await w(60); o.salto = Math.abs(F.cur - 10) < 0.2; const wb = document.querySelector('.hxwb').getBoundingClientRect(); o.pelota = Math.abs(wb.left + wb.width / 2 - q.left - q.width / 2) < 3;
+      document.querySelectorAll('.mus__row')[1].click(); await w(60); o.vuela = !!document.querySelector('.hxfd--fly'); await w(1100); const c = document.querySelector('#musCover'); o.llega = !document.querySelector('.hxfd--fly') && !document.querySelector('.is-ghost') && c.dataset.av === 'G' && getComputedStyle(c).opacity === '1' && document.querySelector('#musTitle').textContent === 'Goteo';
+      document.querySelector('.hxup').click(); window.dispatchEvent(new Event('tl:track')); await w(900); o.sigue = c.dataset.av === 'MT' && document.querySelectorAll('.mus__cover').length === 1;
+      const cfg = document.querySelector('#musSwitches'); o.ajustes = !cfg.offsetHeight; document.querySelector('.hxcfg').click(); o.ajustes = o.ajustes && cfg.offsetHeight > 50;
+      let n = 0; const raf = window.requestAnimationFrame; setView('play'); await w(200); window.requestAnimationFrame = (f) => { const de = new Error().stack; if (/musica\.js/.test(de)) n++; else o.otro = de.split('\n')[2]; return raf(f); }; await w(400); window.requestAnimationFrame = raf; o.quieto = n < 3 && getComputedStyle(document.querySelector('.hxcam')).display === 'none'; o.n = n;
+      return o;
+    });
+    check('música: la barra es la onda del tema y la ficha patea en el golpe', r.onda && r.dibujo && r.patea, JSON.stringify(r));
+    check('música: arrastrar elige dónde, recién al soltar', r.cartel === '0:05' && r.antes && r.salto && r.pelota, JSON.stringify(r));
+    check('música: la ficha vuela de la lista al centro y no queda nada colgado', r.vuela && r.llega && r.sigue && r.ajustes, JSON.stringify(r));
+    check('música: cerrada no dibuja nada', r.quieto && !errs.length, JSON.stringify(r) + errs.join(' | '));
+    await p.close();
+  }
+
   // Ningún nombre usado sin definir, y la X y el Escape cierran todo
   {
     const u = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'undef.cjs'), SRC], { encoding: 'utf8', env: process.env });

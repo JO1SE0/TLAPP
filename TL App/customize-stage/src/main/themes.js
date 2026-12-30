@@ -467,6 +467,10 @@ const FONT = '"DM Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, san
 function scoreboardCss(p, style) {
   const bar = '.game-state-view .bar';
   const sc = bar + ' > .scoreboard .score';
+  // Las piezas del cartel: barra, marcador, goles, guión, cuadritos y reloj.
+  const H = `html ${bar}`, B = `${H} > .scoreboard`, S = `${B} > .score`, DASH = `${B} > div:not(.score):not(.teamicon)`, IC = `${B} > .teamicon`, T = `${H} .game-timer-view`;
+  const red = p.red || '#e56e56', blue = p.blue || '#5689e5';
+  const ink = (c) => `${T}:not(.time-warn), ${T}:not(.time-warn) > .digit, ${T}:not(.time-warn) > .null { color: ${c} !important; }`;
   switch (style) {
     case 'club':
       return `${bar} { border: 1px solid #b48cff !important; background: linear-gradient(180deg, #2a1c49, #1b1130) !important; box-shadow: 0 0 18px -4px rgba(180,140,255,.55) !important; }
@@ -520,6 +524,94 @@ html ${bar} > .game-timer-view { border-left-color: #222 !important; }`;
 html ${sc} { color: #fff !important; font-size: 22px !important; font-weight: 800 !important; }
 html ${bar} > .scoreboard .teamicon { width: 10px !important; height: 10px !important; border-radius: 50% !important; }
 html ${bar} > .game-timer-view { border-left-color: rgba(255,255,255,.12) !important; }`;
+    /* De acá para abajo, planos: sin brillos, con los colores de los equipos. */
+    /* Números de paleta, como los tableros que se dan vuelta a mano. */
+    case 'cartas':
+      return `${H} { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 6px 10px !important; }
+${S} { min-width: 34px !important; padding: 3px 9px 2px !important; text-align: center; color: #fff !important; font-size: 25px !important; line-height: 1.15 !important; font-weight: 800 !important; border-radius: 5px; background: linear-gradient(#34343c 0 49%, #0a0a0d 49% 53%, #232329 53%); border-bottom: 4px solid ${red}; }
+${S}:nth-child(4) { border-bottom-color: ${blue}; }
+${IC}, ${DASH} { display: none !important; }
+${T} { margin-left: 12px !important; padding: 0 12px !important; border: 0 !important; border-radius: 5px; background: #16161a; } ${ink('#fff')}`;
+    /* El número en la camiseta de cada equipo. */
+    case 'camis':
+      return `${H} { background: #15121d !important; border: 0 !important; border-radius: 0 0 16px 16px !important; box-shadow: none !important; padding: 5px 18px !important; }
+${S} { width: 50px !important; height: 38px; display: grid !important; place-items: center; color: #fff !important; font-size: 19px !important; font-weight: 900 !important; background: ${red}; clip-path: polygon(30% 0, 40% 9%, 60% 9%, 70% 0, 100% 20%, 90% 46%, 79% 39%, 79% 100%, 21% 100%, 21% 39%, 10% 46%, 0 20%); }
+${S}:nth-child(4) { background: ${blue}; }
+${IC} { display: none !important; } ${T} { border-left-color: #3b3448 !important; } ${ink('#fff')}`;
+    /* Pizarrón de vestuario: marco de madera y tiza. */
+    case 'pizarra':
+      return `${H} { background: #2f4a3c !important; border: 5px solid #8d5f39 !important; border-top: 0 !important; border-radius: 0 0 7px 7px !important; box-shadow: none !important; padding: 5px 22px !important; font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive !important; }
+${S} { color: #f4f2e6 !important; font-size: 24px !important; font-weight: 700 !important; }
+${DASH} { color: #f4f2e6 !important; }
+${IC} { width: 13px !important; height: 13px !important; box-sizing: border-box; border-radius: 50% !important; background: none !important; border: 3px solid ${red}; box-shadow: none !important; } ${IC}.blue { border-color: ${blue}; }
+${T} { border-left: 2px dashed rgba(244,242,230,.4) !important; } ${ink('#f4f2e6')}`;
+    /* Un pedazo de cancha, con la línea del medio entre los goles. */
+    case 'cesped':
+      return `${H} { background: repeating-linear-gradient(90deg, #6d8c57 0 24px, #62804e 24px 48px) !important; border: 3px solid #c7e6bd !important; border-top: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 20px !important; }
+${B} { gap: 14px !important; align-self: stretch; }
+${S} { color: #fff !important; font-size: 25px !important; font-weight: 900 !important; }
+${DASH} { width: 3px !important; align-self: stretch; height: auto !important; overflow: hidden; font-size: 0 !important; background: #c7e6bd; }
+${IC} { width: 16px !important; height: 16px !important; box-sizing: border-box; border: 3px solid #12091f; border-radius: 50% !important; box-shadow: none !important; }
+${T} { padding: 7px 0 7px 20px !important; border-left: 3px solid #c7e6bd !important; } ${ink('#fff')}`;
+    /* Entrada de cartón, con los troquelados. */
+    case 'entrada':
+      return `${H} { background: radial-gradient(circle at 0 100%, transparent 9px, #f1e2bf 9.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent 9px, #f1e2bf 9.5px) 100% 0 / 51% 100% no-repeat !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 6px 28px !important; }
+${S} { color: #2b1a10 !important; font-size: 25px !important; font-weight: 900 !important; }
+${DASH} { color: #a5814e !important; }
+${IC} { width: 8px !important; height: 24px !important; border-radius: 2px !important; box-shadow: none !important; }
+${T} { border-left: 3px dotted #b8935c !important; } ${ink('#6b4a26')}`;
+    /* Cortes en diagonal, como el logo. */
+    case 'tajo':
+      return `${H} { background: #140a26 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 22px 0 0 !important; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%); }
+${B} { gap: 0 !important; align-self: stretch; }
+${S} { min-width: 66px !important; padding: 5px 20px 5px 26px !important; box-sizing: border-box; text-align: center; color: #fff !important; font-size: 25px !important; font-weight: 900 !important; background: ${red}; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+${S}:nth-child(4) { margin-left: -9px; padding: 5px 26px 5px 24px !important; background: ${blue}; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+${IC}, ${DASH} { display: none !important; }
+${T} { margin-left: 12px !important; padding-left: 0 !important; border: 0 !important; } ${ink('#fff')}`;
+    /* Dos fichas y la pelota en el medio. */
+    case 'fichas':
+      return `${H} { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 5px 8px !important; }
+${B} { gap: 9px !important; }
+${S} { width: 40px !important; height: 40px; box-sizing: border-box; display: grid !important; place-items: center; border: 4px solid #0c0813; border-radius: 50%; color: #fff !important; font-size: 18px !important; font-weight: 900 !important; background: ${red}; }
+${S}:nth-child(4) { background: ${blue}; }
+${DASH} { width: 15px !important; height: 15px !important; box-sizing: border-box; overflow: hidden; font-size: 0 !important; border: 3px solid #0c0813; border-radius: 50%; background: #fff; }
+${IC} { display: none !important; }
+${T} { align-self: center; height: 32px; margin-left: 12px !important; padding: 0 15px !important; border: 0 !important; border-radius: 16px; background: #0c0813; } ${ink('#fff')}`;
+    /* Consola vieja: esquinas duras y letras cuadradas. */
+    case 'pixel':
+      return `${H} { background: #1d1236 !important; border: 4px solid #fff !important; border-top: 0 !important; border-radius: 0 !important; box-shadow: 0 5px 0 #0a0516 !important; padding: 5px 18px !important; }
+${S}, ${T}, ${T} > * { font-family: "Consolas", "Lucida Console", "Courier New", monospace !important; font-weight: 700 !important; }
+${S} { color: #ffe14a !important; font-size: 26px !important; } ${DASH} { color: #fff !important; }
+${IC} { width: 14px !important; height: 14px !important; border-radius: 0 !important; box-shadow: none !important; }
+${T} { border-left: 4px solid #4a3580 !important; } ${ink('#7df0c0')}`;
+    /* Pantallita de reloj digital. */
+    case 'reloj':
+      return `${H} { background: #a9b697 !important; border: 6px solid #25282d !important; border-top: 0 !important; border-radius: 0 0 12px 12px !important; box-shadow: none !important; padding: 4px 18px !important; }
+${S}, ${T}, ${T} > * { font-family: "Consolas", "Lucida Console", "Courier New", monospace !important; font-weight: 700 !important; }
+${S} { color: #1d2719 !important; font-size: 27px !important; } ${DASH} { color: #4d5a44 !important; }
+${IC} { width: 9px !important; height: 9px !important; border-radius: 1px !important; box-shadow: none !important; }
+${T} { border-left-color: #7e8b6e !important; } ${ink('#1d2719')}`;
+    /* Dos banderines colgados. */
+    case 'banderin':
+      return `${H} { align-items: flex-start !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+${B} { gap: 4px !important; }
+${S} { min-width: 46px !important; height: 47px; box-sizing: border-box; padding: 5px 8px 0 !important; text-align: center; color: #fff !important; font-size: 22px !important; line-height: 1.2 !important; font-weight: 900 !important; background: ${red}; clip-path: polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%); }
+${S}:nth-child(4) { background: ${blue}; }
+${IC}, ${DASH} { display: none !important; }
+${T} { height: 31px; margin-left: 4px !important; padding: 0 14px !important; border: 0 !important; border-radius: 0 0 8px 0; background: #14101c; } ${ink('#fff')}`;
+    /* Final: negro con el borde dorado de la copa. */
+    case 'copa':
+      return `${H} { background: #100d0b !important; border: 2px solid #d6b058 !important; border-top: 0 !important; border-radius: 0 0 20px 20px !important; box-shadow: inset 0 -4px 0 #100d0b, inset 0 -5px 0 #7d6430 !important; padding: 6px 28px 10px !important; }
+${S} { color: #f4dc93 !important; font-family: Georgia, "Times New Roman", serif !important; font-size: 26px !important; font-weight: 700 !important; }
+${DASH} { color: #8d7338 !important; }
+${IC} { width: 11px !important; height: 11px !important; border-radius: 1px !important; transform: rotate(45deg); box-shadow: none !important; }
+${T} { border-left-color: #5a4a26 !important; } ${ink('#f4dc93')}`;
+    /* Cinta de papel escrita con marcador. */
+    case 'cinta':
+      return `${H} { margin-top: 5px !important; background: #f5f2ea !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 5px 30px !important; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 17%, 100% 34%, calc(100% - 6px) 51%, 100% 68%, calc(100% - 6px) 85%, 100% 100%, 0 100%, 6px 85%, 0 68%, 6px 51%, 0 34%, 6px 17%); }
+${S} { color: ${red} !important; font-size: 27px !important; font-weight: 900 !important; } ${S}:nth-child(4) { color: ${blue} !important; }
+${DASH} { color: #17131c !important; } ${IC} { display: none !important; }
+${T} { border-left: 3px solid #17131c !important; } ${ink('#17131c')}`;
     /* Sólo los números, con un contorno: casi no tapa. */
     case 'outline':
       return `html ${bar} { background: transparent !important; border: 1.5px solid rgba(255,255,255,.55) !important; border-top: 0 !important; border-radius: 0 0 14px 14px !important; box-shadow: none !important; }
@@ -544,12 +636,136 @@ function scoreboardScaleCss(k, pos) {
   return css;
 }
 
+/** El marcador y el reloj: la forma de la barra y, arriba, el estilo elegido. */
+function barCss(p, options = {}) {
+  return `.game-state-view .bar-container { filter: none !important; }
+
+.game-state-view .bar {
+  height: auto !important;
+  align-items: stretch !important;
+  padding: 8px 26px !important;
+  background: ${rgba(p.bg, 0.93)} !important;
+  border: 1px solid ${p.edge} !important;
+  border-top: 0 !important;
+  border-radius: 0 0 8px 8px !important;
+  box-shadow: 0 2px 0 ${rgba(p.accent, 0.5)} inset !important;
+  color: ${p.text} !important;
+  font: 700 16px ${FONT} !important;
+}
+
+/* El recuadro ahora es la barra entera: el marcador va suelto adentro. */
+.game-state-view .bar > .scoreboard {
+  margin-right: 0 !important;
+  gap: 10px !important;
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.game-state-view .bar > .scoreboard .score {
+  width: auto !important;
+  min-width: 22px !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700 !important;
+  font-size: 19px !important;
+  letter-spacing: .01em !important;
+  color: ${p.text} !important;
+}
+/* El guión entre los goles: presente pero callado. */
+.game-state-view .bar > .scoreboard > div:not(.score):not(.teamicon) {
+  color: ${p.faint} !important;
+  font-weight: 600 !important;
+}
+/* Los indicadores de equipo pasan a ser puntos, como en un marcador de TV */
+.game-state-view .bar > .scoreboard .teamicon {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 2px !important;
+  box-shadow: 0 0 10px -1px currentColor !important;
+}
+.game-state-view .bar > .scoreboard .teamicon.red { background: ${p.red} !important; color: ${p.red} !important; }
+.game-state-view .bar > .scoreboard .teamicon.blue { background: ${p.blue} !important; color: ${p.blue} !important; }
+${scoreboardCss(p, options.scoreboard)}
+${scoreboardScaleCss(options.scoreboardScale, options.scoreboardPos)}
+
+/* El reloj se separa solo del marcador: aire a los dos lados de una línea. */
+.game-state-view .bar > .game-timer-view {
+  align-items: center !important;
+  margin-left: 24px !important;
+  padding-left: 24px !important;
+  border-left: 1px solid ${p.edgeSoft} !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+  letter-spacing: .06em !important;
+}
+.game-state-view .bar > .game-timer-view > .digit { width: 12px !important; }
+.game-state-view .bar > .game-timer-view > .null { padding: 0 1px !important; }
+/* Los colores de reposo van con :not(.time-warn) a propósito. Ver abajo. */
+.game-state-view .bar > .game-timer-view:not(.time-warn),
+.game-state-view .bar > .game-timer-view:not(.time-warn) > .digit { color: ${p.dim} !important; }
+.game-state-view .bar > .game-timer-view:not(.time-warn) > .null { color: ${p.faint} !important; }
+/* ── Los últimos 30 segundos ─────────────────────────────── *
+   HaxBall le pone la clase time-warn al reloj cuando faltan menos de 30 s
+   (this.Ye > this.Ga - 30 en el bundle) y lo hace parpadear entre blanco y
+   rojo cada 0,3 s. El tema le fijaba el color a los dígitos con !important, y
+   una animación no puede pisar un !important: el reloj quedaba rojo y quieto.
+   Ahora, con la clase puesta, los dígitos no tienen color fijo y parpadean con
+   la misma cadencia del original, en el rojo del tema. */
+@keyframes tvm-time-warn {
+  from { color: ${p.text}; }
+  to { color: ${p.red}; }
+}
+.game-state-view .bar > .game-timer-view.time-warn,
+.game-state-view .bar > .game-timer-view.time-warn > .digit,
+.game-state-view .bar > .game-timer-view.time-warn > .null {
+  animation: tvm-time-warn .3s infinite alternate linear !important;
+}
+
+/* Apagado no ocupa lugar: si no, reserva justo su ancho y al encenderse queda
+   encajado entre el marcador y los dígitos, sin un pixel de aire. */
+.game-timer-view > .overtime { display: none !important; }
+.game-timer-view > .overtime.on {
+  display: inline-block !important;
+  margin-right: 16px !important;
+  padding: 3px 10px !important;
+  border-radius: 3px !important;
+  background: ${rgba(p.accent, 0.18)} !important;
+  box-shadow: 0 0 0 1px ${rgba(p.accent, 0.42)} inset !important;
+  color: ${lighten(p.accent, 0.45)} !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .14em !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+}`;
+}
+
+/**
+ * El marcador con «HaxBall original». Ese tema deja el juego como viene, pero el
+ * cartel, su tamaño y su lugar se eligen aparte: antes no hacían nada ahí.
+ */
+function plainBarCss(p, options = {}) {
+  const style = options.scoreboard;
+  if (style && style !== 'default') {
+    // Los colores de HaxBall, salvo que el jugador haya elegido los suyos.
+    const own = palette('clasico');
+    return barCss({ ...palette('haxtral'), red: p.red && p.red !== own.red ? p.red : '#e56e56', blue: p.blue && p.blue !== own.blue ? p.blue : '#5689e5' }, options);
+  }
+  return scoreboardScaleCss(options.scoreboardScale, options.scoreboardPos);
+}
+
+/** Sólo el cartel, para las miniaturas de Personalización. */
+function scoreboardPreviewCss(p, id) {
+  const o = { scoreboard: id, scoreboardScale: 1 };
+  return p.skipGame ? plainBarCss(p, o) : barCss(p, o);
+}
+
 /**
  * @param {Palette} p Paleta ya resuelta
  * @param {{hudScale?:number}} [options]
  */
 function gameCss(p, options = {}) {
-  if (p.skipGame) return '';
+  if (p.skipGame) return plainBarCss(p, options);
 
   const glow = rgba(p.accent, 0.4);
   const tint = rgba(p.accent, 0.14);
@@ -1339,106 +1555,7 @@ ${each(FIELDS, ':focus')} {
  * Nada de sombras con blur grande ni backdrop-filter: esto se repinta en cada
  * cuadro y un desenfoque encima del canvas obliga a recomponer la cancha
  * entera. */
-.game-state-view .bar-container { filter: none !important; }
-
-.game-state-view .bar {
-  height: auto !important;
-  align-items: stretch !important;
-  padding: 8px 26px !important;
-  background: ${rgba(p.bg, 0.93)} !important;
-  border: 1px solid ${p.edge} !important;
-  border-top: 0 !important;
-  border-radius: 0 0 8px 8px !important;
-  box-shadow: 0 2px 0 ${rgba(p.accent, 0.5)} inset !important;
-  color: ${p.text} !important;
-  font: 700 16px ${FONT} !important;
-}
-
-/* El recuadro ahora es la barra entera: el marcador va suelto adentro. */
-.game-state-view .bar > .scoreboard {
-  margin-right: 0 !important;
-  gap: 10px !important;
-  background: none !important;
-  border: 0 !important;
-  padding: 0 !important;
-}
-.game-state-view .bar > .scoreboard .score {
-  width: auto !important;
-  min-width: 22px !important;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700 !important;
-  font-size: 19px !important;
-  letter-spacing: .01em !important;
-  color: ${p.text} !important;
-}
-/* El guión entre los goles: presente pero callado. */
-.game-state-view .bar > .scoreboard > div:not(.score):not(.teamicon) {
-  color: ${p.faint} !important;
-  font-weight: 600 !important;
-}
-/* Los indicadores de equipo pasan a ser puntos, como en un marcador de TV */
-.game-state-view .bar > .scoreboard .teamicon {
-  width: 10px !important;
-  height: 10px !important;
-  border-radius: 2px !important;
-  box-shadow: 0 0 10px -1px currentColor !important;
-}
-.game-state-view .bar > .scoreboard .teamicon.red { background: ${p.red} !important; color: ${p.red} !important; }
-.game-state-view .bar > .scoreboard .teamicon.blue { background: ${p.blue} !important; color: ${p.blue} !important; }
-${scoreboardCss(p, options.scoreboard)}
-${scoreboardScaleCss(options.scoreboardScale, options.scoreboardPos)}
-
-/* El reloj se separa solo del marcador: aire a los dos lados de una línea. */
-.game-state-view .bar > .game-timer-view {
-  align-items: center !important;
-  margin-left: 24px !important;
-  padding-left: 24px !important;
-  border-left: 1px solid ${p.edgeSoft} !important;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700 !important;
-  font-size: 16px !important;
-  letter-spacing: .06em !important;
-}
-.game-state-view .bar > .game-timer-view > .digit { width: 12px !important; }
-.game-state-view .bar > .game-timer-view > .null { padding: 0 1px !important; }
-/* Los colores de reposo van con :not(.time-warn) a propósito. Ver abajo. */
-.game-state-view .bar > .game-timer-view:not(.time-warn),
-.game-state-view .bar > .game-timer-view:not(.time-warn) > .digit { color: ${p.dim} !important; }
-.game-state-view .bar > .game-timer-view:not(.time-warn) > .null { color: ${p.faint} !important; }
-/* ── Los últimos 30 segundos ─────────────────────────────── *
-   HaxBall le pone la clase time-warn al reloj cuando faltan menos de 30 s
-   (this.Ye > this.Ga - 30 en el bundle) y lo hace parpadear entre blanco y
-   rojo cada 0,3 s. El tema le fijaba el color a los dígitos con !important, y
-   una animación no puede pisar un !important: el reloj quedaba rojo y quieto.
-   Ahora, con la clase puesta, los dígitos no tienen color fijo y parpadean con
-   la misma cadencia del original, en el rojo del tema. */
-@keyframes tvm-time-warn {
-  from { color: ${p.text}; }
-  to { color: ${p.red}; }
-}
-.game-state-view .bar > .game-timer-view.time-warn,
-.game-state-view .bar > .game-timer-view.time-warn > .digit,
-.game-state-view .bar > .game-timer-view.time-warn > .null {
-  animation: tvm-time-warn .3s infinite alternate linear !important;
-}
-
-/* Apagado no ocupa lugar: si no, reserva justo su ancho y al encenderse queda
-   encajado entre el marcador y los dígitos, sin un pixel de aire. */
-.game-timer-view > .overtime { display: none !important; }
-.game-timer-view > .overtime.on {
-  display: inline-block !important;
-  margin-right: 16px !important;
-  padding: 3px 10px !important;
-  border-radius: 3px !important;
-  background: ${rgba(p.accent, 0.18)} !important;
-  box-shadow: 0 0 0 1px ${rgba(p.accent, 0.42)} inset !important;
-  color: ${lighten(p.accent, 0.45)} !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  letter-spacing: .14em !important;
-  line-height: 1.4 !important;
-  white-space: nowrap !important;
-}
+${barCss(p, options)}
 
 /* ── Botonera de la partida (sonido · Menu · engranaje) ──── *
  * Viene de game.css como una barra pegada arriba a la derecha, de 35 px, con
@@ -1725,4 +1842,4 @@ function readableOn(hex) {
   return luminance > 0.42 ? '#12101a' : '#ffffff';
 }
 
-module.exports = { BUILT_IN, list, palette, appVars, gameCss, readableOn, mix };
+module.exports = { scoreboardPreviewCss, BUILT_IN, list, palette, appVars, gameCss, readableOn, mix };

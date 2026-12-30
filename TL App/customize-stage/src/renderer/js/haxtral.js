@@ -557,7 +557,7 @@
   /** Opciones en una pista: lo elegido se desliza hasta la nueva. */
   function slides(panel) {
     panel.addEventListener('click', (e) => {
-      const c = e.target.closest('.chips > .chip'); if (!c || still()) return;
+      const c = e.target.closest('.chips > .chip, .page[data-page="musica"] .seg > button, .mus__srcsw > button'); if (!c || still()) return;
       const box = c.parentElement, id = box.id, old = box.querySelector('.is-active, .is-on'); if (!old || old === c) return;
       const o = old.getBoundingClientRect(), txt = old.textContent; let n = 0;
       const look = () => {
@@ -606,6 +606,7 @@
       hud.innerHTML = '<div data-w="score"><u class="r"></u><b>2 - 1</b><u class="b"></u><b>1:24</b></div><div data-w="stats">240 FPS<br>32 ms</div><div data-w="goal"></div><div data-w="list"><p><u class="r"></u><s></s></p><p><u class="b"></u><s></s></p><p><u class="r"></u><s></s></p></div><div data-w="keys"><i></i><i></i><i></i><i></i></div><div data-w="chat"><s style="width:52%"></s><s style="width:70%"></s><s style="width:38%"></s></div>';
       hud.querySelector('[data-w="goal"]').textContent = say('¡GOL!', 'GOAL!');
       box.append(app, hud, el('p', 'hxpvt'));
+      if (typeof paintScoreboardPreviews === 'function') paintScoreboardPreviews((state.config.appearance || {}).scoreboard || 'default');
     }
     light('aspecto');
     box.querySelector('.hxpvt').textContent = kind === 'estilo' ? say('Así queda la app', 'How the app looks') : kind === 'partida' ? say('Dónde se ve en la partida', 'Where it shows in a match') : kind === 'cancha' ? say('Así queda la cancha', 'How the pitch looks') : say('Así te ves en la cancha', 'How you look on the pitch');
