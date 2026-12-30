@@ -3872,7 +3872,7 @@ function paintStartSummary(roomName) {
   const stats = state.config.stats || {};
   const hours = Math.floor((stats.secondsPlayed || 0) / 3600);
   const chips = [];
-  if (stats.streak > 0) chips.push(t('stats.streak', { days: stats.streak }));
+  if (stats.streak > 1) chips.push(t('stats.streak', { days: stats.streak }));
   if (stats.matches > 0) chips.push(t('start.sum.matches', { n: stats.matches }));
   if (stats.goals > 0) chips.push(t('start.sum.goals', { n: stats.goals }));
   if (stats.assists > 0) chips.push(t('start.sum.assists', { n: stats.assists }));

@@ -318,6 +318,44 @@
           ".validate": false
         }
       }
+    },
+    "tel": {
+      ".read": true,
+      "$pid": {
+        "$day": {
+          ".write": true,
+          ".validate": "$pid.length == 16 && $day.matches(/^[0-9]{8}$/) && newData.hasChildren(['p','s'])",
+          "p": {
+            ".validate": "newData.isString() && newData.val().length <= 40000"
+          },
+          "s": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "errc": {
+      ".read": true,
+      "$day": {
+        ".write": true,
+        ".validate": "$day.matches(/^[0-9]{8}$/)",
+        "$code": {
+          ".validate": "$code.matches(/^[0-9a-f]{10}$/)",
+          "$who": {
+            ".validate": "newData.isNumber() && ($who == '_s' || $who.length == 16)"
+          }
+        }
+      }
+    },
+    "diagsum": {
+      ".read": true,
+      "$day": {
+        ".write": true,
+        ".validate": "$day.matches(/^[0-9]{8}$/) && newData.isNumber()"
+      }
     }
   }
 }
