@@ -9317,3 +9317,7 @@ body:has(> .cap) #app:not([data-stage="game"]) #browser { filter: blur(7px); }
 :is(#app[data-view="ajustes"], #app[data-view="aspecto"]) .panel .row--tog .row__restart { display: inline-flex; vertical-align: 1px; margin: 4px 0 0 6px; }
 /* La fila de secciones, pegada arriba al scrollear, no se mete debajo de la ✕. */
 #app .panel .page .tabbar { padding-right: 52px !important; }
+
+/* El avatar fijo no se sale de su tarjeta en ventanas angostas. */
+.pcard__pair > .row, .pcard__pair .row__ctl { min-width: 0; }
+.pcard__pair #avatarStatic { width: 100%; min-width: 0; box-sizing: border-box; }
