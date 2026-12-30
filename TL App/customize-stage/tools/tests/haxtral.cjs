@@ -196,6 +196,24 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
     await p.close();
   }
 
+  // Ningún nombre usado sin definir, y la X y el Escape cierran todo
+  {
+    const u = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'undef.cjs'), SRC], { encoding: 'utf8', env: process.env });
+    check('código: nada se usa sin estar definido', u.status === 0, (u.stdout + u.stderr).slice(0, 400));
+    const { p, errs } = await open({ width: 1366, height: 768 });
+    await p.evaluate(async () => { const s = document.querySelector('#splash'); if (s) s.remove(); document.querySelector('#startForm').requestSubmit(); await new Promise((r) => setTimeout(r, 1500)); });
+    const mal = [];
+    for (const v of ['musica', 'replays', 'aspecto', 'ajustes', 'hostear', 'informes']) {
+      for (const how of ['x', 'esc']) {
+        await p.evaluate((q) => setView(q), v); await p.waitForTimeout(120);
+        if (how === 'x') await p.click('#panelClose'); else await p.keyboard.press('Escape');
+        await p.waitForTimeout(80); if (await p.evaluate(() => state.view) !== 'play') mal.push(v + ' ' + how);
+      }
+    }
+    check('cerrar: la X y el Escape salen de todas las páginas', !mal.length && !errs.length, mal.join(', ') + errs.join(' | '));
+    await p.close();
+  }
+
   // Nada se sale ni se corta en ventana chica
   {
     const { p } = await open({ width: 1000, height: 620 });

@@ -73,7 +73,7 @@ settingsUpdates.before(accountSection('[data-sec="identidades"]'), accountSectio
  * solapa pertenecen (`data-tab`). Lo que no es de la solapa activa se esconde
  * con la clase `is-tab-off`. Tres secciones largas (controles, líneas y tamaños,
  * cartel de teclas) no se muestran sueltas: en su lugar va una tarjeta que las
- * abre en una ventana aparte (ver `openSecModal`).
+ * abre en una ventana aparte.
  */
 const TAB_ICONS = {
   estilo: 'M12 3.8a8.2 8.2 0 1 0 0 16.4c1.1 0 1.9-.8 1.9-1.7 0-.5-.2-.9-.5-1.2a1.6 1.6 0 0 1 1.2-2.7h1.5a4 4 0 0 0 3.9-4c0-4-3.6-6.8-8-6.8z',
@@ -2404,7 +2404,6 @@ function soloWindow(keep) {
   if (keep !== 'create' && !$('#createModal').hidden) closeCreateModal();
 }
 function closePanel() {
-  closeSecModal();
   // La búsqueda no sobrevive al cierre: volver a abrir y encontrarse media
   // pestaña filtrada por algo que escribiste hace rato, con el campo vacío, se
   // lee como una pestaña rota.
@@ -13050,7 +13049,7 @@ function bindHost() {
     if (p.adminKey) $('#hostAdminKey').value = p.adminKey;
   } catch (e) { /* sin preferencias */ }
   paintHostMode();
-  if ($('#hostBtn')) $('#hostBtn').addEventListener('click', () => goView('hostear'));
+  if ($('#hostBtn')) $('#hostBtn').addEventListener('click', () => setView('hostear'));
 }
 bindHost();
 
