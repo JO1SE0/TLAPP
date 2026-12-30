@@ -675,15 +675,19 @@ function ensureFontFace(doc) {
   mount.append(style);
 }
 
-/** ¿Van las ventanas nuevas? Sí con la interfaz de Haxtral; con las otras quedan las de siempre. */
-function hxSkin() {
-  const ap = state.config && state.config.appearance;
-  return !!ap && (ap.layout || 'haxtral') === 'haxtral';
+/**
+ * Los colores de las ventanas del juego. Son iguales con cualquier interfaz y con
+ * cualquier tema: «HaxBall original» deja la cancha, el marcador y el chat como
+ * vienen, pero el menú de la sala nunca queda sin estilo.
+ */
+function windowPalette() {
+  const p = currentPalette();
+  return p.skipGame ? themes.palette('haxtral') : p;
 }
 
 /** Viste las ventanas que HaxBall tenga abiertas. Se llama al cambiar de pantalla y después de un clic. */
 function dressWindows(doc, opts) {
-  if (!doc || !hxSkin() || currentPalette().skipGame) return;
+  if (!doc) return;
   winUi.decorate(doc, {
     en: (state.config.appearance.language || 'es') === 'en',
     // Volver a la misma sala: el link sigue en la dirección de la pestaña.
@@ -699,7 +703,7 @@ function applyGameTheme(doc) {
   if (!mount) return;
 
   const css = themes.gameCss(currentPalette(), { hudScale: state.config.appearance.hudScale, scoreboard: state.config.appearance.scoreboard, scoreboardScale: state.config.appearance.scoreboardScale, scoreboardPos: state.config.appearance.scoreboardPos })
-    + (hxSkin() && !currentPalette().skipGame ? winUi.css(currentPalette()) : '');
+    + winUi.css(windowPalette());
   let style = doc.getElementById('tvm-theme');
   if (!css) {
     if (style) style.remove();
@@ -1618,7 +1622,6 @@ function watchScore(doc) {
             // porque un marcador que sube y baja es una ilusión de la
             // extrapolación.
             noteGoalNames(goal);
-            safe(summaryGoal, goal);
             ipcRenderer.send('game:goal', goal);
           }
         }
@@ -2758,8 +2761,6 @@ function buildQuickMenu() {
     if (!recBtn) noteRecButton(doc);
     if (recBtn) { recBtn.click(); setTimeout(() => safe(refreshQuickMenu), 80); }
   });
-  toggle('Final del partido', () => cfg().pitch.matchSummary !== false, (v) => quickSet({ pitch: { matchSummary: v } }));
-  toggle('Resumen completo al final', () => !!cfg().pitch.matchFull, (v) => quickSet({ pitch: { matchFull: v } }));
   toggle('Posesión en el marcador', () => cfg().pitch.possessionBar !== false, (v) => quickSet({ pitch: { possessionBar: v } }));
   row('Grabar partido', rec, () => {
     const on = !!(recBtn && recBtn.classList.contains('active'));
@@ -3877,62 +3878,16 @@ function focusPasswordField(doc) {
   const input = view && view.querySelector('input');
   if (!input) return;
   input.focus();
-  if (hxSkin()) {
-    const bad = Date.now() - pwTry.at < 15000;
-    pwTry.at = 0;
-    const sent = () => { pwTry.at = Date.now(); };
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sent(); });
-    const ok = view.querySelector('[data-hook="ok"]');
-    if (ok) ok.addEventListener('click', sent);
-    safe(dressWindows, doc, { badPass: bad });
-    return;
-  }
-  safe(passwordLock, doc, view, input);
+  // ¿La vuelve a pedir recién mandada? Estaba mal.
+  const bad = Date.now() - pwTry.at < 15000;
+  pwTry.at = 0;
+  const sent = () => { pwTry.at = Date.now(); };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sent(); });
+  const ok = view.querySelector('[data-hook="ok"]');
+  if (ok) ok.addEventListener('click', sent);
+  safe(dressWindows, doc, { badPass: bad });
 }
-
-/*
- * 62 · Sala con clave: un candado arriba del campo. Al mandar la clave se abre;
- * si la sala vuelve a pedirla (estaba mal), el candado y el campo se sacuden en
- * rojo. Sólo DOM de la pantalla de la clave, nada en la cancha.
- */
 const pwTry = { at: 0 };
-function passwordLock(doc, view, input) {
-  if (!doc.getElementById('tvm-pwlock-css')) {
-    const st = doc.createElement('style');
-    st.id = 'tvm-pwlock-css';
-    st.textContent = `
-      .tvm-pwlock { display: block; width: 34px; height: 40px; margin: 0 auto 10px; }
-      .tvm-pwlock path, .tvm-pwlock rect { fill: none; stroke: #b085f5; stroke-width: 2.4; stroke-linecap: round; }
-      .tvm-pwlock .sh { transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform-origin: 24px 16px; }
-      .tvm-pwlock.is-open .sh { transform: translateY(-5px) rotate(28deg); }
-      .tvm-pwlock.is-bad path, .tvm-pwlock.is-bad rect { stroke: #ff7a6a; }
-      .tvm-pwlock.is-bad, .room-password-view input.tvm-pwbad { animation: tvmPwShake .4s; }
-      .room-password-view input.tvm-pwbad { border-color: #e56e56 !important; box-shadow: 0 0 0 3px rgba(229,110,86,.2) !important; }
-      @keyframes tvmPwShake { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
-      html.tvm-noanim .tvm-pwlock, html.tvm-noanim .room-password-view input { animation: none !important; }`;
-    (doc.head || doc.documentElement).appendChild(st);
-  }
-  let lock = view.querySelector('.tvm-pwlock');
-  if (!lock) {
-    lock = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    lock.setAttribute('viewBox', '0 0 34 40');
-    lock.setAttribute('class', 'tvm-pwlock');
-    lock.innerHTML = '<path class="sh" d="M10 18v-6a7 7 0 0 1 14 0v6"/><rect x="5" y="18" width="24" height="18" rx="4"/>';
-    input.parentElement.insertBefore(lock, input);
-    const sent = () => { pwTry.at = Date.now(); lock.classList.add('is-open'); };
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sent(); });
-    const ok = view.querySelector('[data-hook="ok"]');
-    if (ok) ok.addEventListener('click', sent);
-    input.addEventListener('input', () => { lock.classList.remove('is-bad'); input.classList.remove('tvm-pwbad'); });
-  }
-  // Volvió a pedirla poco después de mandarla: estaba mal.
-  if (Date.now() - pwTry.at < 15000) {
-    pwTry.at = 0;
-    lock.classList.remove('is-open', 'is-bad'); input.classList.remove('tvm-pwbad');
-    void lock.getBoundingClientRect();
-    lock.classList.add('is-bad'); input.classList.add('tvm-pwbad');
-  } else lock.classList.remove('is-open', 'is-bad');
-}
 
 /**
  * El nombre de la sala, para la presencia de Discord.
@@ -5335,7 +5290,7 @@ function watchRoomPanel(doc) {
     roomRefreshTimer = null;
     safe(noteRecButton, doc);
     safe(injectRoomTools, doc);
-    if (hxSkin()) safe(winUi.roomTools, doc);
+    safe(winUi.roomTools, doc);
     safe(injectPlayerActions, doc);
     // La lista se rehace sola cuando entra o sale gente: las marcas se vuelven
     // a poner acá, y no cuando llega el latido, que es cada treinta segundos.
@@ -11747,7 +11702,7 @@ function onGameTick(view, room) {
     // poder mirarlo. Se vacía cuando arranca el siguiente.
     if (tracker.match) {
       tracker.match = null;
-      closeMatch(f, room);
+      closeMatch();
     }
     return;
   }
@@ -11758,16 +11713,11 @@ function onGameTick(view, room) {
     // entero entre dos dibujados, y entonces el final no se ve pasar. Es lo
     // normal en las salas con bot (paran y arrancan en el mismo instante): antes
     // este camino cerraba el partido SIN el resumen, y el resumen no salía nunca.
-    if (tracker.match) closeMatch(f, room, true);
+    if (tracker.match) closeMatch();
     resetTracker();
     tracker.match = match;
-    safe(summaryReset);
     ipcRenderer.send('game:match-start');
   }
-
-  // Cuánto va el partido, del reloj del motor (el del HUD ya no está cuando el
-  // partido terminó, y el resumen lo necesita justo ahí).
-  if (f.clock) { const c = Number(match[f.clock]); if (Number.isFinite(c)) msum.sec = c; }
 
   // El reloj de partido. El tope de 100 ms tapa los saltos de un alt-tab o de
   // un salto en la barra de tiempo del replay.
@@ -12282,254 +12232,18 @@ function realGoal(view, teamObj, room) {
     replay: state.view === 'replay',
     speed: replaySpeed(view) || 1
   };
-  safe(summaryGoal, goalMsg);
   ipcRenderer.send('game:goal', goalMsg);
   return team;
 }
 
-/* ------------------------------------------------------------------ *
- * Resumen del partido
- * ------------------------------------------------------------------ *
- * Al terminar: arriba una píldora con el resultado (rojo y azul que se
- * funden hacia el escudo) y abajo una barra con cada gol en su minuto y la
- * figura. Los goles se anotan en vivo, con los mismos avisos que ya usa el
- * cartel de gol (autor y asistencia). La figura: 3 por gol, 2 por
- * asistencia, -2 por gol en contra; en empate, más goles.
- *
- * DOM quieto: entra con transform/opacity, se queda unos segundos y se va.
- * Durante el partido sólo se anota un gol cuando hay gol.
- */
-const msum = { goals: [], keys: new Set(), sec: NaN };
-
 /**
- * Cierra el partido que terminaba: mapa de calor, aviso a la interfaz y el
- * resumen. Una sola función para los dos finales posibles (la sala queda sin
- * partido, o arranca otro en el mismo instante), así ninguno se olvida de nada.
+ * Cierra el partido que terminaba: mapa de calor y aviso a la interfaz. Una sola función
+ * para los dos finales posibles (la sala queda sin partido, o arranca otro en el mismo
+ * instante), así ninguno se olvida de nada. En la cancha no se dibuja nada.
  */
-function closeMatch(f, room, nextStarted) {
+function closeMatch() {
   safe(sendHeatmap);
   ipcRenderer.send('game:match-end', { red: lastScore.red, blue: lastScore.blue });
-  // Si ya arrancó el siguiente, el resumen dura menos: tapa el marcador y el chat.
-  safe(showSummary, f, room, nextStarted ? SUMMARY_QUICK_MS : SUMMARY_MS);
-}
-const SUMMARY_MS = 9000;
-const SUMMARY_QUICK_MS = 6000;
-function summaryReset() {
-  msum.goals.length = 0;
-  msum.keys.clear();
-  msum.sec = NaN;
-  const doc = gameDocument();
-  if (doc) { doc.getElementById('tvm-summary')?.remove(); doc.getElementById('tvm-final')?.remove(); }
-}
-
-/**
- * Final del partido «El marcador»: un marcador propio (el de HaxBall ya no está
- * cuando el partido terminó) sale del lugar del de arriba, baja, se agranda con
- * borde dorado y dice FINAL; después vuelve y se va. Un solo nodo, sólo
- * transform/opacity, y se borra al terminar.
- */
-function showFinalBoard(doc, red, blue, endSec, ms) {
-  doc.getElementById('tvm-final')?.remove();
-  if (!doc.getElementById('tvm-final-css')) {
-    const st = doc.createElement('style');
-    st.id = 'tvm-final-css';
-    st.textContent = `
-      #tvm-final { position: fixed; left: 50%; top: 8px; z-index: 2147482550; pointer-events: none; display: flex; align-items: center; gap: 10px;
-        padding: 6px 16px; border-radius: 10px; background: rgba(18,15,24,.92); color: #eef1f8; transform-origin: top center;
-        font-family: 'DM Sans', 'Segoe UI', sans-serif; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
-        transform: translateX(-50%); opacity: 0; animation: tvmFinal var(--dur, 4s) cubic-bezier(.2,.8,.2,1) forwards; }
-      #tvm-final.bot { top: auto; bottom: 8px; transform-origin: bottom center; animation-name: tvmFinalBot; }
-      #tvm-final .tag { font-size: 11px; letter-spacing: .24em; color: #b085f5; font-weight: 800; padding-right: 2px; }
-      #tvm-final .d { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #000; box-sizing: border-box; }
-      #tvm-final .r { background: #e56e56; } #tvm-final .b { background: #5689e5; }
-      #tvm-final .t { font-size: 13px; color: #b085f5; font-weight: 600; padding-left: 4px; }
-      @keyframes tvmFinal {
-        0% { opacity: 0; transform: translateX(-50%) scale(1); box-shadow: none; }
-        6% { opacity: 1; }
-        16%, 84% { opacity: 1; transform: translateX(-50%) translateY(70px) scale(1.9); box-shadow: 0 0 0 1px #b085f5, 0 0 26px rgba(176,133,245,.35), 0 18px 40px rgba(0,0,0,.5); }
-        100% { opacity: 0; transform: translateX(-50%) scale(1); box-shadow: none; } }
-      @keyframes tvmFinalBot {
-        0% { opacity: 0; transform: translateX(-50%) scale(1); box-shadow: none; }
-        6% { opacity: 1; }
-        16%, 84% { opacity: 1; transform: translateX(-50%) translateY(-70px) scale(1.9); box-shadow: 0 0 0 1px #b085f5, 0 0 26px rgba(176,133,245,.35), 0 18px 40px rgba(0,0,0,.5); }
-        100% { opacity: 0; transform: translateX(-50%) scale(1); box-shadow: none; } }`;
-    (doc.head || doc.documentElement).appendChild(st);
-  }
-  const box = doc.createElement('div');
-  box.id = 'tvm-final';
-  if ((state.config.appearance || {}).scoreboardPos === 'bottom') box.className = 'bot';
-  const dur = Math.max(3000, Math.min(5000, (ms || 9000) / 2));
-  box.style.setProperty('--dur', `${dur}ms`);
-  const span = (cls, text) => { const e = doc.createElement('span'); e.className = cls; if (text != null) e.textContent = text; return e; };
-  box.append(span('tag', 'FINAL'), span('d r'), span('n', `${red} - ${blue}`), span('d b'));
-  if (Number.isFinite(endSec) && endSec > 0) box.append(span('t', `${Math.floor(endSec / 60)}:${String(endSec % 60).padStart(2, '0')}`));
-  doc.body.appendChild(box);
-  setTimeout(() => box.remove(), dur + 100);
-}
-const clockSec = (c) => {
-  const m = /^(\d+):(\d{2})$/.exec(String(c || '').trim());
-  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
-};
-function summaryGoal(g) {
-  if (!g || g.replay || state.view === 'replay') return;
-  const sc = g.score;
-  // El mismo gol puede llegar por los dos caminos (motor y marcador): uno por marcador.
-  const key = sc ? `${sc.red}-${sc.blue}` : `${g.team}|${g.scorer}|${g.clock}`;
-  if (msum.keys.has(key)) return;
-  msum.keys.add(key);
-  msum.goals.push({ team: g.team === 'Blue' ? 'Blue' : 'Red', scorer: g.scorer || null, scorerTeam: g.scorerTeam || null, assist: g.assist || null, own: !!g.own, sec: clockSec(g.clock) });
-}
-function summaryPhoto(name) {
-  if (!name) return '';
-  if (name === myNick()) return sharedAvatar || '';
-  const p = peers.get(name);
-  const d = p && p.cosmetics && p.cosmetics.avatarData;
-  return typeof d === 'string' && d.startsWith('data:image/jpeg;base64,') ? d : '';
-}
-function summaryCss(doc) {
-  if (doc.getElementById('tvm-summary-css')) return;
-  const st = doc.createElement('style');
-  st.id = 'tvm-summary-css';
-  st.textContent = `
-    #tvm-summary { position: fixed; inset: 0; z-index: 2147482550; pointer-events: none; font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #fff; }
-    #tvm-summary .top, #tvm-summary .bot { pointer-events: auto; cursor: pointer; position: absolute; left: 24px; right: 24px; display: flex; align-items: center;
-      box-shadow: 0 14px 30px -12px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.08); }
-    #tvm-summary .top { top: 18px; height: 84px; border-radius: 999px; overflow: hidden;
-      background: linear-gradient(90deg, #c24848 0%, #15121d 34%, #15121d 66%, #3768c4 100%); animation: tvmSmTop .5s cubic-bezier(.2,.9,.3,1.1) both; }
-    #tvm-summary .side { width: 30%; font-weight: 900; letter-spacing: .3em; font-size: 16px; }
-    #tvm-summary .side.r { padding-left: 48px; } #tvm-summary .side.b { text-align: right; padding-right: 48px; }
-    #tvm-summary .mid { flex: 1; display: flex; justify-content: center; align-items: center; gap: 20px; }
-    #tvm-summary .mid b { font-size: 54px; font-weight: 900; line-height: 1; }
-    #tvm-summary .mid img { width: 44px; height: 44px; padding: 8px; border-radius: 50%; object-fit: contain; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(197,164,249,.45); }
-    #tvm-summary .bot { bottom: 18px; height: 100px; border-radius: 28px; gap: 20px; padding: 0 10px 0 36px; background: #15121d; animation: tvmSmBot .5s cubic-bezier(.2,.9,.3,1.1) .12s both; }
-    #tvm-summary .lbl { font-size: 11px; letter-spacing: .3em; color: #c5a4f9; font-weight: 800; }
-    #tvm-summary .tl { position: relative; flex: 1; height: 80px; }
-    #tvm-summary .ln { position: absolute; left: 0; right: 0; top: 38px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.18); }
-    #tvm-summary .none { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font-size: 13px; opacity: .7; }
-    #tvm-summary .ev { position: absolute; top: 24px; transform: translateX(-50%); animation: tvmSmEv .35s cubic-bezier(.3,1.6,.5,1) both; }
-    #tvm-summary .ev .av { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 2.5px solid; box-sizing: border-box; display: grid; place-items: center;
-      background: #24427e; color: #c5a4f9; font-size: 12px; font-weight: 800; font-style: normal; }
-    #tvm-summary .ev.r .av { border-color: #ff8a8a; } #tvm-summary .ev.b .av { border-color: #8ab4ff; }
-    #tvm-summary .ev span { position: absolute; left: 50%; transform: translateX(-50%); bottom: 34px; font-size: 12.5px; white-space: nowrap;
-      background: rgba(255,255,255,.07); padding: 2px 9px; border-radius: 999px; }
-    #tvm-summary .ev.dn span { bottom: auto; top: 34px; }
-    #tvm-summary .ev small { opacity: .6; }
-    #tvm-summary .mv { display: flex; align-items: center; gap: 10px; height: 80px; padding: 0 24px 0 10px; border-radius: 22px;
-      background: linear-gradient(135deg, #caaafd, #925de6); color: #2a233a; animation: tvmSmMv .45s cubic-bezier(.3,1.6,.5,1) .5s both; }
-    #tvm-summary .mv .mav { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 3px solid #2a233a; box-sizing: border-box; display: grid; place-items: center;
-      background: #2a233a; color: #c5a4f9; font-size: 22px; font-weight: 900; font-style: normal; }
-    #tvm-summary .mv small { display: block; font-size: 9.5px; letter-spacing: .26em; font-weight: 900; }
-    #tvm-summary .mv b { display: block; font-size: 20px; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #tvm-summary .mv span { font-size: 12px; }
-    #tvm-summary.out .top { animation: tvmSmTopOut .35s ease-in both; }
-    #tvm-summary.out .bot { animation: tvmSmBotOut .35s ease-in both; }
-    @keyframes tvmSmTop { from { transform: translateY(-130%); opacity: 0; } }
-    @keyframes tvmSmBot { from { transform: translateY(130%); opacity: 0; } }
-    @keyframes tvmSmTopOut { to { transform: translateY(-130%); opacity: 0; } }
-    @keyframes tvmSmBotOut { to { transform: translateY(130%); opacity: 0; } }
-    @keyframes tvmSmEv { from { transform: translateX(-50%) scale(.3); opacity: 0; } }
-    @keyframes tvmSmMv { from { transform: scale(.6); opacity: 0; } }
-    html.tvm-noanim #tvm-summary * { animation: none !important; }`;
-  (doc.head || doc.documentElement).append(st);
-}
-function showSummary(f, room, ms) {
-  if (!(state.config.pitch && state.config.pitch.matchSummary !== false)) return;
-  if (state.view === 'replay') return;
-  const doc = gameDocument();
-  if (!doc || !doc.body) return;
-  const red = lastScore.red | 0, blue = lastScore.blue | 0;
-  // Un partido sin goles y que casi no se jugó (lo pararon de una) no se resume.
-  // Lo jugado: el reloj del motor (siempre está); el del HUD sólo si no hay otro.
-  const endSec = Number.isFinite(msum.sec) ? Math.floor(msum.sec) : clockSec(matchClock(doc));
-  if (!msum.goals.length && !(endSec >= 30)) return;
-  // Por defecto, el final es el marcador agrandado con FINAL (ver `showFinalBoard`).
-  if (!state.config.pitch.matchFull) { showFinalBoard(doc, red, blue, endSec, ms); return; }
-
-  // Figura.
-  const pts = new Map();
-  const add = (name, team, k, g, a) => {
-    if (!name) return;
-    const e = pts.get(name) || { name, team, pts: 0, g: 0, a: 0 };
-    e.pts += k; e.g += g; e.a += a; if (!e.team) e.team = team;
-    pts.set(name, e);
-  };
-  for (const g of msum.goals) {
-    if (g.own) add(g.scorer, g.scorerTeam, -2, 0, 0);
-    else { add(g.scorer, g.team, 3, 1, 0); add(g.assist, g.team, 2, 0, 1); }
-  }
-  let mvp = null;
-  for (const e of pts.values()) {
-    if (e.pts <= 0) continue;
-    if (!mvp || e.pts > mvp.pts || (e.pts === mvp.pts && e.g > mvp.g)) mvp = e;
-  }
-
-  summaryCss(doc);
-  doc.getElementById('tvm-summary')?.remove();
-  const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const face = (name, cls) => {
-    const ph = summaryPhoto(name);
-    if (ph) { const i = el('img', cls); i.src = ph; i.alt = ''; return i; }
-    return el('i', cls, (String(name || '?')[0] || '?').toUpperCase());
-  };
-  const box = el('div');
-  box.id = 'tvm-summary';
-  box.setAttribute('aria-hidden', 'true');
-
-  const top = el('div', 'top');
-  const crest = el('img');
-  crest.src = assetUrl('crest');
-  crest.alt = '';
-  const mid = el('div', 'mid');
-  mid.append(el('b', null, String(red)), crest, el('b', null, String(blue)));
-  top.append(el('div', 'side r', 'ROJO'), mid, el('div', 'side b', 'AZUL'));
-
-  const bot = el('div', 'bot');
-  const tl = el('div', 'tl');
-  tl.append(el('div', 'ln'));
-  const goals = msum.goals.slice().sort((a, b) => (a.sec || 0) - (b.sec || 0));
-  const last = goals.length ? Math.max(...goals.map((g) => g.sec || 0)) : 0;
-  const total = Math.max(60, Number.isFinite(endSec) ? endSec : 0, last + 15);
-  if (!goals.length) tl.append(el('div', 'none', 'Sin goles'));
-  let lastX = -99, flip = false;
-  goals.slice(0, 14).forEach((g, i) => {
-    const x = Math.min(97, Math.max(3, ((g.sec || 0) / total) * 100));
-    // Dos goles muy juntos: un nombre arriba y otro abajo, para que no se pisen.
-    flip = x - lastX < 9 ? !flip : false;
-    lastX = x;
-    const ev = el('div', `ev ${g.team === 'Blue' ? 'b' : 'r'}${flip ? ' dn' : ''}`);
-    ev.style.left = `${x}%`;
-    ev.style.animationDelay = `${350 + i * 90}ms`;
-    const who = g.scorer || '?';
-    const label = el('span', null, `${who}${g.own ? ' (e/c)' : ''} `);
-    label.append(el('small', null, Number.isFinite(g.sec) ? `${Math.floor(g.sec / 60)}'${String(g.sec % 60).padStart(2, '0')}` : ''));
-    ev.append(face(who, 'av'), label);
-    tl.append(ev);
-  });
-  bot.append(el('div', 'lbl', 'GOLES'), tl);
-  if (mvp) {
-    const mv = el('div', 'mv');
-    const t = el('div');
-    t.append(el('small', null, 'FIGURA'), el('b', null, mvp.name), el('span', null, `${mvp.g} G · ${mvp.a} A`));
-    mv.append(face(mvp.name, 'mav'), t);
-    bot.append(mv);
-  }
-  box.append(top, bot);
-  doc.body.append(box);
-  if (state.config.appearance && state.config.appearance.animations === false) doc.documentElement.classList.add('tvm-noanim');
-
-  let gone = false;
-  const close = () => {
-    if (gone) return;
-    gone = true;
-    doc.removeEventListener('keydown', onKey, true);
-    box.classList.add('out');
-    setTimeout(() => box.remove(), 380);
-  };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  doc.addEventListener('keydown', onKey, true);
-  top.addEventListener('click', close);
-  bot.addEventListener('click', close);
-  setTimeout(close, Number(ms) > 0 ? ms : SUMMARY_MS);
 }
 
 /** «MM:SS» a partir de los segundos de partido, como lo escribe el HUD. */

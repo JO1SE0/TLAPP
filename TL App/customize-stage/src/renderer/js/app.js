@@ -993,12 +993,11 @@ function applyConfig(config) {
   rd.pageTrans = config.appearance.pageTransition || 'rail';
   { const rr = config.appearance.roomRows; const prev = rd.roomRows; if (rr === 'dense' || rr === 'large') rd.roomRows = rr; else delete rd.roomRows; if (prev !== rd.roomRows) { try { if (roomParts) paintRoomWindow(true); } catch (e) { /* aún no hay lista */ } } }
   rd.theme = config.appearance.theme || 'haxtral';
-  if (LAYOUT_IDS.includes(config.appearance.layout)) rd.layout = config.appearance.layout; else delete rd.layout;
+  rd.layout = LAYOUT_IDS.includes(config.appearance.layout) ? config.appearance.layout : 'haxtral';
   if (state.layoutSeen !== rd.layout) {
     state.layoutSeen = rd.layout;
     try { window.HX.layout(); } catch (e) { /* aún no está armado */ }
-    /* Consola arranca en el Inicio; al salir de ella el Inicio se cierra. */
-    try { openHub(rd.layout === 'consola'); } catch (e) { /* aún no está armado */ }
+    try { layoutNowPlaying(); } catch (e) { /* aún no está armado */ }
   }
   if (config.appearance.density === 'compact' || config.appearance.density === 'comfy') rd.density = config.appearance.density; else delete rd.density;
   applyGlass(config.appearance.glass);
@@ -1085,61 +1084,14 @@ function paintPreview() {
   const on = state.view === 'aspecto'
     && ['cancha', 'fichas'].includes(currentTab('aspecto'))
     && !(panel && panel.classList.contains('is-searching'));
-  if (window.HX.on()) { paintHxPreview(box, panel); return; }
-  box.hidden = !on;
-  if (panel) panel.classList.toggle('has-pv', on);
-  pvLayout();
-  watchPvHeight(box, panel);
-  requestAnimationFrame(masonry);
-  markChanged();
-  if (!on || !window.TLPreview || !state.config) return;
-  cancelAnimationFrame(previewFrame);
-  // Con «Comparar» apretado se dibuja lo de fábrica (con tu apodo y tu avatar).
-  const cfg = pvCompare ? factoryLook() : state.config;
-  box.classList.toggle('is-comparing', pvCompare);
-  // En «Fichas y pelota» además van tu ficha y la pelota de cerca, cada una
-  // con su cámara: misma escena, dibujada a su tamaño (no un recorte estirado).
-  const solo = currentTab('aspecto') === 'fichas';
-  box.classList.toggle('has-solo', solo);
-  if (panel) panel.classList.toggle('pv-solo', solo);
-  const sub = $('.pv__head small', box);
-  if (sub) sub.textContent = t(solo ? 'preview.subSolo' : 'preview.sub');
-  previewFrame = requestAnimationFrame(() => {
-    try {
-      // En Cancha se ve la cancha entera (menos zoom) para que se note lo que
-      // cambia; en Fichas, el recorte de cerca de siempre.
-      const cv = document.getElementById('pvCanvas');
-      const tall = solo ? 500 : 620;
-      if (cv.height !== tall) cv.height = tall;
-      window.TLPreview.draw(cv, cfg, solo ? undefined : { w: 690, cx: 0 });
-      const spots = window.TLPreview.SPOTS;
-      if ((solo || window.HX.on()) && spots) {
-        window.TLPreview.draw(document.getElementById('pvMe'), cfg, { w: 96, cx: spots.me.x, cy: spots.me.y - 8 });
-        window.TLPreview.draw(document.getElementById('pvBall'), cfg, { w: 56, cx: spots.ball.x, cy: spots.ball.y });
-      }
-    } catch (e) { box.hidden = true; }
-  });
+  paintHxPreview(box, panel);
 }
 
-/* La vista previa flota en la esquina de abajo a la derecha de la ventana de
-   Personalización, en vez de ocupar todo el ancho arriba de las opciones. Se
-   puede achicar a una pestañita; eso se recuerda en esta PC. */
-var pvLayout = () => {};
-(function floatPreview() {
-  /*
-   * La vista previa no se mueve: con la ventana ancha queda fija en la columna
-   * de la derecha, grande (las opciones se corren a la izquierda); si no entra,
-   * flota abajo a la derecha. El «–» la achica a una pestañita.
-   */
+/* «Comparar»: el botón de la vista previa. */
+(function pvButton() {
   const box = document.getElementById('pv');
-  const card = $('#panel .panel__card');
-  if (!box || !card) return;
-  const panel = card.closest('.panel');
-  card.append(box);
+  if (!box) return;
   const head = $('.pv__head', box);
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'pv__min';
   // «Comparar»: apretado = de fábrica; al soltar vuelve a lo tuyo.
   const cmp = document.createElement('button');
   cmp.type = 'button';
@@ -1165,48 +1117,6 @@ var pvLayout = () => {};
   cmp.addEventListener('blur', () => cmpSet(false));
   cmp.addEventListener('click', (e) => e.stopPropagation());
   head.append(cmp);
-  head.append(btn);
-  try { localStorage.removeItem('tl_pv_spot'); } catch (e) { /* sin storage */ }
-  // Sin pestañita: la vista previa queda siempre grande (lo pidió el club).
-  let min = false;
-  try { localStorage.removeItem('tl_pv_min'); } catch (e) { /* sin storage */ }
-  btn.hidden = true;
-
-  const labels = () => {
-    const en = isEn();
-    const label = min ? (en ? 'Show preview' : 'Mostrar vista previa') : (en ? 'Hide preview' : 'Achicar vista previa');
-    btn.textContent = min ? '+' : '–';
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-  };
-  const layout = () => {
-    const nav = $('#panelNav');
-    const navW = nav && nav.offsetParent ? nav.offsetWidth : 0;
-    // Ancho para opciones + vista previa: se reparte 55/45 y se usa todo.
-    const room = card.clientWidth - navW - 40 - 32 - 32;
-    // Fija y grande al costado siempre que entre: antes pedía tanto ancho que en
-    // la mayoría de las pantallas quedaba flotando chiquita abajo.
-    const pvW = Math.floor(Math.max(290, Math.min(620, room * 0.42)));
-    const docked = room - pvW >= 400;
-    box.classList.toggle('is-docked', docked);
-    panel.classList.toggle('pv-docked', docked);
-    if (docked) {
-      card.style.setProperty('--pv-w', `${pvW}px`);
-      card.style.setProperty('--pv-cw', `${Math.floor(room - pvW)}px`);
-    }
-  };
-  const set = (m) => {
-    min = m;
-    box.classList.toggle('is-min', min);
-    panel.classList.toggle('pv-min', min);
-    labels();
-    layout();
-  };
-  btn.addEventListener('mouseenter', labels);
-  head.style.cursor = 'default';
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(layout)).observe(card);
-  pvLayout = layout;
-  set(min);
 })();
 
 /**
@@ -1865,7 +1775,7 @@ function buildPanelNav() {
       const page = navPage(name);
       if (page) { filterPage(page, ''); paintEmptyState(page, false); }
     }
-    if (window.HX.on() && PANEL_TABS[activa]) { window.HX.side(activa); $('#settingsSearchClear').hidden = true; return; }
+    if (PANEL_TABS[activa]) { window.HX.side(activa); $('#settingsSearchClear').hidden = true; return; }
     let lastGroup = '';
     for (const tab of PANEL_TABS[activa] || []) {
       if (tab.group && tab.group !== lastGroup) {
@@ -1907,7 +1817,7 @@ function buildPanelNav() {
    * secciones CON RESULTADOS de las dos páginas, agrupadas por página y con la
    * cantidad de coincidencias.
    */
-  if (window.HX.on()) window.HX.sideSearch();
+  window.HX.sideSearch();
   for (const name of NAV_PAGES) {
     for (const node of $$('[data-tab]', navPage(name))) node.classList.remove('is-tab-off');
   }
@@ -1969,7 +1879,7 @@ function goToSection(page, sec) {
   const home = target && target.closest('.page[data-page]');
   if (home && PANEL_TABS[home.dataset.page]) page = home.dataset.page;
   if (target && target.dataset.tab) panelTab[page] = target.dataset.tab;
-  if (window.HX.on() && target) { window.HX.goSec(page, sec); return; }
+  if (target) { window.HX.goSec(page, sec); return; }
   setView(page);
   requestAnimationFrame(() => {
     const el = $(`[data-sec="${sec}"]`);
@@ -2095,7 +2005,7 @@ function syncNavSpy() {
 function scheduleNavSpy() {
   if (spyPending) return;
   spyPending = true;
-  requestAnimationFrame(() => { spyPending = false; if (window.HX.on()) window.HX.sideSpy(); syncNavSpy(); });
+  requestAnimationFrame(() => { spyPending = false; window.HX.sideSpy(); syncNavSpy(); });
 }
 
 $('#panelNavList').addEventListener('click', (e) => {
@@ -2350,7 +2260,6 @@ function placeRailInd() {
 window.addEventListener('resize', () => requestAnimationFrame(placeRailInd));
 
 function setView(name) {
-  if (state.hub) openHub(false);
   state.view = name;
   $('#app').dataset.view = name;
   document.documentElement.dataset.view = name;
@@ -2496,7 +2405,7 @@ function paintStage(kind) {
   // El fondo ambiental se apaga cuando hay cancha detrás, no cuando estás en la
   // pestaña Salas: con los paneles encima son cosas distintas.
   document.documentElement.dataset.stage = kind;
-  if (kind === 'game') { if (!window.HX.on()) roomCurtain(); }
+  if (kind === 'game') { /* la cortina la pone HX.reveal */ }
   else requestAnimationFrame(placeRailInd);
   window.HX.schedule();
 }
@@ -2518,8 +2427,6 @@ function setStage(kind) {
   // Al volver al menú reaparece la tarjeta del tema que sigue sonando.
   try { if (kind !== 'game' && npPlaying) setTimeout(() => showNowPlaying(6000), 450); } catch (e) { /* todavía no se armó el cartel */ }
   if (kind === 'browser') setTimeout(showNoticeIfReady, 600);
-  if (kind === 'game' && state.hub) openHub(false);
-  paintNavExtras();
   if (kind === 'browser') {
     // Fuera de una sala no hay nombre que mostrar: si quedara guardado, la
     // próxima sala arrancaría con el nombre de la anterior.
@@ -2674,9 +2581,9 @@ function paintProfCard() {
 }
 if ($('#profCard')) $('#profCard').addEventListener('click', (e) => {
   const card = $('#profCard');
-  // Con el menú compacto (dock, isla, arriba, abajo) no hay lugar para el dorso: abre directo.
+  // Con el menú angosto no hay lugar para el dorso: abre directo.
   const lay = document.documentElement.dataset.layout;
-  if (['haxtral', 'dock', 'island', 'mini', 'top', 'bottom'].includes(lay)) { openProfile(); return; }
+  if (lay === 'haxtral') { openProfile(); return; }
   if (card.classList.contains('is-back') && e.target.closest('[data-open]')) { flipProfCard(); openProfile(); return; }
   flipProfCard();
 });
@@ -3052,7 +2959,7 @@ function renderRooms() {
     players: state.rooms.totalPlayers.toLocaleString('es-AR'),
     rooms: state.rooms.totalRooms.toLocaleString('es-AR')
   });
-  try { paintStatusBar(); if (state.hub) paintHub(); } catch (e) { /* adorno */ }
+  try { paintStatusBar(); } catch (e) { /* adorno */ }
   paintRoomModes();
 
   const list = visibleRooms();
@@ -3719,7 +3626,7 @@ $('#topLastRoom').addEventListener('click', () => {
 function joinRoom(tokenOrLink) {
   const room = (state.rooms.list || []).find((r) => r.token === tokenOrLink);
   // Interfaz nueva: con el nombre ya puesto se entra directo (se cambia desde el perfil).
-  if (window.HX.on() && String(state.config.general.nickname || '').trim()) {
+  if (String(state.config.general.nickname || '').trim()) {
     if (window.HX.holding) return;
     if (window.HX.fullRoom(room)) return;
     doJoin(tokenOrLink);
@@ -5230,8 +5137,6 @@ const PITCH_SWITCHES = {
     { key: 'goalClub', label: 'Festejo de Haxtral', description: 'Lluvia violeta y el logo cuando mete un gol alguien que usa Haxtral.', hint: 'Sólo se activa con jugadores verificados con su clave, así que nadie puede fingirlo.' },
     { key: 'clubKit', label: 'Camiseta de Haxtral', description: 'Si en un equipo hay dos o más que usan Haxtral, ese equipo se ve con su camiseta.', hint: 'Sólo en tu pantalla y sólo con jugadores verificados. Si elegiste colores propios para los equipos, mandan los tuyos.' },
     { key: 'clubArrival', label: 'Llegada de Haxtral', description: 'Un cartel con el logo cuando hay tres o más de Haxtral en la sala.', hint: 'Sale una vez por sala y dura unos segundos.' },
-    { key: 'matchSummary', label: 'Final del partido', description: 'Al terminar, el marcador baja, se agranda en violeta y dice FINAL.', hint: 'Dura unos segundos y vuelve a su lugar.' },
-    { key: 'matchFull', label: 'Resumen completo al final', description: 'En vez del marcador con FINAL: el resultado, cada gol en su minuto y la figura del partido.', hint: 'Dura unos segundos; se cierra tocándolo o con Esc. La figura sale de 3 puntos por gol y 2 por asistencia.' },
     { key: 'possessionBar', label: 'Posesión en el marcador', description: 'Una línea roja y azul abajo del marcador con quién tuvo más la pelota.', hint: 'Se actualiza una vez por segundo y aparece a los pocos segundos de empezar.' },
   ],
   en: [
@@ -5242,8 +5147,6 @@ const PITCH_SWITCHES = {
     { key: 'goalClub', label: 'Haxtral celebration', description: 'Violet rain and the logo when someone on Haxtral scores.', hint: 'Only fires for players verified with their key, so nobody can fake it.' },
     { key: 'clubKit', label: 'Haxtral kit', description: 'If a team has two or more Haxtral players, that team shows its kit.', hint: 'Only on your screen and only with verified members. If you picked your own team colours, yours win.' },
     { key: 'clubArrival', label: 'Haxtral arrival', description: 'A banner with the logo when three or more Haxtral players are in the room.', hint: 'Shows once per room and lasts a few seconds.' },
-    { key: 'matchSummary', label: 'Match end', description: 'When the match ends, the scoreboard drops down, grows in violet and reads FINAL.', hint: 'Lasts a few seconds and goes back to its place.' },
-    { key: 'matchFull', label: 'Full summary at the end', description: 'Instead of the FINAL scoreboard: the score, every goal at its minute and the man of the match.', hint: 'Lasts a few seconds; tap it or press Esc to close. Man of the match: 3 points per goal, 2 per assist.' },
     { key: 'possessionBar', label: 'Possession on the scoreboard', description: 'A red and blue line under the scoreboard showing who had the ball more.', hint: 'Updates once a second and shows up a few seconds into the match.' },
   ]
 };
@@ -6011,7 +5914,7 @@ function renderPitch() {
   // Los aros van con las fichas y los festejos con lo de la partida; la cancha
   // se queda con lo que es de la cancha.
   const RING_KEYS = ['selfRing', 'teamRings'];
-  const GOAL_KEYS = ['goalFlash', 'goalShake', 'goalClub', 'clubKit', 'clubArrival', 'matchSummary', 'matchFull', 'possessionBar'];
+  const GOAL_KEYS = ['goalFlash', 'goalShake', 'goalClub', 'clubKit', 'clubArrival', 'possessionBar'];
   const pitchSwitch = (i) => ({ ...i, value: () => live(i.key) });
   const pitchSave = (item, value) => patchConfig({ pitch: { [item.key]: value } });
   buildSwitches(
@@ -7009,23 +6912,16 @@ $('#spClear').addEventListener('click', () => { $('#spQuery').value = ''; spSear
 window.addEventListener('tl:spotify', () => { if (state.view === 'musica') paintSpotify(); });
 window.addEventListener('tl:track', () => { if (state.view === 'musica') setTimeout(paintSpotify, 60); });
 
-/* «Ahora suena». En el menú: si a la derecha de la lista de salas hay un hueco ancho, es una tarjeta que se queda
-   mientras suena la música; si no hay lugar, es una píldora que se muestra unos segundos al cambiar de tema.
-   Dentro de una sala no hay tarjeta: el tema y los botones quedan en la barra de arriba. */
+/* «Ahora suena»: con la interfaz clásica es una tarjeta fija al pie del menú, mientras suena la
+   música. Con la de Haxtral la música vive en la barra de abajo y esta tarjeta no se ve.
+   Dentro de una sala tampoco: el tema y los botones quedan en la barra de arriba. */
 let npTimer = null;
 let npInfo = { title: '', artist: '', name: '', user: false };
 let npPlaying = false;
 let npProgress = null;
-const NP_CARD_W = 270;
+/** El menú de la clásica le deja lugar abajo sólo mientras la tarjeta está. */
 function layoutNowPlaying() {
-  const el = $('#nowPlaying');
-  const panel = document.querySelector('.rpanel');
-  const gap = panel && panel.offsetParent ? window.innerWidth - panel.getBoundingClientRect().right : 0;
-  const card = gap >= NP_CARD_W + 40;
-  el.classList.toggle('np--card', card);
-  // Con hueco a la derecha de la lista, la tarjeta queda centrada ahí y se queda; si no, flota arriba a la derecha unos segundos.
-  el.style.right = card ? `${Math.round((gap - NP_CARD_W) / 2)}px` : '';
-  return card;
+  document.documentElement.dataset.np = $('#nowPlaying').hidden ? 'off' : 'on';
 }
 const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 function paintNowExtra() {
@@ -7083,8 +6979,8 @@ function showNowPlaying(ms) {
   const el = $('#nowPlaying');
   if (!el || !npInfo.title) return;
   // Dentro de una sala no hay tarjeta (la oculta el CSS); sólo se actualiza la barra.
-  const card = layoutNowPlaying();
   el.hidden = false;
+  layoutNowPlaying();
   // Cada tema nuevo reinicia la animación de entrada.
   el.classList.remove('np--swap');
   void el.offsetWidth;
@@ -7102,13 +6998,8 @@ function hideNowPlaying() {
   el.classList.remove('is-in');
   clearTimeout(npTimer);
   clearInterval(npProgress);
-  npTimer = setTimeout(() => { if (!el.classList.contains('is-in')) el.hidden = true; }, 350);
+  npTimer = setTimeout(() => { if (!el.classList.contains('is-in')) { el.hidden = true; layoutNowPlaying(); } }, 350);
 }
-window.addEventListener('resize', () => {
-  const el = $('#nowPlaying');
-  if (!el || el.hidden) return;
-  layoutNowPlaying();
-});
 window.addEventListener('tl:track', (e) => {
   // Para el resplandor del fondo: sólo importa si suena o no.
   if (e.detail) document.documentElement.dataset.musicPlaying = e.detail.playing ? 'on' : 'off';
@@ -10431,7 +10322,7 @@ function paintUpdateNotice() {
     : phase === 'failed'
       ? t('update.retry')
       : t('update.get'));
-  if (window.HX.on()) {
+  {
     // En la pastilla entra una frase y un botón; el detalle queda en Configuración → Sistema.
     $('#updateNoticeTitle').textContent = done ? window.HX.say('Lista para usar', 'Ready to use') : busy ? window.HX.say('Bajando la versión nueva', 'Downloading the new version') : phase === 'failed' ? window.HX.say('No se pudo bajar', 'Could not download') : window.HX.say('Hay una versión nueva', 'There is a new version');
     setButtonLabel(go, done ? window.HX.say('Reiniciar', 'Restart') : phase === 'failed' ? window.HX.say('Probar de nuevo', 'Try again') : window.HX.say('Bajar', 'Download'));
@@ -13154,7 +13045,7 @@ function paintClubNow(list) {
   const online = (Array.isArray(list) ? list : []).filter((m) => m && !m.trial && m.online);
   state.clubOnline = online.length;
   paintRailGame(online);
-  try { paintStatusBar(); if (state.hub) paintHub(); } catch (e) { /* adorno */ }
+  try { paintStatusBar(); } catch (e) { /* adorno */ }
 }
 if (window.tvm.presence && window.tvm.presence.onRoster) {
   window.tvm.presence.onRoster(paintClubNow);
@@ -13674,27 +13565,9 @@ const LAYOUTS = [
   { id: 'haxtral', es: 'Haxtral', en: 'Haxtral',
     desD: 'La de la app: menú de íconos que se abre solo y la música abajo.', desE: 'The app\u2019s own: icon menu that opens on hover and music at the bottom.' },
   { id: 'classic', es: 'Clásica', en: 'Classic',
-    desD: 'Menú lateral a la izquierda. La de siempre.', desE: 'Side menu on the left. The usual one.' },
-  { id: 'top', es: 'Barra superior', en: 'Top bar',
-    desD: 'Pestañas arriba y todo el ancho para el contenido.', desE: 'Tabs on top and the full width for content.' },
-  { id: 'dock', es: 'Dock flotante', en: 'Floating dock',
-    desD: 'Una píldora abajo al centro, con los íconos.', desE: 'A pill at the bottom centre, icons only.' },
-  { id: 'island', es: 'Isla', en: 'Island',
-    desD: 'Una píldora vertical flotando a la izquierda.', desE: 'A vertical pill floating on the left.' },
-  { id: 'bottom', es: 'Barra inferior', en: 'Bottom bar',
-    desD: 'Pestañas con nombre abajo, como en el celular.', desE: 'Labelled tabs at the bottom, phone style.' },
-  { id: 'mini', es: 'Íconos', en: 'Icons only',
-    desD: 'El menú de siempre pero angosto, sólo íconos.', desE: 'The usual side menu, narrow, icons only.' },
-  { id: 'right', es: 'Lateral derecho', en: 'Right side',
-    desD: 'La clásica, pero con el menú a la derecha.', desE: 'The classic, with the menu on the right.' },
-  { id: 'consola', es: 'Consola', en: 'Console',
-    desD: 'Sin menú: un Inicio con mosaicos grandes, como una consola.', desE: 'No menu: a Home with big tiles, like a console.' },
-  { id: 'comando', es: 'Comando', en: 'Command',
-    desD: 'Sin menú: una paleta (Ctrl+K) para ir a cualquier lado.', desE: 'No menu: a palette (Ctrl+K) to go anywhere.' },
-  { id: 'radial', es: 'Radial', en: 'Radial',
-    desD: 'Un botón en la esquina que abre los destinos en abanico.', desE: 'A corner button that fans the destinations out.' }
+    desD: 'Menú con nombres siempre a la vista, la lista como tabla y la música al costado.', desE: 'Labelled menu always visible, rooms as a table and music on the side.' }
 ];
-const LAYOUT_IDS = ['haxtral', 'top', 'dock', 'mini', 'right', 'island', 'bottom', 'consola', 'comando', 'radial'];
+const LAYOUT_IDS = LAYOUTS.map((l) => l.id);
 function paintLayout() {
   const host = $('#layoutCards');
   if (!host || !state.config) return;
@@ -13809,226 +13682,7 @@ function paintStatusBar() {
   if (!statusTimer) statusTimer = setInterval(paintStatusBar, 30000);
 }
 
-/* ── Navegación alternativa: Inicio (Consola) y paleta (Comando) ─────────────
- * Dos interfaces sin menú lateral. Las dos hacen lo mismo que el menú de
- * siempre —llaman al clic del botón del riel, que es quien sabe cambiar de
- * pantalla— así que no hay una segunda lógica de navegación que mantener. */
-const NAV_DESTS = [
-  { view: 'play', es: 'Salas', en: 'Rooms' },
-  { view: 'replays', es: 'Replays', en: 'Replays' },
-  { view: 'musica', es: 'Música', en: 'Music' },
-  { view: 'aspecto', es: 'Personalización', en: 'Personalization' },
-  { view: 'ajustes', es: 'Configuración', en: 'Settings' },
-  { view: 'informes', es: 'Informes', en: 'Reports', only: 'reports' },
-  { view: 'hostear', es: 'Hostear', en: 'Host', only: 'host' }
-];
-/** Los destinos que esta persona puede ver (las que dependen de la clave). */
-const navDests = () => NAV_DESTS.filter((d) => !d.only || (state.access && state.access[d.only]));
-function layoutIs(id) { return document.documentElement.dataset.layout === id; }
-function navIcon(view) {
-  const src = document.querySelector(`#rail [data-view="${view}"] svg`);
-  return src ? src.cloneNode(true) : document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-}
-function goView(view) {
-  const b = document.querySelector(`#rail [data-view="${view}"]`);
-  if (b) b.click();
-}
-state.hub = false;
 state.clubOnline = null;
-
-function hubSub(view, en) {
-  if (view === 'play') {
-    const r = state.rooms;
-    return r && r.totalRooms ? `${Number(r.totalPlayers).toLocaleString('es-AR')} ${en ? 'players' : 'jugadores'} · ${Number(r.totalRooms).toLocaleString('es-AR')} ${en ? 'rooms' : 'salas'}` : (en ? 'Find a room' : 'Buscá una sala');
-  }
-  if (view === 'replays') {
-    const n = state.replays && Array.isArray(state.replays.items) ? state.replays.items.length : null;
-    return n === null ? (en ? 'Your library' : 'Tu biblioteca') : `${n} replays`;
-  }
-  if (view === 'musica') return en ? 'Songs, volume and your own tracks' : 'Temas, volumen y tus canciones';
-  if (view === 'hostear') return hostSt && hostSt.running ? (en ? 'Room live' : 'Sala en el aire') : (en ? 'Your room, your rules' : 'Tu sala, con tus reglas');
-  if (view === 'informes') return en ? 'From any replay' : 'Desde cualquier replay';
-  if (view === 'aspecto') return en ? 'Theme, colours and layout' : 'Tema, colores e interfaz';
-  return en ? 'Client, network and controls' : 'Cliente, red y controles';
-}
-
-function paintHub() {
-  const grid = $('#hubGrid');
-  if (!grid || !state.config) return;
-  const en = isEn();
-  $('#hubTitle').textContent = en ? 'Home' : 'Inicio';
-  const nick = state.config.general && state.config.general.nickname;
-  $('#hubSub').textContent = nick ? (en ? `Welcome, ${nick}` : `Bienvenido, ${nick}`) : (en ? 'Pick where to go' : 'Elegí a dónde ir');
-  const nTiles = navDests().length;
-  $('#hubHint').textContent = en ? `Arrow keys + Enter, or numbers 1–${nTiles}. Esc to go back.` : `Flechas y Enter, o los números 1 a ${nTiles}. Esc para volver.`;
-  const tiles = [];
-  const last = $('#lastRoom');
-  if (last && !last.hidden) {
-    tiles.push({ wide: true, title: en ? 'Back to your last room' : 'Volver a tu última sala', sub: ($('#lastRoomName').textContent || '').trim(), icon: last.querySelector('svg') && last.querySelector('svg').cloneNode(true), run: () => last.click() });
-  }
-  navDests().forEach((d, i) => tiles.push({ title: en ? d.en : d.es, sub: hubSub(d.view, en), icon: navIcon(d.view), key: String(i + 1), run: () => goView(d.view) }));
-  const cap = $('#captainBtn');
-  if (cap && !cap.hidden) tiles.push({ title: en ? 'Admin' : 'Admin', sub: en ? 'Haxtral admin' : 'Administración de Haxtral', icon: cap.querySelector('svg') && cap.querySelector('svg').cloneNode(true), run: () => cap.click() });
-  grid.replaceChildren(...tiles.map((tile, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tile' + (tile.wide ? ' tile--wide' : '');
-    b.style.setProperty('--i', String(i));
-    const ico = document.createElement('span');
-    ico.className = 'tile__ico';
-    if (tile.icon) ico.append(tile.icon);
-    const txt = document.createElement('span');
-    txt.className = 'tile__txt';
-    const t1 = document.createElement('b');
-    t1.textContent = tile.title;
-    const t2 = document.createElement('small');
-    t2.textContent = tile.sub || '';
-    txt.append(t1, t2);
-    b.append(ico, txt);
-    if (tile.key) { const k = document.createElement('kbd'); k.textContent = tile.key; b.append(k); b.dataset.key = tile.key; }
-    b.addEventListener('click', () => { tile.run(); });
-    return b;
-  }));
-}
-
-function openHub(on) {
-  const hub = $('#hub');
-  if (!hub) return;
-  state.hub = !!on && layoutIs('consola') && state.stage !== 'game';
-  hub.hidden = !state.hub;
-  document.documentElement.dataset.hub = state.hub ? 'on' : 'off';
-  if (state.hub) {
-    paintHub();
-    if (!(state.replays && Array.isArray(state.replays.items))) { try { loadReplays(); } catch (e) { /* sin lista */ } }
-    const first = $('#hubGrid button');
-    if (first) first.focus({ preventScroll: true });
-  }
-  paintNavExtras();
-}
-
-/** El botón «Inicio» (Consola) y la pastilla de la paleta (Comando). */
-function paintNavExtras() {
-  const en = isEn();
-  const outside = state.stage !== 'game';
-  const hb = $('#hubBtn');
-  if (hb) {
-    hb.hidden = !(layoutIs('consola') && !state.hub && outside);
-    hb.textContent = en ? '⌂  Home' : '⌂  Inicio';
-  }
-  const cp = $('#cmdPill');
-  if (cp) {
-    cp.hidden = !(layoutIs('comando') && outside);
-    $('#cmdPillText').textContent = en ? 'Go to…' : 'Ir a…';
-  }
-}
-$('#hubBtn').addEventListener('click', () => openHub(true));
-$('#cmdPill').addEventListener('click', () => openCmd(true));
-
-/* La paleta. Filtra por lo que escribas (sin tildes ni mayúsculas). */
-const cmdState = { open: false, items: [], idx: 0 };
-const fold = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-function cmdEntries() {
-  const en = isEn();
-  const out = navDests().map((d) => ({ label: en ? d.en : d.es, hint: en ? 'Go to' : 'Ir a', icon: navIcon(d.view), run: () => goView(d.view) }));
-  const last = $('#lastRoom');
-  if (last && !last.hidden) out.unshift({ label: en ? 'Back to your last room' : 'Volver a tu última sala', hint: ($('#lastRoomName').textContent || '').trim(), icon: last.querySelector('svg') && last.querySelector('svg').cloneNode(true), run: () => last.click() });
-  out.push({ label: en ? 'Create a room' : 'Crear sala', hint: en ? 'Action' : 'Acción', run: () => { goView('play'); const c = $('#actCreate'); if (c) c.click(); } });
-  out.push({ label: en ? 'Open replays folder' : 'Abrir carpeta de replays', hint: en ? 'Action' : 'Acción', run: () => { tvm.replays.openFolder(); } });
-  out.push({ label: en ? 'Toggle full screen' : 'Pantalla completa', hint: 'F11', run: () => { tvm.window.toggleFullscreen(); } });
-  const cur = (state.config && state.config.appearance.layout) || 'classic';
-  for (const l of LAYOUTS) {
-    if (l.id === cur) continue;
-    out.push({ label: `${en ? 'Interface' : 'Interfaz'}: ${en ? l.en : l.es}`, hint: en ? 'Change layout' : 'Cambiar interfaz', run: () => patchConfig({ appearance: { layout: l.id } }) });
-  }
-  return out;
-}
-
-function paintCmd() {
-  const q = fold($('#cmdkInput').value.trim());
-  cmdState.items = cmdEntries().filter((e) => !q || fold(`${e.label} ${e.hint}`).includes(q));
-  cmdState.idx = Math.min(cmdState.idx, Math.max(0, cmdState.items.length - 1));
-  const list = $('#cmdkList');
-  if (!cmdState.items.length) {
-    const li = document.createElement('li');
-    li.className = 'cmdk__empty';
-    li.textContent = isEn() ? 'Nothing found' : 'No hay nada con eso';
-    list.replaceChildren(li);
-    return;
-  }
-  list.replaceChildren(...cmdState.items.map((e, i) => {
-    const li = document.createElement('li');
-    li.className = 'cmdk__item' + (i === cmdState.idx ? ' is-on' : '');
-    li.dataset.i = String(i);
-    const ico = document.createElement('span');
-    ico.className = 'cmdk__ico';
-    if (e.icon) ico.append(e.icon);
-    const lab = document.createElement('b');
-    lab.textContent = e.label;
-    const hint = document.createElement('small');
-    hint.textContent = e.hint || '';
-    li.append(ico, lab, hint);
-    return li;
-  }));
-  const on = list.querySelector('.is-on');
-  if (on) on.scrollIntoView({ block: 'nearest' });
-}
-
-function openCmd(on) {
-  cmdState.open = !!on;
-  $('#cmdk').hidden = !on;
-  if (on) {
-    $('#cmdkInput').value = '';
-    $('#cmdkInput').placeholder = isEn() ? 'Where to? Type a destination or an action…' : '¿A dónde? Escribí un destino o una acción…';
-    cmdState.idx = 0;
-    paintCmd();
-    $('#cmdkInput').focus();
-  }
-}
-function runCmd(i) {
-  const e = cmdState.items[i];
-  if (!e) return;
-  openCmd(false);
-  e.run();
-}
-$('#cmdkInput').addEventListener('input', () => { cmdState.idx = 0; paintCmd(); });
-$('#cmdkScrim').addEventListener('mousedown', () => openCmd(false));
-$('#cmdkList').addEventListener('click', (e) => {
-  const li = e.target.closest('[data-i]');
-  if (li) runCmd(Number(li.dataset.i));
-});
-$('#cmdkInput').addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowDown') { e.preventDefault(); cmdState.idx = Math.min(cmdState.items.length - 1, cmdState.idx + 1); paintCmd(); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); cmdState.idx = Math.max(0, cmdState.idx - 1); paintCmd(); }
-  else if (e.key === 'Enter') { e.preventDefault(); runCmd(cmdState.idx); }
-});
-
-window.addEventListener('keydown', (e) => {
-  if (cmdState.open && e.key === 'Escape') { e.preventDefault(); openCmd(false); return; }
-  if (layoutIs('comando') && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
-    e.preventDefault();
-    openCmd(!cmdState.open);
-    return;
-  }
-  if (!state.hub) return;
-  if (e.key === 'Escape') { e.preventDefault(); openHub(false); return; }
-  const tiles = $$('#hubGrid .tile');
-  if (!tiles.length) return;
-  const at = tiles.indexOf(document.activeElement);
-  const cols = tiles.length > 1 && getComputedStyle($('#hubGrid')).gridTemplateColumns.split(' ').length || 1;
-  let next = -1;
-  if (e.key === 'ArrowRight') next = at + 1;
-  else if (e.key === 'ArrowLeft') next = at - 1;
-  else if (e.key === 'ArrowDown') next = at + cols;
-  else if (e.key === 'ArrowUp') next = at - cols;
-  else if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
-    const t = tiles.find((x) => x.dataset.key === e.key);
-    if (t) { e.preventDefault(); t.click(); }
-    return;
-  }
-  if (next >= 0) { e.preventDefault(); tiles[Math.max(0, Math.min(tiles.length - 1, next))].focus(); }
-}, true);
-
 
 /* Opacidad del vidrio: los paneles dejan ver lo de atrás (sin desenfoque, que cuesta). */
 function applyGlass(v) {
@@ -14587,7 +14241,7 @@ function spanOf(el) {
 function masonry() {
   const panel = $('#panel');
   if (!panel) return;
-  const wide = window.innerWidth >= 1560 && !window.HX.on();
+  const wide = false;
   for (const inner of panel.querySelectorAll('.page__inner')) {
     const page = inner.closest('.page');
     const secs = [...inner.children].filter((el) => el.classList.contains('sec') && el.getClientRects().length);

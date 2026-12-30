@@ -2799,7 +2799,7 @@ const QUICK_KEYS = {
   perf: { view3d: 'bool', vertical: 'bool', flatGraphics: 'bool' },
   pitch: { mirror: ['off', 'red', 'blue'], ball3d: 'bool', clubKit: 'bool', clubGlow: 'bool', peerFx: 'bool', plainKits: 'bool', minimap: 'bool',
     miniSize: [0.6, 1.6], miniCorner: ['br', 'bl', 'tl'], miniOpacity: [0.3, 1], miniStyle: ['grass', 'dark', 'lines'],
-    miniFade: 'bool', miniClub: 'bool', miniBigMe: 'bool', miniBigBall: 'bool', matchSummary: 'bool', matchFull: 'bool',
+    miniFade: 'bool', miniClub: 'bool', miniBigMe: 'bool', miniBigBall: 'bool',
     possessionBar: 'bool' },
   visual: {
     discSize: [0.6, 1.6], teamColors: ['room', 'mine'], ballSize: [0.6, 1.8], softShadows: 'bool', discOutline: 'color',

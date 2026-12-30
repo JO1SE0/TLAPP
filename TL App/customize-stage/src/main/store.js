@@ -653,10 +653,6 @@ const DEFAULTS = {
     miniBigBall: false,
     /** Cartel con el escudo cuando hay 3+ socios en la sala. */
     clubArrival: true,
-    /** Resumen al final del partido: resultado, goles en su minuto y la figura. */
-    matchSummary: true,
-    /** Al terminar: el resumen completo (franja con goles y figura) en vez del marcador con FINAL. */
-    matchFull: false,
     /** Línea de posesión en el borde de abajo del marcador. */
     possessionBar: true,
     /**
@@ -928,8 +924,8 @@ function migrate(stored) {
   // cuadro dibujado) y las teclas propias siguen respondiendo al instante.
   if (!(next.version >= 28) && next.perf) next.perf.lightSim = true;
 
-  // v30: la interfaz «Vitrina» se retiró. Quien la tenía vuelve a la clásica.
-  if (next.appearance && next.appearance.layout === 'vitrina') next.appearance.layout = 'classic';
+  // Quedaron dos: la de Haxtral y la clásica. Quien tenía otra pasa a la de Haxtral.
+  if (next.appearance && !['haxtral', 'classic'].includes(next.appearance.layout)) next.appearance.layout = 'haxtral';
 
   // v31: la forma de entrada de la fila pasó de Vidrio a Galaxia. El config guardado
   // tiene 'glass' aunque nadie lo haya elegido, así que se pasa una vez.
@@ -972,6 +968,9 @@ function migrate(stored) {
   if (!(next.version >= 37) && next.appearance) {
     next.appearance = { ...next.appearance, layout: 'haxtral', theme: 'haxtral', sparks: false, roomRows: 'normal' };
   }
+
+  // El cartel y el resumen al terminar el partido se sacaron.
+  if (next.pitch) { delete next.pitch.matchSummary; delete next.pitch.matchFull; }
 
   next.version = 37;
   return next;

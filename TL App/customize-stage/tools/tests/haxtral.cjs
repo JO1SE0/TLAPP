@@ -76,7 +76,7 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
       state.config.appearance.layout = 'haxtral'; applyConfig(state.config); await w(60);
       return { a, b, c: [par('#hideLocked'), par('#roomSort')] };
     });
-    check('filtros: van al panel y vuelven a su barra con otra interfaz', f.a[0] === 'hxpop' && f.a[2] === 'notestack' && f.b[0] === 'rtoolbar' && f.b[1] === 'rtoolbar' && f.b[2] && f.c[0] === 'hxpop', JSON.stringify(f));
+    check('filtros: van al panel y vuelven a su barra con otra interfaz', f.a[0] === 'hxpop' && f.a[2] === 'notestack' && f.b[0] === 'rtoolbar' && f.b[1] === 'rtoolbar' && f.c[0] === 'hxpop', JSON.stringify(f));
 
     const v = await p.evaluate(async () => {
       const w = (ms) => new Promise((r) => setTimeout(r, ms)), seen = (q) => { const e = document.querySelector(q); return !!(e && e.offsetWidth); };
@@ -93,6 +93,42 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
     await p.close();
   }
 
+  // Dos interfaces, y pasar de una a la otra no deja nada roto
+  {
+    const { p, errs } = await open({ width: 1920, height: 1080 });
+    const r = await p.evaluate(async () => {
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)), $q = (q) => document.querySelector(q), rect = (q) => $q(q).getBoundingClientRect(), o = {};
+      const s = $q('#splash'); if (s) s.remove(); $q('#startForm').requestSubmit(); await w(1500);
+      const lay = async (l) => { state.config.appearance.layout = l; applyConfig(state.config); await w(150); };
+      // Las ventanas y las páginas tienen que verse igual con las dos.
+      const look = async () => {
+        const out = {}, css = (q) => { const e = $q(q), c = getComputedStyle(e); return [c.backgroundColor, c.backgroundImage.length, c.borderRadius, c.fontSize, c.color, c.display].join(); };
+        openProfile(); await w(80); out.perfil = css('#profileModal .profile__card'); closeProfile();
+        $q('#actCreate').click(); await w(80); out.crear = css('#createModal .modal__card'); document.querySelectorAll('.modal').forEach((m) => { m.hidden = true; });
+        for (const v of ['aspecto', 'ajustes', 'hostear', 'replays']) { setView(v); await w(80); out[v] = css('#panel .panel__card'); }
+        out.titulo = css('.hxptitle'); setView('play'); toast('Aviso ' + Math.random(), 'ok', { label: 'Ver', run() {} }); await w(40); out.aviso = css('.toast'); document.querySelectorAll('.toast').forEach((t) => t.remove());
+        return JSON.stringify(out);
+      };
+      const a = await look(); await lay('classic'); const b = await look(); o.igual = a === b; if (!o.igual) o.dif = [a, b];
+      const l = rect('.browser__shell'), rail = rect('#rail');
+      o.ancho = l.left <= rail.right + 2 && innerWidth - l.right < 4;
+      const items = [...document.querySelectorAll('#rail .railitem')].filter((e) => e.offsetHeight).map((e) => e.getBoundingClientRect());
+      o.menu = items.length >= 5 && items[0].top - rect('#profCard').bottom < 30 && items.every((e, i) => !i || e.top - items[i - 1].bottom < 12);
+      window.dispatchEvent(new CustomEvent('tl:track', { detail: { playing: true, title: 'Tema', artist: 'Alguien', name: 'x' } })); await w(500);
+      const np = rect('#nowPlaying'); o.musica = np.height > 60 && np.right <= rail.right && np.top > items[items.length - 1].bottom;
+      o.filtros = $q('#hideLocked').parentElement.className === 'rtoolbar' && !$q('.hxmus').offsetHeight;
+      await lay('haxtral'); o.vuelve = $q('.hxmus').offsetHeight > 0 && !$q('#nowPlaying').offsetHeight && (await look()) === a;
+      await lay('dock'); o.vieja = document.documentElement.dataset.layout === 'haxtral';
+      o.tarjetas = [...document.querySelectorAll('#layoutCards [data-lay]')].map((e) => e.dataset.lay).join();
+      return o;
+    });
+    check('interfaces: quedan dos, y una guardada de antes pasa a Haxtral', r.tarjetas === 'haxtral,classic' && r.vieja, JSON.stringify(r));
+    check('interfaces: ventanas y páginas iguales en las dos', r.igual && r.vuelve, JSON.stringify(r));
+    check('clásica: sin huecos (lista a lo ancho, menú junto, música al pie)', r.ancho && r.menu && r.musica && r.filtros, JSON.stringify(r));
+    check('cambiar de interfaz sin errores', errs.length === 0, errs.join(' | '));
+    await p.close();
+  }
+
   // Personalización y Configuración: índice, sección y vista previa
   {
     const { p, errs } = await open({ width: 1920, height: 1080 });
@@ -102,12 +138,15 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
       setView('aspecto'); await w(300);
       o.ancho = $q('.page[data-page=aspecto] .page__inner').getBoundingClientRect().width;
       goToSection('aspecto', 'trazos'); await w(400);
-      o.marca = [...document.querySelectorAll('.hxn.is-on')].map((e) => e.dataset.sec).join(); o.linea = !!$q('[data-sec=trazos] .row').offsetHeight;
+      o.marca = [...document.querySelectorAll('.hxs.is-on')].map((e) => e.dataset.part).join(); o.linea = !!$q('[data-sec=trazos] .row').offsetHeight;
       const star = $q('[data-sec=trazos] .favstar'); star.click();
-      $q('.hxn[data-mode=fav]').click(); await w(200);
-      const vis = [...document.querySelectorAll('.page[data-page=aspecto] .sec .row')].filter((e) => e.offsetHeight);
-      o.fav = vis.length === 1 && vis[0].contains(star) && $q('.hxn[data-mode=fav] i').textContent === '1'; star.click();
-      $q('.hxn[data-go=fichas]').click(); await w(200);
+$q('.hxq__b[data-mode=fav]').click(); await w(200);
+      const cards = [...document.querySelectorAll('.hxlist .hxt')], row = star.closest('.row');
+      o.fav = cards.length === 1 && ![...document.querySelectorAll('.page[data-page=aspecto] .sec')].some((e) => e.offsetHeight) && $q('.hxq__b[data-mode=fav] i').textContent === '1' && !!cards[0].querySelector('small').textContent;
+      cards[0].click(); await w(400); const rr = row.getBoundingClientRect(); o.lleva = rr.height > 0 && rr.top > 100 && rr.bottom < innerHeight && row.classList.contains('is-flash') && !$q('.hxlist');
+      o.titulos = parseFloat(getComputedStyle($q('.hxcat h2')).fontSize) > 1.5 * parseFloat(getComputedStyle($q('[data-sec=trazos] .sec__title')).fontSize) && $q('.hxcat h2').textContent === 'Cancha';
+      star.click();
+      $q('.hxg__b[data-go=fichas]').click(); await w(200);
       const a = $q('.page[data-page=aspecto]').getBoundingClientRect(), b = $q('#pvCanvas').getBoundingClientRect();
       o.pv = b.left >= a.right - 20 && b.width > 300 && [...document.querySelectorAll('#pv figcaption')].every((c) => c.getBoundingClientRect().top >= c.previousElementSibling.getBoundingClientRect().bottom - 1);
       const i = $q('#settingsSearch'); i.value = 'color'; i.dispatchEvent(new Event('input', { bubbles: true })); await w(200); o.busca = !$q('#pv').offsetHeight && document.querySelectorAll('.pnav__i').length > 3;
@@ -118,7 +157,7 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
     });
     check('ajustes: ancho cómodo, sin estirar', r.ancho > 500 && r.ancho < 860, String(r.ancho));
     check('ajustes: el índice lleva a cada sección y la marca', r.marca === 'trazos' && r.linea && r.teclas && r.repite, JSON.stringify(r));
-    check('ajustes: Favoritos junta las opciones con sus controles', r.fav, JSON.stringify(r));
+    check('ajustes: Favoritos muestra los títulos, y al tocar uno te lleva', r.fav && r.lleva && r.titulos, JSON.stringify(r));
     check('ajustes: vista previa al costado y con el texto aparte', r.pv && r.busca, JSON.stringify(r));
     check('ajustes sin errores', errs.length === 0, errs.join(' | '));
     await p.close();

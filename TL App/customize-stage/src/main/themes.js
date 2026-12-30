@@ -229,7 +229,7 @@ const BUILT_IN = {
   clasico: {
     // «Clásico» ya es el violeta de la app: con el mismo nombre no se sabía cuál era cuál.
     label: 'HaxBall original',
-    description: 'HaxBall tal cual, sin tocar. La app queda oscura.',
+    description: 'La cancha, el marcador y el chat de HaxBall tal cual. La app queda oscura.',
     dark: true,
     bg: '#0c0c0f', bg1: '#131317', panel: '#1a1a20', panelTop: '#22222a',
     field: '#0a0a0d',
