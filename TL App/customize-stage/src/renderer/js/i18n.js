@@ -13,7 +13,7 @@
 const STRINGS = {
   es: {
     'ball.3d': 'Pelota 3D',
-    'ball.3dHelp': 'Sombreado y rotación al moverse. Funciona con la pelota normal o tu imagen. Sólo lo ves vos; no cambia la física. Cuesta algo de FPS (más con una imagen propia); si vas justo, dejalo apagado.',
+    'ball.3dHelp': 'Gira y tiene sombra al moverse. Gasta algo de FPS: si vas justo, dejala apagada.',
     'account.settingsInfo': 'Los ajustes y las identidades de HaxBall se guardan sólo en esta PC. Haxtral no inicia sesión ni sincroniza cuentas de Discord.',
     'nav.personalize': 'Personalización',
     'nav.config': 'Configuración',
@@ -62,7 +62,7 @@ const STRINGS = {
     'account.subtitle': 'Quién sos en las salas y qué ven los demás de vos.',
 
     'perf.profile': 'Perfil',
-    'perf.profileHelp': 'Un punto de partida. Todo lo que cambia se puede tocar acá abajo, uno por uno.',
+    'perf.profileHelp': 'Un punto de partida. Después podés cambiar cada cosa por separado.',
     'perf.preset.calidad': 'Calidad',
     'perf.preset.calidadHelp': 'Todo lo que se ve, sin recortes de dibujo.',
     'perf.preset.equilibrado': 'Equilibrado',
@@ -77,7 +77,7 @@ const STRINGS = {
     'det.sub.menu': 'Piezas del menú',
     'anim.sub.moments': 'Momentos',
     'anim.sub.menu': 'En el menú',
-    'perf.graphicsAdv': 'Placa de video (avanzado)',
+    'perf.graphicsAdv': 'Placa de video',
     'perf.graphicsAdvDesc': 'Se tocan una vez y piden reiniciar. Si no sabés qué hacen, dejalos como están.',
     'perf.graphics': 'Gráficos',
     'perf.view3d': 'Vista de la cancha',
@@ -91,7 +91,7 @@ const STRINGS = {
 
     'settings.config': 'Configuración',
     'settings.resolution': 'Resolución del juego',
-    'settings.resHint': 'Con un tamaño elegido, la cancha se dibuja a esa resolución y se estira hasta llenar la ventana; la ventana no cambia.',
+    'settings.resHint': 'La cancha se dibuja a ese tamaño y se estira hasta llenar la ventana.',
     'settings.resDefaultTag': 'Por defecto',
     'settings.resAuto': 'Como la ventana (sin estirar)',
     'settings.resTooBig': 'no entra en esta pantalla',
@@ -496,7 +496,7 @@ const STRINGS = {
     'look.selfTrailHelp': 'Una estela corta de color detrás de tu disco.',
     'look.selfTrailColor': 'Color de la cola',
     'look.teamColors': 'Colores de los equipos',
-    'look.teamColorsHelp': 'Sólo en tu pantalla: cambia el rojo y el azul de las fichas, el marcador y las listas. A la sala no le llega nada.',
+    'look.teamColorsHelp': 'Cambia el rojo y el azul de fichas, marcador y listas. Sólo lo ves vos.',
     'look.tc.room': 'Los de la sala',
     'look.tc.mine': 'Los míos',
     'look.teamRed': 'En vez del rojo',

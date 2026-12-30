@@ -117,45 +117,67 @@
     J.box.dataset.step = String(i);
     J.box.querySelector('.hxjoin__step').replaceChildren(el('span', '', STEPS()[i]));
   }
-  /** Desde dónde sale la barra: el renglón de la sala, la barra del link o «Última sala». */
+  /*
+   * El dibujo de la espera: los tuyos se la pasan. Conectando con HaxBall, atrás; con el
+   * host, ya en ataque; y cuando entrás, al arco. Cada pase sale de donde está la pelota,
+   * así que nunca salta. Se corta solo cuando el cartel se va.
+   */
+  const MEN = [[78, 62], [78, 150], [178, 106], [282, 52], [282, 160]], WAY = [[0, 1, 2], [2, 3, 4]];
+  function scene() {
+    const box = el('div', 'hxjs'); box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<svg viewBox="0 0 460 210"><path pathLength="1" d="M20 18H424V192H20Z"/><path pathLength="1" d="M222 18V192"/><path pathLength="1" d="M192 105a30 30 0 1 0 60 0a30 30 0 1 0 -60 0"/><path pathLength="1" d="M424 70H446V140H424"/><path pathLength="1" d="M424 48H360V162H424"/></svg>';
+    const put = (n, [x, y]) => { n.style.transform = `translate(${x}px, ${y}px)`; return n; };
+    const men = MEN.map((q) => { const m = put(el('i'), q); box.append(m); return m; });
+    const gk = put(el('i', 'b'), [408, 105]); box.append(gk, put(el('i', 'b'), [330, 106]));
+    const ball = put(el('i', 'p'), [MEN[0][0] + 22, MEN[0][1]]); box.append(ball);
+    let at = 0, pos = [MEN[0][0] + 22, MEN[0][1]], over = false;
+    const kick = (i) => { men[i].classList.add('is-kick'); setTimeout(() => men[i].classList.remove('is-kick'), 130); };
+    const move = (to, ms) => { const a = ball.animate([{ transform: `translate(${pos[0]}px, ${pos[1]}px)` }, { transform: `translate(${to[0]}px, ${to[1]}px)` }], { duration: ms, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' }); pos = to; return a; };
+    const next = () => {
+      if (over || !box.isConnected) return;
+      const way = WAY[J.box && J.box.dataset.step === '1' ? 1 : 0], k = way.indexOf(at), to = way[(k + 1) % way.length], [x, y] = MEN[to];
+      kick(at);
+      // La recibe en el borde de la ficha, del lado de donde viene.
+      const dx = x - pos[0], dy = y - pos[1], d = Math.hypot(dx, dy) || 1, end = [Math.round(x - dx / d * 25), Math.round(y - dy / d * 25)];
+      at = to;
+      move(end, 200 + d * 1.6).onfinish = () => setTimeout(next, 130);
+    };
+    if (!still()) setTimeout(next, 420);
+    box.shoot = () => { over = true; if (still()) return; kick(at); move([440, 88], 200); gk.animate([{ transform: 'translate(408px, 105px)' }, { transform: 'translate(406px, 128px)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' }); };
+    return box;
+  }
+  /** Desde dónde sale el cartel: el renglón de la sala, la barra del link o «Última sala». */
   function joinStart(room, name) {
+    // «Otra pestaña» ya lo mostró mientras la pestaña se abría.
+    if (J.hold && J.token && room && J.token === room.token) return true;
     joinEnd();
     const box = el('div', 'hxjoin');
     box.setAttribute('role', 'status');
     const cancel = el('button', 'hxjoin__x', say('Cancelar', 'Cancel')); cancel.type = 'button';
     cancel.addEventListener('click', () => cancelConnecting());
     const line = el('div', 'hxjoin__in');
-    line.append(el('span', 'hxspin'));
-    if (room && typeof flagElement === 'function') line.append(flagElement(room.country));
-    line.append(el('b', 'hxjoin__name', name || say('Sala por link', 'Room by link')), el('span', 'hxjoin__step'), cancel);
-    box.append(el('i', 'hxjoin__fill'), line);
+    if (room && typeof flagElement === 'function') { const fl = el('span', 'hxjoin__fl'); fl.append(flagElement(room.country)); line.append(fl); }
+    const pasos = el('span', 'hxjoin__pasos'); pasos.append(el('u'), el('u'), el('u'));
+    line.append(el('b', 'hxjoin__name', name || say('Sala por link', 'Room by link')), el('span', 'hxjoin__step'), cancel, pasos);
+    box.append(scene(), line);
+    box.classList.add('hxjoin--mid');
     const src = room && [...document.querySelectorAll('.rrow')].find((r) => r.dataset.token === room.token);
-    const area = src && document.getElementById('roomList').getBoundingClientRect();
-    const r = src && src.getBoundingClientRect();
-    const seen = r && r.height && r.top >= area.top - 4 && r.bottom <= area.bottom + 4;
     const veil = el('div', 'hxveil');
     document.body.append(veil, box);
-    if (seen) {
-      Object.assign(box.style, { left: `${r.left - 4}px`, top: `${r.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px` });
-    } else {
-      box.classList.add('hxjoin--mid');
-      const o = J.from && J.from.isConnected && J.from.getBoundingClientRect();
-      if (o && o.width && !still()) {
-        const b = box.getBoundingClientRect();
-        box.animate([
-          { left: `${o.left}px`, top: `${o.top}px`, width: `${o.width}px`, height: `${o.height}px`, margin: '0' },
-          { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, margin: '0' }
-        ], { duration: 420, easing: 'cubic-bezier(.5,0,.15,1)' });
-      }
+    // Sale del renglón (o de la barra del link) y crece hasta el medio.
+    const from = src && src.offsetHeight ? src : J.from && J.from.isConnected ? J.from : null;
+    if (from && !still()) {
+      const o = from.getBoundingClientRect(), b = box.getBoundingClientRect();
+      box.animate([{ opacity: 0, transform: `translate(${Math.round(o.left + o.width / 2 - b.left - b.width / 2)}px, calc(-50% + ${Math.round(o.top + o.height / 2 - b.top - b.height / 2)}px)) scale(.4)` }, { opacity: 1, offset: .35 }, { opacity: 1, transform: 'translateY(-50%)' }], { duration: 380, easing: 'cubic-bezier(.3,0,.1,1)' });
     }
     J.from = null;
-    J.box = box; J.veil = veil; J.hold = true; J.ready = false;
+    J.box = box; J.veil = veil; J.hold = true; J.ready = false; J.token = room ? room.token : '';
     document.documentElement.dataset.joining = '1';
     setStep(0);
     return true;
   }
   function joinEnd() {
-    clearTimeout(J.timer);
+    clearTimeout(J.timer); clearTimeout(J.wait);
     if (J.box) J.box.remove();
     if (J.veil) J.veil.remove();
     J.box = J.veil = null; J.hold = false; J.ready = false;
@@ -164,10 +186,14 @@
   /** El juego contó en qué pantalla está. Con sala o partido se abre la cortina; con un cartel, se muestra ya. */
   function joinView(kind) {
     if (!J.hold) return;
+    clearTimeout(J.wait);
     if (kind === 'connecting') { setStep(1); return; }
+    if (kind === 'loading') return;
+    // Un cartel del juego (el captcha) se muestra; el que pasa de largo mientras carga, no.
+    if (kind === 'dialog') { J.wait = setTimeout(() => { if (J.hold && state.gameView === 'dialog') reveal(false); }, 700); return; }
     if (kind === 'roomlist' || kind === 'nickname' || !kind) return;
     const inside = kind === 'room' || kind === 'game' || kind === 'replay';
-    if (inside) setStep(2);
+    if (inside) { setStep(2); const sc = J.box && J.box.querySelector('.hxjs'); if (sc) sc.shoot(); }
     reveal(inside);
   }
   function reveal(withCurtain) {
@@ -179,15 +205,14 @@
     curtain();
     J.timer = setTimeout(show, 210);
   }
-  /** «Entrando»: una franja violeta que cruza con el nombre de la sala. Menos de un segundo y no frena nada. */
+  /** «Entrando»: las dos mitades de la cancha se cierran, sacan del medio y se abren. Menos de un segundo y no frena nada. */
   function curtain() {
     const info = state.curtainInfo || {};
     state.curtainInfo = null;
     if (document.querySelector('.hxcurtain')) return;
     const c = el('div', 'hxcurtain'); c.setAttribute('aria-hidden', 'true');
-    const front = el('div', 'hxcurtain__b');
-    front.append(el('b', '', String(info.name || state.gameRoomName || state.joinedRoomName || 'Haxtral').slice(0, 60)));
-    c.append(el('i', 'hxcurtain__a'), front);
+    c.append(el('i', 'hxcurtain__h hxcurtain__h--l'), el('i', 'hxcurtain__h hxcurtain__h--r'), el('i', 'hxcurtain__ball'),
+      el('b', 'hxcurtain__n', String(info.name || state.gameRoomName || state.joinedRoomName || 'Haxtral').slice(0, 60)));
     document.body.append(c);
     setTimeout(() => c.remove(), 950);
   }
@@ -409,7 +434,9 @@
     if (!h) { h = el('header', 'hxcat'); body.append(h); }
     const box = el('span', 'hxcat__ic'); box.append(svg(ic, 24, 1.8));
     const tx = el('div'); tx.append(el('h2', '', title), el('p', '', text));
+    const same = h.dataset.t === title; h.dataset.t = title;
     h.replaceChildren(box, tx);
+    if (!same) { h.classList.remove('is-in'); void h.offsetWidth; h.classList.add('is-in'); }
   }
 
   /** Muestra las partes de un apartado, o la lista de títulos de favoritos / cambios. */
@@ -417,10 +444,15 @@
     const page = navPage(name), panel = document.getElementById('panel');
     if (!page) return;
     if (window.HXKeys) window.HXKeys.stop();
-    const was = S.last; S.last = `${name}|${m}|${currentTab(name)}`;
+    const was = S.last;
     S.mode[name] = m; if (sec) S.sec[name] = sec;
     applyTab(name);
-    for (const x of page.querySelectorAll('.page__inner > .sec')) x.classList.toggle('is-hxoff', m !== 'sec');
+    { const all = secsOf(page, currentTab(name)); if (!all.some((x) => x.dataset.sec === S.sec[name])) S.sec[name] = all[0] && all[0].dataset.sec; }
+    const line = [...page.querySelectorAll('.page__inner > .sec')].filter((x) => !x.hidden), tabs = PANEL_TABS[name].map((x) => x.id);
+    const order = tabs.flatMap((id) => line.filter((x) => x.dataset.tab === id)), here = order.findIndex((x) => x.dataset.sec === S.sec[name]);
+    S.last = `${name}|${m}|${m === 'sec' ? S.sec[name] : ''}`;
+    const inn0 = page.querySelector('.page__inner'); inn0.style.setProperty('--dir', S.idx != null && here < S.idx ? -1 : 1); S.idx = here;
+    for (const x of page.querySelectorAll('.page__inner > .sec')) x.classList.toggle('is-hxoff', m !== 'sec' || (x.dataset.tab === currentTab(name) && x.dataset.sec !== S.sec[name]));
     panel.classList.toggle('hxmix', m !== 'sec');
     const old = page.querySelector('.hxlist'); if (old) old.remove();
     const cat = PANEL_TABS[name].find((x) => x.id === currentTab(name));
@@ -430,13 +462,18 @@
       heading(m === 'fav' ? STAR : PEN, m === 'fav' ? say('Favoritos', 'Favorites') : say('Lo que cambié', 'What I changed'), rows.length ? say('Tocá una y te llevo hasta ahí', 'Pick one and I will take you there') : '');
       page.querySelector('.page__inner').append(titles(rows, m));
     }
+    window.HXCan.go(m === 'sec' ? `${cat.id}/${S.sec[name]}` : m);
+    { let nx = page.querySelector('.hxnext'); if (nx) nx.remove(); const to = m === 'sec' && order[here + 1];
+      if (to) { nx = el('button', 'hxnext'); nx.type = 'button'; nx.append(el('small', '', say('Sigue', 'Next')), el('span', '', secTitle(to)), svg('M5 12h13M12.500 6.500 18 12l-5.500 5.500', 18, 2.1)); nx.addEventListener('click', () => goSection(name, to)); page.querySelector('.page__inner').append(nx); } }
     light(name);
-    if (was !== S.last && !still()) { const inn = page.querySelector('.page__inner'); inn.classList.remove('is-in'); void inn.offsetWidth; inn.classList.add('is-in'); }
+    if (was !== S.last && !still()) { const inn = page.querySelector('.page__inner'); inn.classList.remove('is-in');
+      for (const x of inn.querySelectorAll('.is-i')) x.classList.remove('is-i');
+      const sec1 = m === 'sec' && page.querySelector(`.sec[data-sec="${S.sec[name]}"]`);
+      if (sec1) [...sec1.querySelectorAll('.row, .sec__sub, .subhead, .kbd')].filter((x) => !x.hidden && x.offsetHeight).slice(0, 14).forEach((x, i) => { x.classList.add('is-i'); x.style.setProperty('--i', i); });
+      void inn.offsetWidth; inn.classList.add('is-in'); }
     if (!keep) {
       paintPreview();
-      const to = m === 'sec' && sec && page.querySelector(`[data-sec="${sec}"]`);
-      S.lock = Date.now() + 250;
-      if (to && to !== secsOf(page, currentTab(name))[0]) { to.scrollIntoView({ block: 'start' }); let n = 0; const fix = () => { to.scrollIntoView({ block: 'start' }); if (++n < 3) requestAnimationFrame(fix); }; requestAnimationFrame(fix); } else page.scrollTop = 0;
+      page.scrollTop = 0;
     }
     counts();
   }
@@ -500,16 +537,38 @@
     if (bar) { bar.style.opacity = on1 ? '1' : '0'; if (on1) bar.style.transform = `translateY(${on1.offsetTop}px)`; }
     for (const d of document.querySelectorAll('#pv .hxhud [data-w]')) d.classList.toggle('is-on', d.dataset.w === WHERE[S.sec.aspecto]);
   }
-  /** Al bajar con la rueda, la lista acompaña. Con un salto elegido a mano manda lo elegido. */
-  function spy() {
-    const name = state.view, page = navPage(name);
-    if (!page || mode() !== 'sec' || Date.now() < (S.lock || 0) || document.getElementById('panel').classList.contains('is-searching')) return;
-    const secs = secsOf(page, currentTab(name)); if (secs.length < 2) return;
-    const line = page.getBoundingClientRect().top + page.clientHeight * .3;
-    let cur = secs[0];
-    for (const x of secs) if (x.getBoundingClientRect().top <= line) cur = x;
-    if (page.scrollTop < 4) cur = secs[0]; else if (page.scrollTop + page.clientHeight >= page.scrollHeight - 4) cur = secs[secs.length - 1];
-    if (cur.dataset.sec !== S.sec[name]) { S.sec[name] = cur.dataset.sec; light(name); }
+  /** Va a una parte, sea del apartado que sea. */
+  function goSection(name, x) { panelTab[name] = x.dataset.tab; goSec(name, x.dataset.sec); }
+  /** La explicación de una opción aparece al pasar por ella (o al llegar con el Tab): el nombre le hace lugar. */
+  function tips(panel) {
+    let at = null;
+    const set = (r) => {
+      if (r === at) return;
+      if (at) at.classList.remove('is-tip');
+      at = r; if (!r) return;
+      const d = r.querySelector(':scope > .row__text > .row__desc:not([hidden]):not([id$="Note"])');
+      if (!d || !d.textContent.trim()) { at = null; return; }
+      r.style.setProperty('--up', Math.round(d.offsetHeight / 2) + 1); r.classList.add('is-tip');
+    };
+    const row = (e) => { const r = e.target.closest && e.target.closest('.sec__body .row:not(.row--block)'); return r || null; };
+    panel.addEventListener('pointerover', (e) => set(row(e))); panel.addEventListener('pointerleave', () => set(null));
+    panel.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) set(row(e)); });
+  }
+  /** Opciones en una pista: lo elegido se desliza hasta la nueva. */
+  function slides(panel) {
+    panel.addEventListener('click', (e) => {
+      const c = e.target.closest('.chips > .chip'); if (!c || still()) return;
+      const box = c.parentElement, id = box.id, old = box.querySelector('.is-active, .is-on'); if (!old || old === c) return;
+      const o = old.getBoundingClientRect(), txt = old.textContent; let n = 0;
+      const look = () => {
+        const b = box.isConnected ? box : id && document.getElementById(id); if (!b) return;
+        const now = b.querySelector('.is-active, .is-on');
+        if (!now || now.textContent === txt) { if (++n < 30) requestAnimationFrame(look); return; }
+        const r = now.getBoundingClientRect();
+        now.animate([{ transform: `translate(${o.left - r.left}px, ${o.top - r.top}px) scaleX(${o.width / r.width})` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.15,.5,1)', pseudoElement: '::before' });
+      };
+      requestAnimationFrame(look);
+    }, true);
   }
   function counts() {
     if (!navPage(state.view)) return;
@@ -593,6 +652,7 @@
     opts.append($$id('hostMutRow'));
     for (const l of document.querySelectorAll('#hostMutList .hostchk')) { const tx = l.textContent.trim().replace(/^Pelota /, '').replace(/^./, (c) => c.toUpperCase()); for (const n of [...l.childNodes]) if (n.nodeType === 3) n.remove(); l.append(el('span', '', tx)); }
     document.getElementById('hostMutList').addEventListener('change', hostCount);
+    for (const n of form.querySelectorAll('.note')) { if (n.textContent.length < 90) continue; const d = el('details', 'hxayuda'); d.append(el('summary', '', n.closest('.hcard') === maps ? say('Cómo usar tus mapas', 'Using your maps') : say('Cómo funcionan', 'How they work'))); n.before(d); d.append(n); }
     // Arriba, al lado del título: el estado y «Abrir sala».
     const hero = document.querySelector('.page[data-page="hostear"] .club__hero'), box = el('div', 'hxhost');
     $$id('hostGo').textContent = say('Abrir sala', 'Open room'); $$id('hostStop').textContent = say('Cerrar sala', 'Close room');
@@ -604,9 +664,7 @@
     for (const b of document.querySelectorAll('.hxsizes button')) b.setAttribute('aria-pressed', String(b.dataset.size === sel.value));
     const key = sel.value === 'train' ? 'train' : `x${sel.value}`;
     for (const r of document.querySelectorAll('#hostMaps .hostmaps__row')) r.classList.toggle('is-now', r.dataset.map === key);
-    const dots = document.getElementById('hxdots'); if (!dots) return;
-    const n = sel.value === 'train' ? 2 : Number(sel.value), P = [[100, 85], [70, 50], [70, 120], [125, 45], [125, 125], [46, 85], [138, 85]];
-    dots.innerHTML = P.slice(0, n).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#e56e56"/>` + (sel.value === 'train' ? '' : `<circle cx="${320 - x}" cy="${y}" r="8" fill="#5689e5"/>`)).join('') + '<circle cx="160" cy="85" r="5" fill="#fff"/>';
+    window.HXCan.dots(sel.value);
   }
   function hostCount() {
     const h = document.querySelector('#hostMutRow'), title = h && h.closest('.hcard') && h.closest('.hcard').querySelector('.hcard__t');
@@ -701,7 +759,7 @@
     // Igual en las dos interfaces: avisos apilados, vista previa en su columna y Hostear.
     const ts = document.getElementById('toasts'), ns = document.querySelector('.notestack'); if (ts && ns) ns.append(ts);
     const pv = document.getElementById('pv'); if (pv) document.querySelector('#panel .panel__body').append(pv);
-    buildHost();
+    buildHost(); tips(document.getElementById('panel')); slides(document.getElementById('panel'));
     const ps = document.querySelector('#rail .railitem[data-view="play"] svg');
     if (ps) ps.replaceChildren(svg(ICO.salas).firstChild);
     buildStart(); buildHead(); buildMusic(); buildCreate(); layout(); paintMusic();
@@ -714,12 +772,16 @@
       e.stopImmediatePropagation(); e.preventDefault();
       const token = go.closest('.rrow').dataset.token;
       if (go.dataset.go === 'wait') { state.selected = token; toggleAutoJoin(); return; }
-      if (go.dataset.go === 'tab') { if (state.tabs.length >= MAX_GAME_TABS) return void toast(t('tabs.max', { n: MAX_GAME_TABS }), 'err'); newGameTab(); whenTab(() => joinRoom(token)); return; }
+      if (go.dataset.go === 'tab') { if (state.tabs.length >= MAX_GAME_TABS) return void toast(t('tabs.max', { n: MAX_GAME_TABS }), 'err'); newGameTab(); {
+        const r = (state.rooms.list || []).find((x) => x.token === token);
+        if (r && state.stage !== 'game' && String(state.config.general.nickname || '').trim()) { joinStart(r, r.name); whenTab(() => { if (J.hold) doJoin(token); }); } else whenTab(() => joinRoom(token));
+        return;
+      } }
       joinRoom(token);
     }, true);
     for (const id of ['linkForm', 'topLastRoom', 'lastRoom']) { const n = document.getElementById(id); if (n) n.addEventListener(n.tagName === 'FORM' ? 'submit' : 'click', () => { J.from = n; }, true); }
   }
   document.addEventListener('DOMContentLoaded', init);
 
-  window.HX = { profile, panelTitle, side, sideSearch, goSec, sideCounts: counts, sideSpy: spy, pvKind, paintSide, hostSize, hostCount, on, layout, el, btn, svg, win, say, startShown, startLeave, keyAccepted, putWaves, row, select, joinStart, joinEnd, joinView, reveal, fullRoom, paintMusic, schedule, get holding() { return J.hold; } };
+  window.HX = { profile, panelTitle, side, sideSearch, goSec, sideCounts: counts, pvKind, paintSide, hostSize, hostCount, on, layout, el, btn, svg, win, say, startShown, startLeave, keyAccepted, putWaves, row, select, joinStart, joinEnd, joinView, reveal, fullRoom, paintMusic, schedule, get holding() { return J.hold; } };
 })();

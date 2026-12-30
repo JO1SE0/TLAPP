@@ -348,6 +348,17 @@ syncMinimap();
   }
   }
 
+  /* ── El «Loading» de HaxBall no es una pantalla ─────────────── */
+  {
+    const src = between(GP, 'function isBootDialog(doc) {', '\nfunction currentView');
+    const p = await browser.newPage(); await p.goto('about:blank');
+    const is = (h) => p.evaluate(([c, x]) => { document.body.innerHTML = x; return new Function(`${c};return isBootDialog(document)`)(); }, [src, h]);
+    const a = [await is('<div><div class="loader-view"><div class="dialog"><h1>Loading</h1><div class="loader"></div></div></div></div>'), await is('<div><div class="simple-dialog-view"><div class="dialog"><h1>Cargando</h1></div></div></div>'),
+      await is('<div><div class="simple-dialog-view"><div class="dialog"><h1>Loading failed</h1><button>Ok</button></div></div></div>'), await is('<div><div class="simple-dialog-view"><div class="dialog"><h1>Captcha</h1><iframe></iframe></div></div></div>'), await is('<div><div class="game-view"><div class="dialog"><h1>Loading</h1></div></div></div>')];
+    check('juego: el «Loading» se toma como carga, los carteles de verdad no', a.join() === 'true,true,false,false,false', a.join());
+    await p.close();
+  }
+
   /* ── Controles en vivo ─────────────────────────────────────── */
   {
     const src = between(GP, 'const liveKeys = {', '/** Convierte el texto del storage');

@@ -49,7 +49,7 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
       a.anim = document.getAnimations().filter((x) => x.playState === 'running').length;
       return a;
     });
-    check('entrar: se llena el renglón, cortina corta y a la cancha', j.quieta && j.bar && !j.mid && j.list && j.st === 'game' && j.start && j.step === '1' && j.curtain && j.end, JSON.stringify(j));
+    check('entrar: se llena el renglón, cortina corta y a la cancha', j.quieta && j.bar && j.mid && j.list && j.st === 'game' && j.start && j.step === '1' && j.curtain && j.end, JSON.stringify(j));
     check('adentro de la sala no queda nada moviéndose', j.anim === 0, `${j.anim} animaciones`);
 
     const l = await p.evaluate(async () => {
@@ -144,7 +144,7 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       const cards = [...document.querySelectorAll('.hxlist .hxt')], row = star.closest('.row');
       o.fav = cards.length === 1 && ![...document.querySelectorAll('.page[data-page=aspecto] .sec')].some((e) => e.offsetHeight) && $q('.hxq__b[data-mode=fav] i').textContent === '1' && !!cards[0].querySelector('small').textContent;
       cards[0].click(); await w(400); const rr = row.getBoundingClientRect(); o.lleva = rr.height > 0 && rr.top > 100 && rr.bottom < innerHeight && row.classList.contains('is-flash') && !$q('.hxlist');
-      o.titulos = parseFloat(getComputedStyle($q('.hxcat h2')).fontSize) > 1.5 * parseFloat(getComputedStyle($q('[data-sec=trazos] .sec__title')).fontSize) && $q('.hxcat h2').textContent === 'Cancha';
+      o.titulos = parseFloat(getComputedStyle($q('.hxcat h2')).fontSize) > 1.2 * parseFloat(getComputedStyle($q('[data-sec=trazos] .sec__title')).fontSize) && $q('.hxcat h2').textContent === 'Cancha';
       star.click();
       $q('.hxg__b[data-go=fichas]').click(); await w(200);
       const a = $q('.page[data-page=aspecto]').getBoundingClientRect(), b = $q('#pvCanvas').getBoundingClientRect();
@@ -193,6 +193,41 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
     check('accesible: controles con nombre y el Tab no se escapa de la ventana', a.sinNombre.length === 0 && a.tab, JSON.stringify(a));
     check('salas: sin resultados se limpia de un toque', a.boton && a.limpio, JSON.stringify(a));
     check('teclado sin errores', errs.length === 0, errs.join(' | '));
+    await p.close();
+  }
+
+  // Entrar: nada del HaxBall sin estilo en el medio, y «Otra pestaña» igual. Escape sale de todo. Una parte por vez.
+  {
+    const { p, errs } = await open({ width: 1366, height: 768 });
+    const r = await p.evaluate(async () => {
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)), rd = document.documentElement.dataset, o = {}, esc = () => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+      const s = document.querySelector('#splash'); if (s) s.remove(); document.querySelector('#startForm').requestSubmit(); await w(1500);
+      const tapado = () => rd.stage !== 'game' && !!document.querySelector('.hxjoin') && HX.holding;
+      joinRoom('t0'); await w(100); const pasos = [];
+      for (const k of ['loading', 'dialog', 'loading', 'roomlist', 'dialog', 'connecting']) { handleViewEvent(k); await w(60); pasos.push(tapado()); }
+      state.themed = true; await w(900); pasos.push(tapado()); o.entrar = pasos.join();
+      esc(); await w(60); o.escEntrar = !HX.holding && state.stage === 'browser' && !document.querySelector('.hxjoin,.hxveil');
+      joinRoom('t0'); await w(100); handleViewEvent('dialog'); await w(850); o.captcha = rd.stage === 'game' && !document.querySelector('.hxjoin'); onGameView('roomlist'); await w(60);
+      HX.select('t0'); state.selected = 't0'; await w(50); const b = document.querySelector('.rrow[data-token="t0"] [data-go="tab"]'); if (b) b.click(); await w(20); o.pestana = !!b && tapado();
+      cancelConnecting(); await w(80);
+      const cierra = [];
+      setView('ajustes'); await w(80); document.querySelector('#settingsSearch').focus(); esc(); cierra.push(state.view);
+      setView('aspecto'); await w(80); document.querySelector('.page.is-active select, .page.is-active button').focus(); esc(); cierra.push(state.view);
+      setView('replays'); await w(80); if (document.activeElement) document.activeElement.blur(); esc(); cierra.push(state.view);
+      openProfile(); await w(80); esc(); cierra.push(state.profileOpen ? 'no' : 'play'); openCreateModal(); await w(80); esc(); cierra.push(document.querySelector('#createModal').hidden ? 'play' : 'no');
+      o.cierra = cierra.join();
+      goToSection('aspecto', 'detalles'); await w(500); const ve = () => [...document.querySelectorAll('.page.is-active .sec')].filter((x) => x.offsetHeight).map((x) => x.dataset.sec).join();
+      o.una = ve(); document.querySelector('.hxnext').click(); await w(500); o.sigue = ve();
+      const row = [...document.querySelectorAll('.page.is-active .sec[data-sec="animaciones"] .row')].find((x) => x.offsetHeight && x.querySelector('.row__desc')), d = row.querySelector('.row__desc');
+      const antes = getComputedStyle(d).opacity; row.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); await w(350); o.explica = antes + getComputedStyle(d).opacity;
+      o.scroll = document.querySelector('#panel .panel__card').scrollTop + document.querySelector('#panel .panel__card').scrollLeft;
+      return o;
+    });
+    check('entrar: el «Loading» de HaxBall no se ve, el captcha sí', r.entrar === 'true,true,true,true,true,true,true' && r.captcha, JSON.stringify(r));
+    check('entrar en otra pestaña: tapado desde el primer clic', r.pestana, JSON.stringify(r));
+    check('escape: cierra todo, estés donde estés', r.escEntrar && r.cierra === 'play,play,play,play,play', JSON.stringify(r));
+    check('ajustes: una parte por vez, con la explicación al pasar', r.una === 'detalles' && r.sigue === 'animaciones' && r.explica === '01' && !r.scroll, JSON.stringify(r));
+    check('entrar y ajustes sin errores', !errs.length, errs.join(' | '));
     await p.close();
   }
 

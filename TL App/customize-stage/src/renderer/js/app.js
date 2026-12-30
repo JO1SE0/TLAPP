@@ -1921,7 +1921,7 @@ function syncNavSpy() {
 function scheduleNavSpy() {
   if (spyPending) return;
   spyPending = true;
-  requestAnimationFrame(() => { spyPending = false; window.HX.sideSpy(); syncNavSpy(); });
+  requestAnimationFrame(() => { spyPending = false; syncNavSpy(); });
 }
 
 $('#panelNavList').addEventListener('click', (e) => {
@@ -2213,6 +2213,7 @@ function setView(name) {
    * columna de la izquierda no se dibuja y la página se queda con todo el
    * ancho (ver `[data-nav="off"]` en app.css).
    */
+  if (window.HXCan && (name === 'hostear' || name === 'replays')) window.HXCan.go(name);
   $('#panel').dataset.nav = NAV_PAGES.includes(name) ? 'on' : 'off';
   openPanel(name !== 'play');
   /*
@@ -4437,7 +4438,7 @@ function renderPerfPresets() {
  * No pide reinicio: el techo lo aplica el preload del juego en caliente.
  */
 const FPS_CAP_OPTIONS = [
-  { value: 0, label: 'Sin límite (recomendado)', labelEn: 'Unlimited (recommended)' },
+  { value: 0, label: 'Sin límite', labelEn: 'Unlimited' },
   { value: 30, label: '30 FPS', labelEn: '30 FPS' },
   { value: 60, label: '60 FPS', labelEn: '60 FPS' },
   { value: 144, label: '144 FPS', labelEn: '144 FPS' },
@@ -4528,7 +4529,7 @@ function renderLowEnd() {
     label: en ? 'Low-end PC mode' : 'Modo PC lenta',
     description: en
       ? 'Turns off what costs FPS in one go: animations, particles, 3D ball, 3D view, goal flashes, animated menu background, on-pitch score, disc and ball styles, shadows, trail and ring styles, plus flat graphics.'
-      : 'Apaga de una vez lo que cuesta FPS: animaciones, partículas, pelota 3D, vista 3D, destellos de gol, fondo animado del menú, marcador en la cancha, estilos de ficha y pelota, sombras, cola y aro, y pone gráficos planos.',
+      : 'Apaga de una vez todo lo que gasta FPS y pone gráficos planos.',
     hint: en
       ? 'It remembers what you had and restores it when you turn it off (anything you changed by hand in the meantime is kept). Does not touch gameplay, sound or game resolution; for more FPS also lower “Resolution scale” in Graphics. Some changes need a restart.'
       : 'Recuerda lo que tenías y lo devuelve al apagarlo (lo que cambies a mano mientras tanto se respeta). No toca la jugabilidad, el sonido ni la resolución del juego; para ganar más FPS bajá también la «Escala de resolución» en Gráficos. Algunos cambios piden reiniciar.',
@@ -4589,7 +4590,7 @@ function renderView3d() {
     label: en ? 'Vertical view (2D)' : 'Vista vertical (2D)',
     description: en
       ? 'The normal pitch turned goal to goal: your team always attacks upwards, and the arrows turn with it (up takes you to the rival goal). Names and numbers stay upright.'
-      : 'La cancha de siempre girada de arco a arco: tu equipo ataca siempre hacia arriba y las flechas giran con ella (arriba te lleva al arco rival). Nombres y números quedan derechos.',
+      : 'La cancha parada: tu equipo siempre ataca para arriba, y las flechas giran con ella.',
     hint: en
       ? 'Changes live, even mid-match. There are two: in 2D it turns the pitch (same FPS as horizontal); with the 3D view on it uses the 3D Vertical camera, behind your goal. Mirror mode is off while this is on.'
       : 'Se cambia en vivo, aunque estés jugando. Hay dos: en 2D gira la cancha (mismos FPS que en horizontal); con la vista 3D prendida usa la cámara Vertical de la 3D, detrás de tu arco. El modo espejo se apaga mientras esté prendida.',
@@ -5386,7 +5387,7 @@ function renderPitchSkin() {
     box.append(settingRow({
       label: en ? 'Your grass image' : 'Tu imagen de césped',
       description: en ? 'Any picture as the pitch floor. Only you see it, and it costs no FPS: it goes into the pitch drawn once.'
-        : 'Cualquier imagen como piso de la cancha. Sólo la ves vos y no cuesta FPS: queda dentro de la cancha dibujada una vez.',
+        : 'Tu propia imagen como piso. Sólo la ves vos y no gasta FPS.',
       control: ctl
     }));
     if (file) {
@@ -11007,7 +11008,7 @@ function showLoading(text) {
 
 function hideLoading() {
   // Se terminó la espera (entró, falló o tarda de más): si la barra sigue puesta, se muestra el juego.
-  if (window.HX.holding && !['connecting', 'loading', 'roomlist', null, undefined].includes(state.gameView)) window.HX.reveal(false);
+  if (window.HX.holding && !['connecting', 'loading', 'dialog', 'roomlist', null, undefined].includes(state.gameView)) window.HX.reveal(false);
   clearTimeout(stuckTimer);
   stuckTimer = null;
   $('#loadingHint').hidden = true;
@@ -11277,9 +11278,17 @@ function flushPlayTime() {
 }
 
 /* ── Atajos ─────────────────────────────────────────────── */
+// Con una página abierta el teclado es de la página: si el foco se fue al juego, vuelve,
+// así el Escape cierra aunque no hayas tocado nada adentro.
+document.addEventListener('focusin', (e) => {
+  if (e.target.tagName !== 'WEBVIEW' || state.view === 'play') return;
+  const card = $('#panel .panel__card'); if (card) { card.tabIndex = -1; e.target.blur(); card.focus({ preventScroll: true }); }
+});
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!$('#askModal').hidden) { e.preventDefault(); closeAsk(null); return; }
+    const rep = document.getElementById('repModal');
+    if (rep) { e.preventDefault(); rep.remove(); return; }
     if (!$('#themeModal').hidden) { e.preventDefault(); $('#themeModal').hidden = true; return; }
     if (!$('#createModal').hidden) { e.preventDefault(); closeCreateModal(); return; }
     // Tu menú de la barra es lo más chico y lo último que se abre: sale primero.
@@ -11291,7 +11300,7 @@ window.addEventListener('keydown', (e) => {
     if (state.friendsOpen) { e.preventDefault(); setFriendsOpen(false); return; }
     // Con el velo puesto no hay nada abajo con lo que interactuar: Escape es la
     // misma salida que el botón «Cancelar».
-    if (isLoadingVisible()) { e.preventDefault(); cancelConnecting(); return; }
+    if (isLoadingVisible() || window.HX.holding) { e.preventDefault(); cancelConnecting(); return; }
     if (state.view !== 'play') { e.preventDefault(); closePanel(); return; }
     // Última red: si quedaste en pantalla completa sin barra, Escape te saca.
     if ($('#app').dataset.fullscreen === 'true') {
@@ -13559,12 +13568,12 @@ function paintPanelLook() {
   const ap = state.config.appearance;
   $('#pwLabel').textContent = en ? 'Panel width' : 'Ancho de los paneles';
   $('#btnLabel').textContent = en ? 'Button style' : 'Estilo de botones';
-  $('#btnDesc').textContent = en ? 'The main buttons (Play, Save, Enter…).' : 'Los botones principales (Jugar, Guardar, Entrar…).';
+  $('#btnDesc').textContent = en ? 'The main buttons (Play, Save, Enter…).' : 'Entrar, Guardar y los demás.';
   paintChipsInto($('#pwChips'), PANEL_WIDTHS, ap.panelWidth || 'normal', 'pw');
   paintChipsInto($('#btnChips'), BTN_STYLES, ap.btnStyle || 'normal', 'bs');
   $('#swLabel').textContent = en ? 'Switches' : 'Interruptores';
   $('#hovLabel').textContent = en ? 'On mouse hover' : 'Al pasar el mouse';
-  $('#hovDesc').textContent = en ? 'Rooms, replays, songs, themes and cards.' : 'Salas, replays, temas de música, temas y tarjetas.';
+  $('#hovDesc').textContent = en ? 'Rooms, replays, songs, themes and cards.' : 'Salas, replays y tarjetas.';
   $('#pcLabel').textContent = en ? 'Profile card' : 'Tarjeta de perfil';
   $('#pcDesc').textContent = en ? 'Your card in the side menu.' : 'Tu tarjeta del menú lateral.';
   paintChipsInto($('#swChips'), SW_STYLES, ap.switchStyle || 'normal', 'sws');
@@ -13573,12 +13582,12 @@ function paintPanelLook() {
   $('#tsLabel').textContent = en ? 'Notices' : 'Avisos';
   $('#hsLabel').textContent = en ? 'Page headers' : 'Encabezado de páginas';
   $('#ddLabel').textContent = en ? 'Dropdown menus' : 'Menús desplegables';
-  $('#ddDesc').textContent = en ? 'Glass opens the list with the client look instead of the Windows one.' : 'Vidrio abre la lista con el estilo del cliente en vez de la de Windows.';
+  $('#ddDesc').textContent = en ? 'Glass opens the list with the client look instead of the Windows one.' : 'Vidrio usa el estilo de la app.';
   paintChipsInto($('#tsChips'), TOAST_STYLES, ap.toastStyle || 'normal', 'tss');
   paintChipsInto($('#hsChips'), HERO_STYLES, ap.heroStyle || 'normal', 'hss');
   paintChipsInto($('#ddChips'), DD_STYLES, ap.dropdowns === 'glass' ? 'glass' : 'system', 'dds');
   $('#tiltLabel').textContent = en ? '3D tilt' : 'Inclinación 3D';
-  $('#tiltDesc').textContent = en ? 'Themes and your profile card lean towards the mouse.' : 'Los temas y tu tarjeta de perfil se inclinan hacia el mouse.';
+  $('#tiltDesc').textContent = en ? 'Themes and your profile card lean towards the mouse.' : 'Las tarjetas siguen al mouse.';
   paintChipsInto($('#tiltChips'), [['on', 'Sí', 'On'], ['off', 'No', 'Off']], ap.tilt === false ? 'off' : 'on', 'tlt');
   $('#parLabel').textContent = en ? 'Background depth' : 'Fondo con profundidad';
   $('#parDesc').textContent = en ? 'The menu background shifts a little with the mouse.' : 'El fondo del menú se corre un poquito con el mouse.';
@@ -13856,7 +13865,7 @@ function paintScale() {
   $('#scaleLabel').textContent = en ? 'Interface size' : 'Tamaño de la interfaz';
   $('#scaleDesc').textContent = en
     ? 'Automatic fits everything to your monitor so it looks the same as on a 1920×1080 screen.'
-    : 'Automático adapta todo a tu monitor para que se vea igual que en una pantalla de 1920×1080.';
+    : 'Automático la adapta a tu monitor.';
   const cur = String(state.config.appearance.uiScale || 'auto');
   host.replaceChildren(...UI_SCALES.map((d) => {
     const b = document.createElement('button');
@@ -13867,20 +13876,13 @@ function paintScale() {
     return b;
   }));
   // Con la ventana achicada, todo se achica con ella (ver windowFit en main.js).
-  let win = document.getElementById('scaleWin');
-  if (!win) {
-    win = document.createElement('button');
-    win.type = 'button'; win.id = 'scaleWin'; win.className = 'chip';
-    win.style.marginTop = '10px';
-    win.addEventListener('click', () => {
-      const on = state.config.appearance.scaleWithWindow !== false;
-      patchConfig({ appearance: { scaleWithWindow: !on } }).then(paintScale);
-    });
-    host.after(win);
-  }
-  const on = state.config.appearance.scaleWithWindow !== false;
-  win.classList.toggle('is-active', on);
-  win.textContent = (en ? 'Shrink with the window: ' : 'Achicar junto con la ventana: ') + (on ? (en ? 'on' : 'sí') : 'no');
+  let row = document.getElementById('scaleWin');
+  if (!row) { row = document.createElement('div'); row.id = 'scaleWin'; row.className = 'rows'; host.closest('.row').after(row); }
+  buildSwitches(row, [{
+    label: en ? 'Shrink with the window' : 'Achicar junto con la ventana',
+    description: en ? 'A smaller window makes everything smaller.' : 'Con la ventana chica, todo se achica con ella.',
+    value: () => state.config.appearance.scaleWithWindow !== false
+  }], (_item, value) => patchConfig({ appearance: { scaleWithWindow: value } }));
 }
 $('#scaleChips').addEventListener('click', (e) => {
   const b = e.target.closest('[data-scale]');
@@ -13994,10 +13996,10 @@ function paintMixer() {
   const host = $('#mixList');
   if (!host || !state.config) return;
   const en = isEn();
-  $('#mixTitle').textContent = en ? 'Volume mixer' : 'Mezclador de volúmenes';
+  $('#mixTitle').textContent = en ? 'Volume mixer' : 'Volúmenes';
   $('#mixDesc').textContent = en
     ? 'The music and the sounds the app adds. HaxBall\'s own volume and the voices are in their sections below.'
-    : 'La música y los sonidos que suma la app. El volumen de HaxBall y el de las voces están en su sección, más abajo.';
+    : 'La música y los sonidos que suma la app. El volumen de HaxBall y el de las voces están en «Sonidos de HaxBall».';
   if (!host.children.length) {
     for (const ch of MIX_CHANNELS) {
       const row = document.createElement('div');
@@ -14496,6 +14498,14 @@ document.addEventListener('mouseover', (e) => {
 
   function place() {
     if (!box || !row) return;
+    // Con la vista de la derecha puesta va justo encima de ella: suelta tapaba las opciones.
+    const hud = document.querySelector('#pv .hxhud');
+    if (hud && hud.offsetWidth) {
+      const q = hud.getBoundingClientRect();
+      box.style.width = `${Math.round(q.width)}px`; box.style.transform = `translate(${Math.round(q.left)}px, ${Math.round(q.top)}px)`;
+      return;
+    }
+    box.style.width = '';
     const r = row.getBoundingClientRect();
     const w = box.offsetWidth || 320;
     const hgt = box.offsetHeight || 230;

@@ -148,7 +148,7 @@ function css(p) {
 .dialog.pick-stadium-view .tvm-maps button { min-height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
 
 /* ── El menú de la sala: los equipos cara a cara ── */
-.room-view { display: flex; align-items: center; justify-content: center; background: rgba(8, 3, 20, .4); }
+.room-view { display: flex; align-items: center; justify-content: center; background: none; }
 ${R} { position: relative; box-sizing: border-box; width: min(860px, calc(100% - 20px)); max-width: none; min-width: 0; height: auto; min-height: 0; max-height: calc(100% - 20px); margin: auto; padding: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 158px minmax(0, 1fr); grid-template-rows: 54px minmax(228px, 1fr) auto auto; flex: 0 1 auto; border: 0; border-radius: 16px; background: ${c.panel}; box-shadow: none; animation: hxgOpen .26s cubic-bezier(.2, .9, .25, 1) both; font-family: ${FONT}; }
 ${R} > h1 { grid-column: 1 / -1; grid-row: 1; align-self: center; margin: 0; padding: 0 150px 0 20px; border: 0; background: none; font: 800 19px/1.2 ${FONT}; letter-spacing: -.03em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: ${c.paper}; }
 ${R}.hxg-adm > h1 { padding-right: 400px; }

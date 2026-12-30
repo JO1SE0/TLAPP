@@ -2035,7 +2035,18 @@ function viewAtCenter(doc) {
   return null;
 }
 
+/**
+ * El cartel «Loading» del juego: es HaxBall terminando de arrancar, no una pantalla
+ * para mostrar. Se tomaba por un cartel cualquiera y se veía HaxBall sin estilo un instante.
+ */
+function isBootDialog(doc) {
+  if (doc.querySelector('.game-view, .connecting-view, .roomlist-view')) return false;
+  const h = doc.querySelector('.dialog > h1');
+  return !!h && /^(loading|cargando)\b/i.test(h.textContent.trim()) && !doc.querySelector('.dialog button, .dialog iframe');
+}
+
 function currentView(doc) {
+  if (isBootDialog(doc)) return 'loading';
   const hitTestKind = viewAtCenter(doc);
   if (hitTestKind) return hitTestKind;
 
