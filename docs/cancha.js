@@ -117,7 +117,7 @@ let W = 0, H = 0, k = 1, dpr = 1;
 const nuevo = (x, y, m, f) => ({ x, y, vx: 0, vy: 0, m, f });
 let yo, ri, pe, goles = [0, 0], fiesta = 0, giro = 0, estela = [], papel = [], gotas = [], raton = null, patea = false, visto = true, sigue = false, ultimo = 0, resto = 0, toque = -1e9, reloj = 0;
 const tecla = {};
-let cinta = [], rep = null, repPide = false, corte = null;
+let quieta = 0, cinta = [], rep = null, repPide = false, corte = null;
 const saque = () => { yo = nuevo(-170, 0, 1, .94); ri = nuevo(190, 0, 1, .94); pe = nuevo(0, 0, .45, .988); estela = []; cinta = []; };
 saque();
 const choque = (a, b, ra, rb, reb) => {
@@ -151,6 +151,7 @@ const paso = () => {
     const c = mio ? [cfg.color, '#F4F0FA', '#F2B33D'] : ['#8C84A0', '#4A4358'];
     if (!calmo.matches) for (let i = 0; i < 90; i++) { const a = Math.random() * T, v = 2 + Math.random() * 9; papel.push({ x: pe.x, y: pe.y, vx: Math.cos(a) * v - pe.x / 80, vy: Math.sin(a) * v, a, va: Math.random() * .4 - .2, c: c[i % c.length], t: 60 + Math.random() * 50, s: 4 + Math.random() * 6 }); }
   }
+  if (Math.abs(pe.vx) + Math.abs(pe.vy) < .25 && !fiesta) { if (++quieta > 210) { pe.vx -= Math.sign(pe.x || 1) * 3.2; pe.vy -= Math.sign(pe.y || 1) * 2.4; quieta = 0; } } else quieta = 0;
   giro += pe.vx * .06; estela.push([pe.x, pe.y]); if (estela.length > 16) estela.shift();
   if (fiesta === 0 || fiesta > 80) { cinta.push([yo.x, yo.y, ri.x, ri.y, pe.x, pe.y, giro]); if (cinta.length > 130) cinta.shift(); }
 };
@@ -241,7 +242,7 @@ const cuadro = (t) => {
   while (resto >= 1000 / 60) { /* si nadie juega, el partido espera; el clima no */
     if (t - toque < 4000 || Object.values(tecla).some(Boolean) || fiesta || rep) paso();
     if (entra < 1 && t - t00 > 780) entra = Math.min(1, entra + 1 / 118);
-    climaPaso(); reloj += 1 / 60; if (cfg.clima === 'nieve' && entra >= 1) { nevada = Math.min(1, nevada + 1 / 420); pisar(); } else nevada = 0; if (corte && (corte.t += 1 / 34) >= 1) corte = null; papel = papel.filter((p) => { p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy = p.vy * .95 + .05; p.a += p.va; return --p.t > 0; }); resto -= 1000 / 60;
+    climaPaso(); reloj += 1 / 60; if (cfg.clima === 'nieve' && entra >= 1) { nevada = Math.min(1, nevada + 1 / 420); if (!rep) pisar(); } else nevada = 0; if (corte && (corte.t += 1 / 34) >= 1) corte = null; papel = papel.filter((p) => { p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy = p.vy * .95 + .05; p.a += p.va; return --p.t > 0; }); resto -= 1000 / 60;
   }
   pintar(); revisar(); if (sigue) requestAnimationFrame(cuadro);
 };
@@ -256,23 +257,23 @@ const empezar = () => { toque = performance.now(); revisar(); };
 const lugar = (e) => ({ x: (e.offsetX - W / 2) / k, y: (e.offsetY - H / 2) / k });
 cv.addEventListener('pointermove', (e) => { raton = lugar(e); empezar(); });
 cv.addEventListener('pointerdown', (e) => { if (rep) { rep = null; saque(); } raton = lugar(e); patea = true; empezar(); cv.focus({ preventScroll: true }); });
-addEventListener('pointerup', () => { patea = false; });
+addEventListener('pointerup', (e) => { patea = false; if (e.pointerType === 'touch') raton = null; });
 cv.addEventListener('pointerleave', () => { raton = null; });
 const DE = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
 cv.addEventListener('keydown', (e) => { const q = DE[e.key.toLowerCase()] || e.key; if (q.startsWith('Arrow')) { tecla[q] = true; raton = null; } else if (e.key === ' ' || e.key.toLowerCase() === 'x') patea = true; else return; e.preventDefault(); empezar(); });
 addEventListener('keyup', (e) => { const q = DE[e.key.toLowerCase()] || e.key; if (q in tecla) tecla[q] = false; if (e.key === ' ' || e.key.toLowerCase() === 'x') patea = false; });
 cv.addEventListener('blur', () => { for (const q in tecla) tecla[q] = false; patea = false; });
-const ojoCancha = new IntersectionObserver((l) => { visto = l[0].isIntersecting; revisar(); }); ojoCancha.observe(cv);
+const ojoCancha = new IntersectionObserver((l) => { visto = l[0].isIntersecting; if (!visto && document.activeElement === cv) cv.blur(); revisar(); }); ojoCancha.observe(cv);
 const reglaCancha = new ResizeObserver(medir); reglaCancha.observe(cv);
 
 /* ── La mesa de opciones ── */
 const muestra = (dib) => { const c = crear('canvas', { width: 208, height: 144 }), q = c.getContext('2d'); q.translate(104, 72); dib(q); return c; };
 const piso = (q, cancha = cfg.cancha, luz = 'nada') => { q.save(); q.scale(.42, .42); terreno(q, 500, 345, cancha, luz, 5); q.restore(); };
-const azarGotas = (n) => Array.from({ length: n }, (_, i) => ({ x: ((i * 73) % 208) - 104, y: ((i * 47) % 144) - 72, z: .5 + (i % 5) / 9, f: i }));
+const azarGotas = (n) => { let a = 31; const z = () => (a = (a * 16807) % 2147483647) / 2147483647; z(); return Array.from({ length: n }, () => ({ x: z() * 208 - 104, y: z() * 144 - 72, z: .4 + z() * .5, f: z() * T })); };
 const PES = {
   Cancha: ['cancha', CANCHAS, (id) => muestra((q) => piso(q, id))],
   Luz: ['luz', LUCES, (id) => muestra((q) => { q.scale(.23, .33); terreno(q, 906, 438, cfg.cancha, id, 6); })],
-  Clima: ['clima', CLIMAS, (id) => muestra((q) => { piso(q); q.fillStyle = 'rgba(8,5,16,.45)'; q.fillRect(-104, -72, 208, 144); climaDibujo(q, azarGotas(id === 'lluvia' ? 34 : 15), id); })],
+  Clima: ['clima', CLIMAS, (id) => muestra((q) => { piso(q); q.fillStyle = 'rgba(8,5,16,.45)'; q.fillRect(-104, -72, 208, 144); climaDibujo(q, azarGotas({ lluvia: 34, nieve: 26 }[id] || 13), id); })],
   Fichas: ['ficha', FICHAS, (id) => muestra((q) => { piso(q); ficha(q, 0, 0, 44, id, cfg.color, ''); })],
   Pelota: ['pelota', PELOTAS, (id) => muestra((q) => { piso(q); pelota(q, 0, 0, 38, id, .3); })],
 };
@@ -435,17 +436,63 @@ fetch('https://api.github.com/repos/JO1SE0/TLAPP/releases/latest').then((r) => (
   if (a) $('#dato').textContent = `Versión ${String(r.tag_name).replace(/^v/, '')}, ${Math.round(a.size / 1048576)} MB. Windows 10 y 11 de 64 bits`;
 }).catch(() => {});
 
+/* ── El aire de toda la página: el clima elegido sigue cayendo atrás del texto ── */
+const ai = $('#aire'), AI = ai.getContext('2d'); let copos = [], aiCorre = 0, aiU = 0, aiTipo = '', aiPaso = 0, vientoY = 0, ulY = scrollY;
+const aireMedir = () => { const d = Math.min(1.5, devicePixelRatio || 1); ai.width = Math.round(innerWidth * d); ai.height = Math.round(innerHeight * d); AI.setTransform(d, 0, 0, d, 0, 0); };
+const aire = (t) => { aiCorre = 0; if (document.hidden || calmo.matches) return; aiCorre = requestAnimationFrame(aire); if (t - aiU < 15) return; aiU = t;
+  const w = innerWidth, h = innerHeight, n = cfg.clima === 'nada' ? 0 : Math.round({ nieve: 46, lluvia: 34, luciernagas: 16, brasas: 22, hojas: 12 }[cfg.clima] * Math.min(1, w / 1200));
+  if (aiTipo !== cfg.clima) { copos = []; aiTipo = cfg.clima; } while (copos.length < n) copos.push({ x: Math.random() * w, y: Math.random() * h, z: .4 + Math.random() * .6, f: Math.random() * T }); copos.length = n;
+  const dy = scrollY - ulY; ulY = scrollY; vientoY += (dy * .35 - vientoY) * .2;
+  AI.clearRect(0, 0, w, h); if (!n) return; const ve = { nieve: .9, lluvia: 9, luciernagas: 0, brasas: -1, hojas: .8 }[cfg.clima];
+  for (const p of copos) { p.f += .02; p.y += ve * p.z - vientoY * p.z; p.x += Math.sin(p.f + p.z * 9) * .5 + (cfg.clima === 'hojas' ? .9 : 0) - (cfg.clima === 'lluvia' ? 1.6 * p.z : 0); if (p.y > h + 14) { p.y = -12; p.x = Math.random() * w; } if (p.y < -14) { p.y = h + 12; p.x = Math.random() * w; } if (p.x > w + 14) p.x = -12; if (p.x < -14) p.x = w + 12; }
+  AI.save(); AI.globalAlpha = 1; climaDibujo(AI, copos, cfg.clima); AI.restore(); };
+aireMedir(); addEventListener('resize', aireMedir); const aireVa = () => { if (!aiCorre && !calmo.matches) aiCorre = requestAnimationFrame(aire); }; aireVa();
+
+/* ── Cuatro escenas chiquitas ── */
+{ const es = [...document.querySelectorAll('.mas canvas')].map((c) => ({ c, q: c.getContext('2d'), v: false, t: 0 })); let co2 = 0, u0 = 0;
+  const color = () => getComputedStyle(document.documentElement).getPropertyValue('--a').trim(), eo = (t) => 1 - (1 - t) ** 3;
+  const arco = (q, x, y) => { q.save(); q.strokeStyle = 'rgba(255,255,255,.28)'; q.lineWidth = 1; q.beginPath(); for (let i = 0; i <= 5; i++) { q.moveTo(x + i * 6, y - 42); q.lineTo(x + i * 6, y + 42); } for (let i = 0; i <= 14; i++) { q.moveTo(x, y - 42 + i * 6); q.lineTo(x + 30, y - 42 + i * 6); } q.stroke(); q.strokeStyle = '#fff'; q.lineWidth = 3; q.beginPath(); q.moveTo(x, y - 42); q.lineTo(x + 30, y - 42); q.lineTo(x + 30, y + 42); q.lineTo(x, y + 42); q.stroke(); q.restore(); };
+  const DIB = {
+    gol(q, t, a) { const u = t % 3.2; arco(q, 62, 0); if (u < .7) { const e = eo(u / .7); ficha(q, -72 + 14 * Math.min(1, u * 5), 0, 17, cfg.ficha, cfg.color, cfg.cara); pelota(q, -48 + 122 * e, -14 * Math.sin(Math.PI * e), 9, cfg.pelota, e * 8); } else { const p = u - .7; ficha(q, -58, -Math.abs(Math.sin(p * 7)) * 20 * Math.max(0, 1 - p / 2), 17, cfg.ficha, cfg.color, cfg.cara); pelota(q, 76, 0, 9, cfg.pelota, 8); q.save(); for (let i = 0; i < 34; i++) { const an = i * 2.4, v = 40 + (i * 37) % 80; q.globalAlpha = Math.max(0, 1 - p / 1.9); q.fillStyle = [a, '#fff', '#F2B33D'][i % 3]; q.save(); q.translate(70 + Math.cos(an) * v * eo(Math.min(1, p)) - 34 * p, Math.sin(an) * v * eo(Math.min(1, p)) + 26 * p * p); q.rotate(p * 5 + i); q.fillRect(-3, -2, 6, 4); q.restore(); } q.restore(); } },
+    musica(q, t, a) { const lat = .5 + .5 * Math.sin(t * 7.4), r = 33 + lat * 3; q.fillStyle = a; for (let i = 0; i < 40; i++) { const an = i / 40 * T, al = 7 + 20 * Math.abs(Math.sin(i * 1.7 + t * 5) * Math.sin(i * .6 - t * 2.6)); q.save(); q.rotate(an); q.globalAlpha = .45 + .55 * al / 27; q.fillRect(-1.6, 47, 3.2, al); q.restore(); } q.save(); q.rotate(t * .8); bola(q, 0, 0, r); q.fillStyle = '#0B0910'; q.fill(); q.strokeStyle = 'rgba(255,255,255,.16)'; q.lineWidth = 1; for (const z of [.55, .7, .85]) { bola(q, 0, 0, r * z); q.stroke(); } q.beginPath(); q.arc(0, 0, r * .77, -.5, .3); q.strokeStyle = 'rgba(255,255,255,.5)'; q.lineWidth = 3; q.stroke(); bola(q, 0, 0, r * .33); q.fillStyle = a; q.fill(); bola(q, 0, 0, 3); q.fillStyle = '#fff'; q.fill(); q.restore(); },
+    replay(q, t, a) { const u = (t % 4) / 4, e = u < .5 ? u * 2 : 2 - u * 2, k2 = e * e * (3 - 2 * e); q.strokeStyle = 'rgba(255,255,255,.22)'; q.lineWidth = 2; bola(q, 0, -14, 40); q.stroke(); q.beginPath(); q.moveTo(0, -84); q.lineTo(0, 50); q.stroke(); const px = (z) => [-82 + 164 * z, -14 + Math.sin(z * 9) * 32]; for (let i = 0; i < 12; i++) { const z = k2 - i * .022 * (u < .5 ? 1 : -1); if (z < 0 || z > 1) continue; q.globalAlpha = .3 * (1 - i / 12); q.fillStyle = a; bola(q, ...px(z), 9); q.fill(); } q.globalAlpha = 1; pelota(q, ...px(k2), 10, cfg.pelota, k2 * 14); q.fillStyle = 'rgba(255,255,255,.2)'; q.fillRect(-82, 64, 164, 4); q.fillStyle = a; q.fillRect(-82, 64, 164 * k2, 4); q.fillStyle = '#fff'; bola(q, -82 + 164 * k2, 66, 6); q.fill(); },
+    rapido(q, t, a) { const u = t % 1.5, ap = u < .22, z = Math.max(0, u - .03); q.fillStyle = ap ? a : '#352C46'; q.beginPath(); q.roundRect(-82, -26 + (ap ? 4 : 0), 52, 52, 12); q.fill(); q.fillStyle = ap ? '#0D0B12' : '#fff'; q.font = '500 21px Unbounded,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('X', -56, 1 + (ap ? 4 : 0)); const x = 6 + 130 * eo(Math.min(1, z / .9)); if (z < .7) { q.save(); const d = q.createLinearGradient(6, 0, x, 0); d.addColorStop(0, 'rgba(255,255,255,0)'); d.addColorStop(1, a); q.globalAlpha = 1 - z / .7; q.fillStyle = d; q.fillRect(6, -8, x - 6, 16); q.restore(); } pelota(q, x, 0, 12, cfg.pelota, x * .07); },
+  };
+  const una = (e) => { const w = e.c.clientWidth, h = e.c.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!w) return; if (e.c.width !== Math.round(w * d)) { e.c.width = Math.round(w * d); e.c.height = Math.round(h * d); } const z = d * w / 230; e.q.setTransform(1, 0, 0, 1, 0, 0); e.q.clearRect(0, 0, e.c.width, e.c.height); e.q.setTransform(z, 0, 0, z, e.c.width / 2, e.c.height / 2); DIB[e.c.dataset.e](e.q, e.t, color()); };
+  const vuelta = (t) => { co2 = 0; const dt = Math.min(.05, (t - u0) / 1000); u0 = t; let al = false; for (const e of es) if (e.v) { al = true; e.t += dt; una(e); } if (al && !document.hidden && !calmo.matches) co2 = requestAnimationFrame(vuelta); };
+  const va2 = () => { if (!co2 && !calmo.matches) { u0 = performance.now(); co2 = requestAnimationFrame(vuelta); } };
+  const oj = new IntersectionObserver((l) => { l.forEach((x) => { es.find((e) => e.c === x.target).v = x.isIntersecting; }); if (calmo.matches) es.forEach((e, i) => { e.t = [1.1, 1, 1.2, .2][i]; una(e); }); else va2(); }); es.forEach((e) => oj.observe(e.c)); document.addEventListener('visibilitychange', va2);
+}
+
+/* ── La pelota que baja con vos ── */
+const cami = $('#camino'), [cp0, cp1, cp2] = cami.children, ru = $('#rueda'), RU = ru.getContext('2d'); let tabla = [], largo = 0, ruL = 0, ruX = 0, ruDib = '';
+const trazarCamino = () => {
+  const m = $('main'), y0 = m.getBoundingClientRect().top, Wm = m.clientWidth, alt = (q, f = 0) => { const b = $(q).getBoundingClientRect(); return b.top - y0 + b.height * f; }, cont = Math.min(1240, Wm - 44), mg = Math.max(11, Math.min((Wm - cont) / 2 - 34, (Wm - cont) / 4 + 6)), I = mg, D = Wm - mg;
+  const li = $('.instalar ol').getBoundingClientRect(), fx = li.left - m.getBoundingClientRect().left + 17, fy = li.top - y0 - 6;
+  const cruces = [['.ficha', D, I], ['.temas', I, D], ['.cuadros', D, I], ['.teclas', I, D], ['.mas', D, I]]; let x = D, d = `M${D} ${alt('.antes', 1) - Math.min(500, innerHeight * .5)}`;
+  for (const [q, a, b] of cruces) { const y = alt(q), g = Math.min(90, Wm * .09); d += `L${a} ${y - g}C${a} ${y + g * .4} ${b} ${y - g * .4} ${b} ${y + g}`; x = b; }
+  d += `L${x} ${fy - 170}C${x} ${fy - 40} ${fx} ${fy - 130} ${fx} ${fy}`;
+  cp0.setAttribute('d', d); cp1.setAttribute('d', d); cp2.setAttribute('d', d); largo = cp0.getTotalLength(); tabla = Array.from({ length: 501 }, (_, i) => { const p = cp0.getPointAtLength(largo * i / 500); return [p.y, p.x]; }); cp1.style.strokeDasharray = cp2.style.strokeDasharray = `${largo} ${largo}`;
+};
+const ruedaPaso = () => { if (!tabla.length) return false; const Y = innerHeight * .56 - $('main').getBoundingClientRect().top; let i = tabla.findIndex((p) => p[0] >= Y); if (i < 0) i = 500; let meta = i / 500; if (i > 0 && i < 500) { const a = tabla[i - 1][0], b = tabla[i][0]; meta = (i - 1 + (Y - a) / (b - a || 1)) / 500; }
+  const antes = ruL; ruL = calmo.matches ? meta : ruL + (meta - ruL) * .16; if (Math.abs(meta - ruL) < .00002) ruL = meta; const p = cp0.getPointAtLength(largo * ruL); ruX += (ruL - antes) * largo / 22;
+  if (ruDib !== cfg.pelota) { ruDib = cfg.pelota; RU.clearRect(0, 0, 88, 88); pelota(RU, 44, 44, 38, cfg.pelota, 0); }
+  ru.style.transform = `translate(${p.x}px,${p.y}px) rotate(${ruX}rad)`; ru.style.opacity = ruL > .001 ? 1 : 0; cp1.style.strokeDashoffset = cp2.style.strokeDashoffset = largo * (1 - ruL); return ruL !== meta; };
+let ruCorre = 0; const ruLoop = () => { ruCorre = 0; if (ruedaPaso()) ruCorre = requestAnimationFrame(ruLoop); }, ruVa = () => { if (!ruCorre) ruCorre = requestAnimationFrame(ruLoop); };
+const reglaCam = new ResizeObserver(() => { trazarCamino(); ruVa(); }); reglaCam.observe($('main')); addEventListener('scroll', ruVa, { passive: true });
+
 /* ── Lo que se mueve con el desplazamiento ── */
 if (!calmo.matches) {
   const an = $('.antes'), fo = $('#foto'), li = $('.instalar ol'), pasos = [...li.children], sua = (t) => t * t * (3 - 2 * t); let pide = 0, tit = [...document.querySelectorAll('h2')]; document.documentElement.classList.add('anima');
-  const mover = () => { pide = 0; const vh = innerHeight; tit = tit.filter((h) => { if (h.getBoundingClientRect().top > vh * .84) return true; h.classList.add('va'); return false; });
+  const [l1, l2] = document.querySelectorAll('.luces i'); let ix = 0, iy = 0; addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { ix = e.clientX / innerWidth - .5; iy = e.clientY / innerHeight - .5; pedir(); } }, { passive: true });
+  const mover = () => { pide = 0; const vh = innerHeight; const av = scrollY / (document.body.scrollHeight - vh || 1); l1.style.transform = `translate(${av * 62 + ix * 5}vw,${Math.sin(av * 9) * 24 + iy * 5}vh)`; l2.style.transform = `translate(${-av * 58 - ix * 5}vw,${Math.cos(av * 8) * 22 - iy * 5}vh)`; tit = tit.filter((h) => { if (h.getBoundingClientRect().top > vh * .84) return true; h.classList.add('va'); return false; });
     const a = an.getBoundingClientRect(), rec = a.height - vh; if (rec > 80 && a.top < vh && a.bottom > 0 && !coMano) { const u = Math.max(0, Math.min(1, -a.top / rec)); coX = .97 - .93 * sua(Math.max(0, Math.min(1, (u - .06) / .82))); co.setAttribute('aria-valuenow', Math.round(coX * 100)); comparar(); }
-    const f = fo.getBoundingClientRect(); if (f.top < vh * 1.2 && f.bottom > 0) { const u = sua(Math.max(0, Math.min(1, (vh - f.top) / (vh * .72)))); fo.style.transform = u < 1 ? `perspective(1500px) rotateX(${(1 - u) * 34}deg) scale(${.86 + .14 * u})` : 'none'; }
+    const f = fo.getBoundingClientRect(); if (f.top < vh * 1.2 && f.bottom > 0) { const u = sua(Math.max(0, Math.min(1, (vh - f.top) / (vh * .72)))); fo.style.transform = u < 1 ? `perspective(1500px) rotateX(${(1 - u) * 34}deg) scale(${.86 + .14 * u})` : `perspective(1500px) rotateX(${-iy * 4}deg) rotateY(${ix * 5}deg)`; }
     const l = li.getBoundingClientRect(); if (l.top < vh) { const u = Math.max(0, Math.min(1, (vh * .78 - l.top) / l.height)); li.style.setProperty('--u', u); pasos.forEach((p, i) => p.classList.toggle('va', u > i / pasos.length + .02)); }
   };
-  const pedir = () => { if (!pide) pide = requestAnimationFrame(mover); }; addEventListener('scroll', pedir, { passive: true }); addEventListener('resize', pedir); pedir();
+  function pedir() { if (!pide) pide = requestAnimationFrame(mover); } addEventListener('scroll', pedir, { passive: true }); addEventListener('resize', pedir); pedir();
 }
-document.addEventListener('visibilitychange', () => { revisar(); arVa(); });
+document.addEventListener('visibilitychange', () => { revisar(); arVa(); aireVa(); });
 leerLook(); mesa(); tiras(); tema(0); medir();
 addEventListener('hashchange', () => { leerLook(); mesa(); tiras(); gotas = []; cambio(); });
 document.fonts.ready.then(() => { mesa(); pintar(); grandeYa(); });
