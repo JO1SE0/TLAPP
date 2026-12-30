@@ -68,9 +68,9 @@ const DEFAULTS = {
     maximized: false
   },
   appearance: {
-    accent: '#8C702A',
+    accent: '#8B5CF0',
     /** Un solo tema para toda la app y para las pantallas de HaxBall. */
-    theme: 'toda',
+    theme: 'haxtral',
     /** Temas que armó el jugador: { id, label, description, dark, bg, text, accent } */
     customThemes: [],
     language: 'es',
@@ -211,7 +211,7 @@ const DEFAULTS = {
     forceGpu: false,
     highPerformanceGpu: true,
     noOcclusionPause: true,
-    /** Preferencia de GPU de alto rendimiento y sin optimizaciones de pantalla completa de Windows para TL App.exe. */
+    /** Preferencia de GPU de alto rendimiento y sin optimizaciones de pantalla completa de Windows para Haxtral.exe. */
     windowsTweaks: false,
     /** Plan de energía de máximo rendimiento sólo mientras estás en una partida (ver power-plan.js). */
     powerBoost: false,
@@ -284,7 +284,7 @@ const DEFAULTS = {
     volume: 0.5
   },
   /**
-   * Voz entre los que usan TL App (ver main/voice.js y renderer/js/voice.js).
+   * Voz entre los que usan Haxtral (ver main/voice.js y renderer/js/voice.js).
    * mode: 'ptt' (apretar para hablar) | 'open' (voz abierta, se abre sola al hablar).
    * overlay: qué se ve sobre la cancha — 'all' | 'speaking' | 'off'.
    * peers: volumen de cada uno (0 a 1), por pid.
@@ -331,7 +331,7 @@ const DEFAULTS = {
   /**
    * Personalización: avatar, pelota, sonidos y aspecto en la lista de jugadores.
    * El nombre `vip` es histórico y se conserva para no perder lo ya guardado;
-   * en TL App todo está habilitado y no hay inicio de sesión con Discord.
+   * en Haxtral todo está habilitado y no hay inicio de sesión con Discord.
    */
   vip: {
     /** Perfil de Discord, o null si nunca inició sesión. */
@@ -650,7 +650,7 @@ const DEFAULTS = {
     clubKit: true,
     /** Aro dorado en las fichas de los del club (sólo en tu pantalla). */
     clubGlow: false,
-    /** Ver los efectos de ficha de los demás de TL App (burbuja, vidrio, neón…). Van pintados en su textura: no cuestan por cuadro. */
+    /** Ver los efectos de ficha de los demás de Haxtral (burbuja, vidrio, neón…). Van pintados en su textura: no cuestan por cuadro. */
     peerFx: false,
     /** Camisetas lisas: cada equipo en su color, sin las camisetas de la sala (sólo en tu pantalla). */
     plainKits: false,
@@ -974,7 +974,11 @@ function migrate(stored) {
     next.visual = v;
   }
 
-  next.version = 34;
+  // v35: la app pasa a llamarse Haxtral, con sus colores. Quien tenía el azul y dorado de
+  // siempre (que venía puesto) pasa al nuevo una sola vez; está en Temas para volver cuando quiera.
+  if (!(next.version >= 35) && next.appearance && next.appearance.theme === 'toda') next.appearance = { ...next.appearance, theme: 'haxtral' };
+
+  next.version = 35;
   return next;
 }
 

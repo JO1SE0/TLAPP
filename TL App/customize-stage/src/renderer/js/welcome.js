@@ -128,13 +128,13 @@
     const center = el('div', 'wl__center');
     const crestWrap = el('div', 'wl__crestwrap');
     const crest = el('img', 'wl__crest');
-    crest.src = '../../assets/toda-la-lecce.png';
+    crest.src = '../../assets/haxtral.png';
     crest.alt = '';
     crestWrap.append(el('i', 'wl__ring'), el('i', 'wl__ring wl__ring--b'), crest);
 
     const title = el('div', 'wl__title');
     let ci = 0;
-    ['TODA', 'LA', 'LECCE'].forEach((w) => {
+    ['HAXTRAL'].forEach((w) => {
       const word = el('span', 'wl__word');
       for (const c of w) {
         const ch = el('span', 'wl__ch', c);

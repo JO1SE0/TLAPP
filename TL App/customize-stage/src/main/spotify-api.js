@@ -181,19 +181,19 @@ function login(clientId, openExternal) {
       setTimeout(() => { try { server.close(); } catch { /* ya cerrado */ } if (loginServer === server) loginServer = null; }, 500);
       if (err) reject(err); else resolve(status());
     };
-    const page = (title, text) => `<!doctype html><meta charset="utf-8"><title>TL App</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0c1834;color:#f4f0df;font-family:Segoe UI,sans-serif;text-align:center"><div><h1 style="color:#d0b878;margin:0 0 8px">${title}</h1><p style="opacity:.8">${text}</p></div></body>`;
+    const page = (title, text) => `<!doctype html><meta charset="utf-8"><title>Haxtral</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#1d1828;color:#ece3fa;font-family:Segoe UI,sans-serif;text-align:center"><div><h1 style="color:#ae89eb;margin:0 0 8px">${title}</h1><p style="opacity:.8">${text}</p></div></body>`;
     const server = http.createServer(async (req, res) => {
       const u = new URL(req.url, REDIRECT);
       if (u.pathname !== '/callback') { res.writeHead(404); res.end(); return; }
       const send = (code, title, text) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(page(title, text)); };
-      if (u.searchParams.get('state') !== state) { send(400, 'Algo no coincide', 'Volvé a TL App y probá de nuevo.'); return; }
+      if (u.searchParams.get('state') !== state) { send(400, 'Algo no coincide', 'Volvé a Haxtral y probá de nuevo.'); return; }
       const err = u.searchParams.get('error');
-      if (err) { send(200, 'No se conectó', 'Volvé a TL App.'); finish(new Error(err === 'access_denied' ? 'Cancelaste el permiso en Spotify.' : `Spotify: ${err}`)); return; }
+      if (err) { send(200, 'No se conectó', 'Volvé a Haxtral.'); finish(new Error(err === 'access_denied' ? 'Cancelaste el permiso en Spotify.' : `Spotify: ${err}`)); return; }
       try {
         auth = { clientId: id, access: '', refresh: '', expires: 0, user: '' };
         await token({ grant_type: 'authorization_code', code: u.searchParams.get('code') || '', redirect_uri: REDIRECT, code_verifier: verifier });
         try { const me = await api('GET', '/me'); auth.user = (me && (me.display_name || me.id)) || ''; save(); } catch { /* el nombre es adorno */ }
-        send(200, '¡Listo!', 'Spotify quedó conectado. Ya podés volver a TL App.');
+        send(200, '¡Listo!', 'Spotify quedó conectado. Ya podés volver a Haxtral.');
         finish(null);
       } catch (e) {
         send(200, 'No se conectó', e.message);

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self' file:; img-src 'self' file: data: https://*.scdn.co https://*.spotifycdn.com; style-src 'self' file: 'unsafe-inline'; script-src 'self' file:; connect-src 'self'" />
-  <title>TL App</title>
+  <title>Haxtral</title>
   <!-- Este bloque existe para el primer cuadro: corre antes de que carguen las
        hojas de estilo. Los colores salen del tema, que el preload deja puesto en
        el <html> antes de que se pinte nada (ver `paintBootTheme`); el valor
@@ -31,9 +31,9 @@
   <div class="splash" id="splash">
     <span class="splash__halo" aria-hidden="true" data-keep-motion></span>
     <div class="splash__inner">
-      <span class="splash__crest"><img src="../../assets/toda-la-lecce.png" alt="Escudo Toda la Lecce" class="splash__logo" /></span>
-      <h1 class="splash__word">Toda la Lecce</h1>
-      <p class="splash__sub">Cliente oficial</p>
+      <span class="splash__crest"><img src="../../assets/haxtral.png" alt="Haxtral" class="splash__logo" /></span>
+      <h1 class="splash__word"><img src="../../assets/haxtral-nombre.svg" alt="Haxtral" /></h1>
+      <p class="splash__sub">Hecha por Miclo</p>
     </div>
     <div class="splash__foot">
       <span class="splash__version" id="splashVersion"></span>
@@ -81,7 +81,7 @@
       <div class="notebar__text upd__text">
         <!-- Sin data-i18n: los textos y el botón los escribe
              `paintUpdateNotice()`, que además depende de la fase. -->
-        <span class="upd__eyebrow"><b>TL App</b><span class="upd__ver" id="updateNoticeVer"></span></span>
+        <span class="upd__eyebrow"><b>Haxtral</b><span class="upd__ver" id="updateNoticeVer"></span></span>
         <strong id="updateNoticeTitle">Hay una versión nueva</strong>
         <small id="updateNoticeText"></small>
       </div>
@@ -99,7 +99,7 @@
   <!-- ═══ Pantalla de inicio: elegir apodo ═══ -->
   <div class="startscreen" id="startScreen" hidden>
     <form class="startcard" id="startForm">
-      <img src="../../assets/toda-la-lecce.png" alt="Escudo Toda la Lecce" class="startcard__logo" />
+      <img src="../../assets/haxtral.png" alt="Haxtral" class="startcard__logo" />
       <h1 id="startTitle" data-i18n="start.title">Listo para entrar</h1>
       <p id="startText" data-i18n="start.text">Elegí el apodo con el que te van a ver en la cancha.</p>
       <div class="startsummary" id="startSummary" hidden></div>
@@ -120,8 +120,8 @@
          ═══════════════════════════════════════════════════════════ -->
     <header class="topbar" id="topbar">
       <div class="brand">
-        <span class="brand__crest"><img src="../../assets/toda-la-lecce.png" alt="Escudo Toda la Lecce" class="brand__mark" /></span>
-        <span class="brand__name">TL App</span>
+        <span class="brand__crest"><img src="../../assets/haxtral.png" alt="Haxtral" class="brand__mark" /></span>
+        <span class="brand__name">Haxtral</span>
       </div>
 
       <!-- ═══ Pestañas de juego ═══
@@ -330,7 +330,7 @@
             <span class="profcard__lvl" id="profCardLvl"></span>
             <span class="profcard__bar" aria-hidden="true"><i id="profCardBar"></i></span>
           </span>
-          <img class="profcard__crest" src="../../assets/toda-la-lecce.png" alt="" aria-hidden="true" />
+          <img class="profcard__crest" src="../../assets/haxtral.png" alt="" aria-hidden="true" />
           <span class="profcard__stats">
             <span><b id="pcM">0</b><em>PJ</em></span>
             <span><b id="pcG">0</b><em>G</em></span>
@@ -518,7 +518,7 @@
 
         <div class="stage__loading" id="stageLoading">
           <div class="stage__ring" data-keep-motion></div>
-          <img src="../../assets/toda-la-lecce.png" alt="Escudo Toda la Lecce" class="stage__logo" />
+          <img src="../../assets/haxtral.png" alt="Haxtral" class="stage__logo" />
           <p id="loadingText" data-i18n="game.loading">Cargando HaxBall…</p>
           <p class="stage__hint" id="loadingHint" hidden data-i18n="game.stuck">Está tardando más de lo normal.</p>
           <button class="btn btn--ghost btn--sm" id="loadingCancel" data-i18n="game.cancelConnect"><svg data-icon viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>Cancelar</button>
@@ -822,7 +822,7 @@
       <div class="hub" id="hub" hidden>
         <div class="hub__inner">
           <header class="hub__head">
-            <span class="hub__eyebrow">Toda la Lecce</span>
+            <span class="hub__eyebrow">Haxtral</span>
             <h1 id="hubTitle">Inicio</h1>
             <p id="hubSub"></p>
           </header>
@@ -1635,7 +1635,7 @@
                       <span class="looksroom__av" id="vipLookAv">·</span>
                       <span class="looksdemo__name" id="vipLookName">TuNombre</span>
                       <span class="looksdemo__marks">
-                        <img class="looksdemo__logo" src="../../assets/toda-la-lecce.png" alt="" />
+                        <img class="looksdemo__logo" src="../../assets/haxtral.png" alt="" />
                       </span>
                       <span class="looksdemo__ping">12</span>
                     </div>
@@ -1703,7 +1703,7 @@
                 <button class="btn btn--primary btn--sm" id="authSave" data-i18n="auth.saveCurrent"><svg data-icon viewBox="0 0 24 24"><path d="M5 12.6 9.7 17.3 19 7.6"/></svg>Guardar la actual</button>
               </div>
             </header>
-            <p class="note" data-i18n="account.settingsInfo">Los ajustes y las identidades de HaxBall se guardan solo en esta PC. TL App no inicia sesión ni sincroniza cuentas de Discord.</p>
+            <p class="note" data-i18n="account.settingsInfo">Los ajustes y las identidades de HaxBall se guardan solo en esta PC. Haxtral no inicia sesión ni sincroniza cuentas de Discord.</p>
             <div class="sec__body">
               <div class="row row--block">
                 <div class="row__ctl"><div class="authlist" id="authList"></div></div>
@@ -1791,7 +1791,7 @@
           <header class="mus__hero">
             <div class="mus__bg" id="musBg" aria-hidden="true"></div>
             <div class="mus__srcsw" id="musSrcSw" role="tablist">
-              <button type="button" data-src="tl" id="musSrcTl">TL App</button>
+              <button type="button" data-src="tl" id="musSrcTl">Haxtral</button>
               <button type="button" data-src="spotify" id="musSrcSp"><i aria-hidden="true"></i>Spotify</button>
             </div>
             <div class="mus__cover" id="musCover"><svg viewBox="0 0 24 24"><path d="M9 17.5V6.2l10-2v11.3"/><circle cx="6.6" cy="17.6" r="2.4"/><circle cx="16.6" cy="15.6" r="2.4"/></svg></div>
@@ -1875,7 +1875,7 @@
               </div>
               <footer class="sp__foot">
                 <span class="sp__who"><i id="spWhoInit"></i><span><small id="spWhoLabel">Conectado como</small><b id="spWhoName"></b></span></span>
-                <span class="sp__inapp is-fixed" id="spInApp"><span><b id="spInAppTx">Suena en la TL App</b><small id="spInAppSt"></small></span></span>
+                <span class="sp__inapp is-fixed" id="spInApp"><span><b id="spInAppTx">Suena en Haxtral</b><small id="spInAppSt"></small></span></span>
                 <button class="sp__out" id="spLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h3.5A1.5 1.5 0 0 1 19 6.5v11a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h9"/></svg><span id="spLogoutTx"></span></button>
               </footer>
             </div>
@@ -1989,7 +1989,7 @@
               <label class="hostchk"><input type="checkbox" id="hostListed" checked /> Sala pública (aparece en la lista)</label>
               <div class="field" id="hostScriptRow" hidden>
                 <label>Script propio (opcional)</label>
-                <div class="hostscript"><span id="hostScriptName" class="note">Usa el script de TL App</span>
+                <div class="hostscript"><span id="hostScriptName" class="note">Usa el script de Haxtral</span>
                   <button class="btn btn--ghost btn--sm" id="hostScriptPick" type="button">Elegir .js</button>
                   <button class="btn btn--ghost btn--sm" id="hostScriptClear" type="button" hidden>Quitar</button></div>
               </div>
@@ -2353,7 +2353,7 @@
             <span class="looksdemo__flag"></span>
             <span class="looksdemo__name" id="profileLookName">TuNombre</span>
             <span class="looksdemo__marks">
-              <img class="looksdemo__logo" src="../../assets/toda-la-lecce.png" alt="" />
+              <img class="looksdemo__logo" src="../../assets/haxtral.png" alt="" />
             </span>
             <span class="looksdemo__ping">12</span>
           </div>

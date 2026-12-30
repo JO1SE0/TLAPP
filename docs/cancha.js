@@ -432,7 +432,8 @@ TEMAS.forEach(([n, a], i) => { const b = crear('button', { type: 'button', title
 
 /* ── Versión y peso, si GitHub contesta ── */
 fetch('https://api.github.com/repos/JO1SE0/TLAPP/releases/latest').then((r) => (r.ok ? r.json() : null)).then((r) => {
-  const a = r && (r.assets || []).find((x) => x.name === 'TL-App-Setup.exe');
+  const a = r && (r.assets || []).find((x) => x.name === 'Haxtral-Setup.exe') || r && (r.assets || []).find((x) => x.name === 'TL-App-Setup.exe');
+  if (a) document.querySelectorAll('a.bajar').forEach((l) => { l.href = l.href.replace(/[^/]+$/, a.name); });
   if (a) $('#dato').textContent = `Versión ${String(r.tag_name).replace(/^v/, '')}, ${Math.round(a.size / 1048576)} MB. Windows 10 y 11 de 64 bits`;
 }).catch(() => {});
 

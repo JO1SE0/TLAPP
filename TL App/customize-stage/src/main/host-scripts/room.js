@@ -1,5 +1,5 @@
 /*
- * Script de sala de TL App (API headless de HaxBall).
+ * Script de sala de Haxtral (API headless de HaxBall).
  *
  * Lo inyecta el cliente en https://html5.haxball.com/headless con dos cosas ya
  * puestas en `window`:

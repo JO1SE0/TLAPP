@@ -1,15 +1,23 @@
 {
-  "app": "TL App",
+  "app": "Haxtral",
   "equipo": "Toda la Lecce",
   "corto": "TL",
   "admin": "miclo",
   "repo": "JO1SE0/TLAPP",
   "id": "TodaLaLecce.TLApp",
   "instalador": "A9682B83-0486-49E7-BF4D-03FA8D1C3E5D",
-  "tema": "Azul marino y dorado del escudo de Toda la Lecce.",
+  "tema": "Negro y morado, los colores de la app.",
   "colores": {
-    "fondo": "#0a1327", "fondo2": "#0f1d3a", "panel": "#172a50", "panelArriba": "#203860", "campo": "#0b1630",
-    "texto": "#f4f0df", "textoSuave": "#c9d0e0", "textoTenue": "#97a3bd",
-    "acento": "#c9a85c", "acento2": "#a8873f", "sobreAcento": "#0c1630"
+    "fondo": "#0d0b12",
+    "fondo2": "#14101d",
+    "panel": "#1d1729",
+    "panelArriba": "#2a2140",
+    "campo": "#0f0c17",
+    "texto": "#f4f0fa",
+    "textoSuave": "#c3b9d6",
+    "textoTenue": "#9c91b5",
+    "acento": "#a974ff",
+    "acento2": "#9160f2",
+    "sobreAcento": "#0d0b12"
   }
 }

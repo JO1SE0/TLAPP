@@ -1,10 +1,10 @@
 {
-  "name": "tl-app",
-  "productName": "TL App",
+  "name": "haxtral",
+  "productName": "Haxtral",
   "version": "1.0.61",
-  "description": "TL App — cliente de escritorio de HaxBall del equipo Toda la Lecce",
+  "description": "Haxtral — cliente de escritorio de HaxBall hecho por Miclo",
   "main": "src/main/main.js",
-  "author": "TL App",
+  "author": "Miclo",
   "license": "UNLICENSED",
   "private": true
 }

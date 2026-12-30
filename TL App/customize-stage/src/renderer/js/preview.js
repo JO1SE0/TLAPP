@@ -255,8 +255,8 @@
         field = L.safeColor(skin.color) || null;
         outside = L.safeColor(skin.outside) || field;
       } else {
-        const accent = css('--accent', '#8c702a');
-        const bg = css('--bg-0', '#0b1426');
+        const accent = css('--accent', '#4b16a0');
+        const bg = css('--bg-0', '#16131e');
         field = mix(accent, bg, 0.55);
         outside = bg;
       }
@@ -417,7 +417,7 @@
     ctx.globalAlpha = 1;
     ctx.lineJoin = 'round';
 
-    const accent = css('--accent', '#d0b878');
+    const accent = css('--accent', '#ae89eb');
     const nick = String((cfg.general && cfg.general.nickname) || '').trim() || 'Vos';
     // Colores de los equipos a elección (Fichas y pelota → Colores de los equipos).
     const mineTeams = V.teamColors === 'mine';
@@ -557,7 +557,7 @@
     const r = Math.min(W, H) * 0.36;
     const x = W / 2;
     const y = H / 2;
-    const accent = css('--accent', '#d0b878');
+    const accent = css('--accent', '#ae89eb');
     try {
       if (kind === 'ballStyle') {
         const tint = L.safeColor(V.ballColor);

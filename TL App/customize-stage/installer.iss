@@ -9,17 +9,17 @@
 
 [Setup]
 AppId={{A9682B83-0486-49E7-BF4D-03FA8D1C3E5D}
-AppName=TL App
+AppName=Haxtral
 AppVersion={#AppVersion}
-AppPublisher=Toda la Lecce
-DefaultDirName={localappdata}\Programs\TL App
-DefaultGroupName=TL App
+AppPublisher=Miclo
+DefaultDirName={localappdata}\Programs\Haxtral
+DefaultGroupName=Haxtral
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#ClientRoot}
-OutputBaseFilename=TL-App-Setup-{#AppVersion}
-SetupIconFile={#ClientRoot}\toda-la-lecce.ico
-UninstallDisplayIcon={app}\TL App.exe
+OutputBaseFilename=Haxtral-Setup-{#AppVersion}
+SetupIconFile={#ClientRoot}\haxtral.ico
+UninstallDisplayIcon={app}\Haxtral.exe
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -31,7 +31,7 @@ RestartApplications=no
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 
 [Files]
-Source: "{#ClientRoot}\TL App.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#ClientRoot}\Haxtral.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ClientRoot}\chrome_100_percent.pak"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ClientRoot}\chrome_200_percent.pak"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ClientRoot}\d3dcompiler_47.dll"; DestDir: "{app}"; Flags: ignoreversion
@@ -52,9 +52,15 @@ Source: "{#ClientRoot}\swiftshader\*"; DestDir: "{app}\swiftshader"; Flags: igno
 Source: "{#ClientRoot}\resources\app.asar"; DestDir: "{app}\resources"; Flags: ignoreversion
 Source: "{#ClientRoot}\resources\elevate.exe"; DestDir: "{app}\resources"; Flags: ignoreversion
 
+[InstallDelete]
+; Hasta la 1.0.61 la app se llamaba TL App: se instala en la misma carpeta y saca lo viejo.
+Type: files; Name: "{app}\TL App.exe"
+Type: files; Name: "{autoprograms}\TL App.lnk"
+Type: files; Name: "{autodesktop}\TL App.lnk"
+
 [Icons]
-Name: "{autoprograms}\TL App"; Filename: "{app}\TL App.exe"; WorkingDir: "{app}"; IconFilename: "{app}\TL App.exe"
-Name: "{autodesktop}\TL App"; Filename: "{app}\TL App.exe"; WorkingDir: "{app}"; IconFilename: "{app}\TL App.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Haxtral"; Filename: "{app}\Haxtral.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Haxtral.exe"
+Name: "{autodesktop}\Haxtral"; Filename: "{app}\Haxtral.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Haxtral.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\TL App.exe"; Description: "Iniciar TL App"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Haxtral.exe"; Description: "Iniciar Haxtral"; Flags: nowait postinstall skipifsilent

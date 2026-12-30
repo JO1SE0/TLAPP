@@ -794,7 +794,7 @@ window.__tvmStadium = function (self, cvKey, camKey, zoom, topPad, botPad, lineW
     /* Cualquier cosa rara: se apaga el cache para siempre y se vuelve al dibujo
        normal. Vale más perder los cuadros que dejar la cancha rota. */
     broken = true;
-    try { window.console && window.console.warn && window.console.warn('[TL App] cache de estadio apagado:', err); } catch (e2) {}
+    try { window.console && window.console.warn && window.console.warn('[Haxtral] cache de estadio apagado:', err); } catch (e2) {}
     try { draw(self, stadium); paredes(self, stadium, segs, lineW); } catch (e3) {}
   }
 

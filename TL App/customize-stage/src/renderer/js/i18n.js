@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════
-   TL App — textos
+   Haxtral — textos
    ══════════════════════════════════════════════════════════
    Los textos estáticos se marcan en el HTML con data-i18n y se
    resuelven al cambiar de idioma. Los dinámicos usan t('clave').
@@ -14,7 +14,7 @@ const STRINGS = {
   es: {
     'ball.3d': 'Pelota 3D',
     'ball.3dHelp': 'Sombreado y rotación al moverse. Funciona con la pelota normal o tu imagen. Sólo lo ves vos; no cambia la física. Cuesta algo de FPS (más con una imagen propia); si vas justo, dejalo apagado.',
-    'account.settingsInfo': 'Los ajustes y las identidades de HaxBall se guardan sólo en esta PC. TL App no inicia sesión ni sincroniza cuentas de Discord.',
+    'account.settingsInfo': 'Los ajustes y las identidades de HaxBall se guardan sólo en esta PC. Haxtral no inicia sesión ni sincroniza cuentas de Discord.',
     'nav.personalize': 'Personalización',
     'nav.config': 'Configuración',
     'personalize.subtitle': 'Cómo se ve el cliente y tu juego. Lo marcado «sólo lo ves vos» no afecta a nadie más.',
@@ -853,7 +853,7 @@ const STRINGS = {
   en: {
     'ball.3d': '3D ball',
     'ball.3dHelp': 'Shading and rotation as the ball moves. Works with the default ball or your image. Only you see it; physics stay the same. It costs some FPS (more with your own image); leave it off if you are tight.',
-    'account.settingsInfo': 'Settings and HaxBall identities are saved only on this PC. TL App does not sign in to or sync Discord accounts.',
+    'account.settingsInfo': 'Settings and HaxBall identities are saved only on this PC. Haxtral does not sign in to or sync Discord accounts.',
     'nav.personalize': 'Personalize',
     'nav.config': 'Settings',
     'personalize.subtitle': 'How the client and your game look. Anything marked "only you see it" affects nobody else.',

@@ -114,7 +114,7 @@ async function post(channel, content, force) {
   if (!force && posts.length >= POSTS_PER_HOUR) return false;
   posts.push(now);
   try {
-    await presence.call(url, 'POST', { username: 'TL App', content: String(content).slice(0, 1900).replace(/@(everyone|here)/g, '@​$1'), allowed_mentions: { parse: [] } });
+    await presence.call(url, 'POST', { username: 'Haxtral', content: String(content).slice(0, 1900).replace(/@(everyone|here)/g, '@​$1'), allowed_mentions: { parse: [] } });
     return true;
   } catch { return false; }
 }
@@ -415,7 +415,7 @@ function cleanHooks(raw, current) {
 }
 async function testHooks(channels) {
   const ok = [];
-  for (const c of channels) if (await post(c, `✅ TL App conectada a #${c}.`, true)) ok.push(c);
+  for (const c of channels) if (await post(c, `✅ Haxtral conectada a #${c}.`, true)) ok.push(c);
   return ok;
 }
 

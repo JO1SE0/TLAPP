@@ -1,5 +1,5 @@
 /*
- * Pruebas de la interfaz de TL App (sin HaxBall ni Electron).
+ * Pruebas de la interfaz de Haxtral (sin HaxBall ni Electron).
  *
  * Abre `src/renderer/index.html` en un Chromium con el puente `tvm` simulado y
  * revisa lo que ya se rompió alguna vez:

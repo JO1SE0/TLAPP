@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Genera el `updates.json` que lee el actualizador de TL App.
+ * Genera el `updates.json` que lee el actualizador de Haxtral.
  *
  * Lo llama .github/workflows/release.yml. A mano:
  *

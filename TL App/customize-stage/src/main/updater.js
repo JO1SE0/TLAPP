@@ -15,7 +15,7 @@
  *     "channels": {
  *       "stable": {
  *         "version": "1.0.42",
- *         "url": "https://github.com/JO1SE0/TLAPP/releases/download/v1.0.42/TL-App-Setup-1.0.42.exe",
+ *         "url": "https://github.com/JO1SE0/TLAPP/releases/download/v1.0.42/Haxtral-Setup-1.0.42.exe",
  *         "sha256": "9f86d081884c7d65…",
  *         "size": 78123456,
  *         "notes": "Qué cambió en esta versión"
@@ -121,7 +121,7 @@ async function official() {
 async function check(currentVersion, beta) {
   if (!FEED_URL) {
     return { status: 'uptodate', current: currentVersion, latest: currentVersion, notes: '', size: null, canDownload: false,
-      message: 'Las actualizaciones automáticas están desactivadas en TL App.' };
+      message: 'Las actualizaciones automáticas están desactivadas en Haxtral.' };
   }
   const entry = await pick(beta);
   if (!entry || !entry.version) throw new Error('El feed no incluye un campo "version".');
@@ -226,7 +226,7 @@ async function download(currentVersion, targetDir, onProgress, beta) {
 /** Deja sólo un nombre de archivo plano y con extensión conocida. */
 function sanitizeName(raw, version) {
   const base = String(raw || '').replace(/[^A-Za-z0-9._-]/g, '');
-  return /\.(exe|msi)$/i.test(base) ? base : `TL-App-${version}.exe`;
+  return /\.(exe|msi)$/i.test(base) ? base : `Haxtral-${version}.exe`;
 }
 
 function safeUnlink(file) {

@@ -1,6 +1,6 @@
 # Un club, una carpeta
 
-Cada carpeta de acá es una versión de la app. La de Toda la Lecce es `tl/`.
+Cada carpeta de acá es una versión de la app. La principal, Haxtral (con el club Toda la Lecce adentro), es `tl/`.
 
 Para armar la de otro club:
 

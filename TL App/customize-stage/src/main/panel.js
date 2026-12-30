@@ -3,7 +3,7 @@
 /**
  * Comunicación con servidores externos: DESACTIVADA.
  *
- * TL App no le envía nada a ningún sitio: ni estadísticas, ni presencia, ni
+ * Haxtral no le envía nada a ningún sitio: ni estadísticas, ni presencia, ni
  * nombre de jugador, ni huella de sala. Todo lo que el cliente muestra se
  * calcula en esta máquina. Se conservan las tres funciones para que el resto del
  * código siga llamándolas sin cambios; las dos que antes salían a internet

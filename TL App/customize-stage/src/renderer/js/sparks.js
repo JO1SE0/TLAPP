@@ -89,7 +89,7 @@
     if (kind === 'neon') return [glow('rgba(190,255,255,1)', 'rgba(60,220,255,0.6)', 'rgba(0,160,255,0)'), glow('rgba(255,200,255,1)', 'rgba(255,70,230,0.55)', 'rgba(200,0,255,0)'), glow('rgba(215,200,255,1)', 'rgba(140,100,255,0.55)', 'rgba(90,40,255,0)')];
     if (kind === 'petalos') return ['#ffb3c7', '#ff8fb1', '#ffd1dc'].map(petal);
     if (kind === 'confeti') return ['#f2c14e', '#e8505b', '#4ea8de', '#6fcf97', '#c77dff'].map(chip);
-    return [glow('rgba(255,240,190,1)', 'rgba(240,210,130,0.55)', 'rgba(208,184,120,0)')];
+    return [glow('rgba(225,206,255,1)', 'rgba(190,152,252,0.55)', 'rgba(174,137,235,0)')];
   }
 
   function spawn(p, anywhere) {

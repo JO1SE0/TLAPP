@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════
-   TL App — tokens, base y fondo ambiental
+   Haxtral — tokens, base y fondo ambiental
    ══════════════════════════════════════════════════════════
    Los valores de acá son sólo el punto de partida: el tema
    elegido los pisa desde JS (ver themes.js en el main), así
@@ -8,15 +8,15 @@
 
 :root {
   /* Pisados por el tema */
-  --accent: #8c702a;
+  --accent: #4b16a0;
   --accent-text-on: #ffffff;
 
-  --bg-0: #090f1d;
-  --bg-1: #0d1930;
-  --bg-2: #142544;
-  --panel: #142544;
-  --panel-top: #1c3153;
-  --field: #0a1426;
+  --bg-0: #110f17;
+  --bg-1: #1c1726;
+  --bg-2: #282236;
+  --panel: #282236;
+  --panel-top: #332c43;
+  --field: #16121e;
 
   --surface: rgba(255, 255, 255, 0.045);
   --surface-hi: rgba(255, 255, 255, 0.08);
@@ -25,8 +25,8 @@
 
   /* Contraste: el gris de antes (#a49dbb / #6f6885) se perdía sobre el fondo.
      Estos valores pasan 4.5:1 sobre --bg-0 en todos los temas oscuros. */
-  --text: #f4f0df;
-  --text-dim: #cec5a5;
+  --text: #ece3fa;
+  --text-dim: #c3ace8;
   --text-faint: #a79b70;
 
   --team-red: #ff6b76;
@@ -55,7 +55,7 @@
   --danger: #ff5a72;
   --danger-rgb: 255 90 114;
   --ok: #3ddc97;
-  --warn: #ffbe5c;
+  --warn: #b383ff;
   --warn-rgb: 255 190 92;
 
   --radius: 14px;
@@ -157,7 +157,7 @@
   --danger: #d32a45;
   --danger-rgb: 211 42 69;
   --ok: #0f9f6e;
-  --warn: #b57200;
+  --warn: #4500b5;
   --warn-rgb: 181 114 0;
 }
 

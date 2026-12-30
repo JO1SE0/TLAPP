@@ -2227,7 +2227,7 @@ function quickCss(doc) {
        tema por especificidad (html body …). */
     html body .game-view > .buttons { top: 10px !important; right: 12px !important; height: auto !important; display: flex !important;
       align-items: center !important; gap: 2px !important; padding: 3px !important; margin: 0 !important;
-      background: rgba(11,18,36,.55) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
+      background: rgba(21,18,29,.55) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
     html body .game-view > .buttons > * { margin: 0 !important; }
     /* El engranaje de HaxBall lo reemplaza el botón de TL. Con el mismo refuerzo (#tvm-x) que
        las reglas de los botones: si no, la de abajo le ganaba y volvía a aparecer (cuadrado blanco). */
@@ -2247,90 +2247,90 @@ function quickCss(doc) {
     html body .game-view > .buttons button:not(#tvm-x) > i.icon-menu { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207h14M5%2012h14M5%2017h14%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207h14M5%2012h14M5%2017h14%22%2F%3E%3C%2Fsvg%3E"); }
     html body .game-view > .buttons button:not(#tvm-x):hover:not(:disabled) { background: rgba(255,255,255,.1) !important; color: #fff !important; }
     html body .game-view > .buttons button:not(#tvm-x) .tooltip { font-size: 11.5px !important; }
-    html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn { color: #ecd593 !important; background: rgba(236,213,147,.16) !important; }
-    html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn:hover, html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn.is-open { background: rgba(236,213,147,.3) !important; color: #f6e6b4 !important; }
+    html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn { color: #c5a4f9 !important; background: rgba(197,164,249,.16) !important; }
+    html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn:hover, html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn.is-open { background: rgba(197,164,249,.3) !important; color: #d8c1fd !important; }
     html body .game-view > .buttons button:not(#tvm-x).tvm-qm-btn svg { width: 17px; height: 17px; pointer-events: none; }
     #tvm-qm { position: fixed; right: 12px; top: 10px; width: 0; height: 0; z-index: 2147482400; font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; user-select: none; }
     #tvm-qm .qm-panel { position: absolute; right: 0; top: 44px; width: 300px; max-height: calc(100vh - 80px); overflow-y: auto; overscroll-behavior: contain;
-      padding: 6px 8px 8px; border-radius: 18px; background: rgba(11,18,36,.97); color: #e9edf6;
+      padding: 6px 8px 8px; border-radius: 18px; background: rgba(21,18,29,.97); color: #e9edf6;
       box-shadow: 0 18px 36px -12px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.08);
       transform-origin: top right; animation: tvmQmIn .16s cubic-bezier(.2,.9,.3,1.15) both; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
     #tvm-qm .qm-panel[hidden] { display: none; }
     /* Barra de scroll de la lista, del estilo del menú (Chromium 91 no entiende scrollbar-color). */
     #tvm-qm .qm-panel::-webkit-scrollbar { width: 6px; }
     #tvm-qm .qm-panel::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
-    #tvm-qm .qm-panel::-webkit-scrollbar-thumb { background: rgba(236,213,147,.28); border-radius: 999px; }
-    #tvm-qm .qm-panel::-webkit-scrollbar-thumb:hover { background: rgba(236,213,147,.5); }
+    #tvm-qm .qm-panel::-webkit-scrollbar-thumb { background: rgba(197,164,249,.28); border-radius: 999px; }
+    #tvm-qm .qm-panel::-webkit-scrollbar-thumb:hover { background: rgba(197,164,249,.5); }
     #tvm-qm .qm-panel::-webkit-scrollbar-button { display: none; height: 0; }
     @keyframes tvmQmIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
-    #tvm-qm .qm-h { font-size: 10px; letter-spacing: .24em; color: #ecd593; font-weight: 800; padding: 10px 8px 4px; }
+    #tvm-qm .qm-h { font-size: 10px; letter-spacing: .24em; color: #c5a4f9; font-weight: 800; padding: 10px 8px 4px; }
     #tvm-qm .qm-row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 3px 8px; border-radius: 12px; font-size: 13.5px; }
     #tvm-qm .qm-row:hover { background: rgba(255,255,255,.04); }
     #tvm-qm .qm-row[hidden] { display: none; }
     #tvm-qm .qm-row > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #tvm-qm .qm-tg { flex: none; width: 32px; height: 18px; border-radius: 999px; background: rgba(255,255,255,.18); position: relative; cursor: pointer; transition: background .15s; }
     #tvm-qm .qm-tg::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
-    #tvm-qm .qm-tg.on { background: #c39a45; } #tvm-qm .qm-tg.on::after { left: 16px; }
+    #tvm-qm .qm-tg.on { background: #925de6; } #tvm-qm .qm-tg.on::after { left: 16px; }
     #tvm-qm .qm-seg { flex: none; display: flex; gap: 2px; background: rgba(255,255,255,.07); border-radius: 999px; padding: 2px; }
     #tvm-qm .qm-seg b { font-weight: 700; font-size: 12px; padding: 4px 9px; border-radius: 999px; cursor: pointer; color: #cfd5e3; }
-    #tvm-qm .qm-seg b.on { background: #ecd593; color: #13254a; }
+    #tvm-qm .qm-seg b.on { background: #c5a4f9; color: #2a233a; }
     #tvm-qm .qm-pick { flex: none; display: flex; align-items: center; gap: 4px; max-width: 150px; }
     #tvm-qm .qm-pick i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
       background: rgba(255,255,255,.08); font-size: 13px; color: #fff; }
-    #tvm-qm .qm-pick i:hover { background: rgba(236,213,147,.25); }
-    #tvm-qm .qm-pick em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #ecd593; min-width: 0; max-width: 98px; text-align: center;
+    #tvm-qm .qm-pick i:hover { background: rgba(197,164,249,.25); }
+    #tvm-qm .qm-pick em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #c5a4f9; min-width: 0; max-width: 98px; text-align: center;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #tvm-qm .qm-sl { flex: none; width: 120px; height: 18px; position: relative; cursor: pointer; touch-action: none; }
     #tvm-qm .qm-sl::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.15); }
-    #tvm-qm .qm-sl u { position: absolute; left: 0; top: 7px; height: 4px; border-radius: 4px; background: #ecd593; }
+    #tvm-qm .qm-sl u { position: absolute; left: 0; top: 7px; height: 4px; border-radius: 4px; background: #c5a4f9; }
     #tvm-qm .qm-sl s { position: absolute; top: 2px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
     #tvm-qm .qm-val { flex: none; width: 36px; text-align: right; font-size: 11.5px; opacity: .7; }
     #tvm-qm .qm-sw { flex: none; display: flex; gap: 5px; }
     #tvm-qm .qm-sw i { width: 18px; height: 18px; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.25); }
-    #tvm-qm .qm-sw i.on { box-shadow: 0 0 0 2px #ecd593, inset 0 0 0 1.5px rgba(0,0,0,.3); }
-    #tvm-qm .qm-sw i.none { background: repeating-linear-gradient(135deg, #3a4560 0 3px, #2a3350 3px 6px); }
+    #tvm-qm .qm-sw i.on { box-shadow: 0 0 0 2px #c5a4f9, inset 0 0 0 1.5px rgba(0,0,0,.3); }
+    #tvm-qm .qm-sw i.none { background: repeating-linear-gradient(135deg, #3a4560 0 3px, #3a3545 3px 6px); }
     #tvm-qm .qm-top { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 8px 8px; }
-    #tvm-qm .qm-title { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #ecd593; }
+    #tvm-qm .qm-title { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #c5a4f9; }
     #tvm-qm .qm-undo { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px; cursor: pointer; display: grid; place-items: center;
-      color: #ecd593; background: rgba(236,213,147,.14); transition: background .15s, color .15s; }
+      color: #c5a4f9; background: rgba(197,164,249,.14); transition: background .15s, color .15s; }
     #tvm-qm .qm-undo svg { width: 17px; height: 17px; }
-    #tvm-qm .qm-undo:hover:not(:disabled) { background: rgba(236,213,147,.28); }
+    #tvm-qm .qm-undo:hover:not(:disabled) { background: rgba(197,164,249,.28); }
     #tvm-qm .qm-undo:disabled { color: rgba(233,237,246,.3); background: rgba(255,255,255,.04); cursor: default; }
     #tvm-qm .qm-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; margin: 0 2px 6px; border-radius: 14px; background: rgba(255,255,255,.05); }
     #tvm-qm .qm-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 6px; border: 0; border-radius: 11px; cursor: pointer;
       background: transparent; color: #9aa3b8; font: 700 9.5px Outfit, Bahnschrift, 'Segoe UI', sans-serif; transition: background .15s, color .15s; }
     #tvm-qm .qm-tab svg { width: 18px; height: 18px; }
     #tvm-qm .qm-tab:hover { color: #e9edf6; background: rgba(255,255,255,.05); }
-    #tvm-qm .qm-tab.on { color: #ecd593; background: rgba(236,213,147,.16); }
+    #tvm-qm .qm-tab.on { color: #c5a4f9; background: rgba(197,164,249,.16); }
     #tvm-qm .qm-pane[hidden] { display: none; }
     #tvm-qm .qm-pane { animation: tvmQmPane .14s ease both; }
     @keyframes tvmQmPane { from { opacity: 0; transform: translateY(3px); } }
     #tvm-qm .qm-block { display: block; padding-top: 6px; padding-bottom: 6px; }
     #tvm-qm .qm-bt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-    #tvm-qm .qm-cur { font-style: normal; font-size: 12.5px; font-weight: 700; color: #ecd593; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+    #tvm-qm .qm-cur { font-style: normal; font-size: 12.5px; font-weight: 700; color: #c5a4f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
     #tvm-qm .qm-strip { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 2px 2px 6px; scroll-behavior: smooth; overscroll-behavior: contain; }
     #tvm-qm .qm-strip::-webkit-scrollbar { height: 4px; }
-    #tvm-qm .qm-strip::-webkit-scrollbar-thumb { background: rgba(236,213,147,.25); border-radius: 999px; }
+    #tvm-qm .qm-strip::-webkit-scrollbar-thumb { background: rgba(197,164,249,.25); border-radius: 999px; }
     #tvm-qm .qm-strip::-webkit-scrollbar-button { display: none; width: 0; }
     #tvm-qm .qm-it { flex: none; cursor: pointer; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
       color: #cfd5e3; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px transparent; transition: background .12s, color .12s, box-shadow .12s; }
-    #tvm-qm .qm-it:hover { background: rgba(236,213,147,.14); color: #fff; }
-    #tvm-qm .qm-it.on { color: #13254a; background: #ecd593; }
+    #tvm-qm .qm-it:hover { background: rgba(197,164,249,.14); color: #fff; }
+    #tvm-qm .qm-it.on { color: #2a233a; background: #c5a4f9; }
     #tvm-qm .qm-strip.th .qm-it { padding: 3px; border-radius: 50%; background: transparent; }
     #tvm-qm .qm-strip.th .qm-it canvas { display: block; width: 38px; height: 38px; }
     #tvm-qm .qm-strip.th .qm-it:hover { background: rgba(255,255,255,.08); }
-    #tvm-qm .qm-strip.th .qm-it.on { background: transparent; box-shadow: inset 0 0 0 2px #ecd593; }
+    #tvm-qm .qm-strip.th .qm-it.on { background: transparent; box-shadow: inset 0 0 0 2px #c5a4f9; }
     #tvm-qm .qm-strip.th.sq .qm-it { border-radius: 10px; }
     #tvm-qm .qm-strip.th.sq .qm-it canvas { width: 46px; height: 46px; border-radius: 7px; }
     #tvm-qm .qm-av { display: flex; align-items: center; gap: 6px; }
     #tvm-qm .qm-inp { width: 64px; height: 26px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.3);
       color: #fff; font: 700 14px inherit; text-align: center; outline: none; padding: 0 6px; }
-    #tvm-qm .qm-inp:focus { border-color: rgba(226,196,111,.8); }
+    #tvm-qm .qm-inp:focus { border-color: rgba(176,133,245,.8); }
     #tvm-qm .qm-faces { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 210px; }
     #tvm-qm .qm-faces b { min-width: 28px; height: 26px; padding: 0 5px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
       background: rgba(255,255,255,.08); cursor: pointer; font: 700 13px inherit; }
     #tvm-qm .qm-faces b:hover { background: rgba(255,255,255,.16); }
-    #tvm-qm .qm-faces b.on { background: rgba(226,196,111,.9); color: #1a1408; }
+    #tvm-qm .qm-faces b.on { background: rgba(176,133,245,.9); color: #1a1408; }
     #tvm-qm .qm-act { flex: none; border: 0; border-radius: 999px; padding: 4px 12px; font: 700 12px inherit; cursor: pointer; background: rgba(255,255,255,.1); color: #fff; }
     #tvm-qm .qm-act.on { background: #e05252; }
     html.tvm-noanim #tvm-qm .qm-panel { animation: none; }`;
@@ -2795,7 +2795,7 @@ function refreshQuickMenu() {
 const MINI_W = 220, MINI_MS = 50;
 const MINI_STYLES = {
   grass: { frame: 'rgb(250,247,238)', field: '#4f8a45', line: 'rgba(255,255,255,.65)', pad: 6 },
-  dark: { frame: 'rgb(19,37,74)', field: '#0e1a33', line: 'rgba(236,213,147,.55)', pad: 5 },
+  dark: { frame: 'rgb(42,35,58)', field: '#1d1928', line: 'rgba(197,164,249,.55)', pad: 5 },
   lines: { frame: 'transparent', field: 'rgba(8,14,28,.35)', line: 'rgba(255,255,255,.8)', pad: 0 }
 };
 /** Lo que se eligió para el mapa, ya acotado (el panel también puede escribir la config). */
@@ -3013,7 +3013,7 @@ function minimapTick(f, room, match) {
       c.fillStyle = pass === 0 ? '#e56b6b' : pass === 1 ? '#5689e5' : '#cccccc';
       c.fill();
       c.lineWidth = 1;
-      c.strokeStyle = '#13254a';
+      c.strokeStyle = '#2a233a';
       c.stroke();
     }
   }
@@ -3021,12 +3021,12 @@ function minimapTick(f, room, match) {
     if (clubN) {
       c.beginPath();
       for (let i = 0; i < clubN; i++) { const x = clubXY[i * 2], y = clubXY[i * 2 + 1]; c.moveTo(x + 1.7, y); c.arc(x, y, 1.7, 0, Math.PI * 2); }
-      c.fillStyle = '#ecd593';
+      c.fillStyle = '#c5a4f9';
       c.fill();
     }
     if (meX === meX) {
       const rr = o.bigMe ? 9 : 6.5;
-      c.beginPath(); c.arc(meX, meY, rr, 0, Math.PI * 2); c.strokeStyle = '#ecd593'; c.lineWidth = o.bigMe ? 2.4 : 1.8; c.stroke();
+      c.beginPath(); c.arc(meX, meY, rr, 0, Math.PI * 2); c.strokeStyle = '#c5a4f9'; c.lineWidth = o.bigMe ? 2.4 : 1.8; c.stroke();
     }
     if (ball) {
       const px = sgn * ball.x, py = ball.y;
@@ -3872,7 +3872,7 @@ function passwordLock(doc, view, input) {
     st.id = 'tvm-pwlock-css';
     st.textContent = `
       .tvm-pwlock { display: block; width: 34px; height: 40px; margin: 0 auto 10px; }
-      .tvm-pwlock path, .tvm-pwlock rect { fill: none; stroke: #e2c46f; stroke-width: 2.4; stroke-linecap: round; }
+      .tvm-pwlock path, .tvm-pwlock rect { fill: none; stroke: #b085f5; stroke-width: 2.4; stroke-linecap: round; }
       .tvm-pwlock .sh { transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform-origin: 24px 16px; }
       .tvm-pwlock.is-open .sh { transform: translateY(-5px) rotate(28deg); }
       .tvm-pwlock.is-bad path, .tvm-pwlock.is-bad rect { stroke: #ff7a6a; }
@@ -6346,7 +6346,7 @@ function installTip(doc) {
   doc.__tvmTip = true;
   const tip = doc.createElement('div');
   tip.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;display:none;padding:5px 9px;border-radius:6px;'
-    + 'font:600 12px/1.2 system-ui,sans-serif;color:#f3e3b4;background:#203860;border:1px solid #d0b878;box-shadow:0 4px 14px rgba(0,0,0,.5);white-space:nowrap';
+    + 'font:600 12px/1.2 system-ui,sans-serif;color:#d7c0fb;background:#3b334d;border:1px solid #ae89eb;box-shadow:0 4px 14px rgba(0,0,0,.5);white-space:nowrap';
   (doc.body || doc.documentElement).appendChild(tip);
   const find = (el) => (el && el.closest ? el.closest('[data-tvm-tip]') : null);
   doc.addEventListener('mouseover', (e) => {
@@ -6378,7 +6378,7 @@ function setPeers(list) {
 }
 
 /*
- * ═══ Estilo de ficha de los demás de TL App ═══
+ * ═══ Estilo de ficha de los demás de Haxtral ═══
  *
  * Cada uno manda su estilo de ficha en su casillero de la sala (presence.js) y
  * acá se le pinta a SU ficha, igual que el tuyo a la tuya:
@@ -6413,7 +6413,7 @@ function peerDiscOf(nick) {
 }
 
 /*
- * La foto de avatar de alguien de TL App (la baja el proceso principal, ya
+ * La foto de avatar de alguien de Haxtral (la baja el proceso principal, ya
  * verificada: ver presence.js). Se decodifica una vez; mientras tanto, null.
  */
 const peerAvatarImgs = new Map(); // data URL → { img, ok }
@@ -6456,7 +6456,7 @@ function paintClubGlow(ctx) {
     ctx.beginPath();
     ctx.arc(32, 32, 29.5, 0, Math.PI * 2);
     ctx.lineWidth = 5;
-    ctx.strokeStyle = '#ecd593';
+    ctx.strokeStyle = '#c5a4f9';
     ctx.stroke();
     ctx.restore();
   } finally { ownDraw--; }
@@ -6612,15 +6612,15 @@ function clubArrival(doc, members) {
     st.textContent = `
       #tvm-arrival { position: fixed; left: 50%; top: 56px; z-index: 2147482500; pointer-events: none;
         width: max-content; max-width: 92vw; transform: translate(-50%, -26px) scale(.9); opacity: 0;
-        font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; color: #13254a; }
+        font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; color: #2a233a; }
       #tvm-arrival .a-pill { position: relative; display: flex; align-items: center; gap: 14px;
         padding: 6px 22px 6px 6px; border-radius: 999px; background: #faf7ee;
         box-shadow: 0 16px 32px -12px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.06); }
       #tvm-arrival .a-gold { position: relative; overflow: hidden; flex: none; display: flex; align-items: center; gap: 6px;
         height: 52px; padding: 0 16px 0 10px; border-radius: 999px;
-        background: linear-gradient(135deg, #f3dc98, #c39a45); transform: scaleX(.6); transform-origin: left center; opacity: 0; }
+        background: linear-gradient(135deg, #caaafd, #925de6); transform: scaleX(.6); transform-origin: left center; opacity: 0; }
       #tvm-arrival .a-gold img { width: 34px; height: 34px; object-fit: contain; transform: rotate(-20deg) scale(.5); opacity: 0; }
-      #tvm-arrival .a-gold b { font-size: 20px; font-weight: 900; letter-spacing: .02em; color: #13254a; transform: translateX(-6px); opacity: 0; }
+      #tvm-arrival .a-gold b { font-size: 20px; font-weight: 900; letter-spacing: .02em; color: #2a233a; transform: translateX(-6px); opacity: 0; }
       #tvm-arrival .a-shine { position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%;
         background: linear-gradient(100deg, transparent, rgba(255,255,255,.65), transparent);
         transform: translateX(-130%) skewX(-18deg); }
@@ -6628,9 +6628,9 @@ function clubArrival(doc, members) {
       #tvm-arrival .a-title { font-size: 15px; font-weight: 700; white-space: nowrap; transform: translateX(-8px); opacity: 0; }
       #tvm-arrival .a-row { display: flex; align-items: center; margin-top: 4px; }
       #tvm-arrival .a-av { width: 22px; height: 22px; border-radius: 50%; flex: none; margin-left: -6px; object-fit: cover;
-        border: 2px solid #faf7ee; background: #13254a; box-sizing: content-box; transform: scale(.3); opacity: 0; }
+        border: 2px solid #faf7ee; background: #2a233a; box-sizing: content-box; transform: scale(.3); opacity: 0; }
       #tvm-arrival .a-av:first-child { margin-left: 0; }
-      #tvm-arrival i.a-av { display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 800; color: #ecd593; }
+      #tvm-arrival i.a-av { display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 800; color: #c5a4f9; }
       #tvm-arrival .a-names { font-size: 12px; color: #5b6478; margin-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         max-width: 46vw; opacity: 0; }
 
@@ -6732,7 +6732,7 @@ function paintPeers(doc) {
     // Un socio se ve con su recuadro, pero sin el logo de TL.
     marks.logo.hidden = !!peer.noLogo;
     marks.logo.style.display = peer.noLogo ? 'none' : '';
-    const tip = peer.soc ? `Socio de Toda la Lecce${peer.name ? ` · ${peer.name}` : ''}` : peer.name ? `Toda la Lecce · ${peer.name}` : 'Está jugando con TL App';
+    const tip = peer.soc ? `Socio de Toda la Lecce${peer.name ? ` · ${peer.name}` : ''}` : peer.name ? `Toda la Lecce · ${peer.name}` : 'Está jugando con Haxtral';
     marks.logo.title = tip;
     marks.logo.dataset.tvmTip = tip;
     if (peer.name || peer.soc) { name.title = tip; name.dataset.tvmTip = tip; } else delete name.dataset.tvmTip;
@@ -6955,31 +6955,31 @@ function profileCss(doc) {
   st.id = 'tvm-profile-css';
   st.textContent = `
     #tvm-profile { position: fixed; inset: 0; z-index: 2147482600; display: grid; place-items: center;
-      background: rgba(5, 8, 16, .45); font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; animation: tvmPfBg .18s ease-out both; }
-    #tvm-profile .pf { position: relative; width: 380px; max-width: 92vw; background: #faf7ee; color: #13254a; border-radius: 20px; overflow: hidden;
+      background: rgba(10, 8, 13, .45); font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; animation: tvmPfBg .18s ease-out both; }
+    #tvm-profile .pf { position: relative; width: 380px; max-width: 92vw; background: #faf7ee; color: #2a233a; border-radius: 20px; overflow: hidden;
       box-shadow: 0 30px 60px -20px rgba(0,0,0,.85); animation: tvmPfIn .26s cubic-bezier(.2,.9,.3,1.15) both; }
-    #tvm-profile .cover { height: 70px; background: linear-gradient(135deg, #1d3a70, #0b1630); position: relative; }
+    #tvm-profile .cover { height: 70px; background: linear-gradient(135deg, #403558, #1a1625); position: relative; }
     #tvm-profile .cover img { position: absolute; right: 14px; top: 12px; width: 32px; height: 32px; object-fit: contain; }
-    #tvm-profile .role { position: absolute; left: 16px; top: 14px; font-size: 10px; font-weight: 900; letter-spacing: .24em; color: #ecd593; }
+    #tvm-profile .role { position: absolute; left: 16px; top: 14px; font-size: 10px; font-weight: 900; letter-spacing: .24em; color: #c5a4f9; }
     #tvm-profile .x { position: absolute; right: 56px; top: 12px; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer;
       background: rgba(255,255,255,.12); color: #fff; font-size: 16px; line-height: 28px; padding: 0; }
     #tvm-profile .who { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 12px; padding: 0 18px; margin-top: -32px; }
-    #tvm-profile .ph { width: 72px; height: 72px; flex: none; border-radius: 50%; object-fit: cover; border: 4px solid #faf7ee; background: #13254a;
-      box-shadow: 0 6px 14px rgba(0,0,0,.3); display: grid; place-items: center; color: #ecd593; font-size: 28px; font-weight: 900; box-sizing: border-box; }
+    #tvm-profile .ph { width: 72px; height: 72px; flex: none; border-radius: 50%; object-fit: cover; border: 4px solid #faf7ee; background: #2a233a;
+      box-shadow: 0 6px 14px rgba(0,0,0,.3); display: grid; place-items: center; color: #c5a4f9; font-size: 28px; font-weight: 900; box-sizing: border-box; }
     #tvm-profile .nm { min-width: 0; padding-bottom: 4px; }
     #tvm-profile .nm b { display: block; font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #tvm-profile .nm span { display: block; font-size: 12px; color: #6b7184; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #tvm-profile .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px 18px 6px; }
-    #tvm-profile .stats div { background: #f1ecdf; border-radius: 12px; padding: 8px 0; text-align: center; }
+    #tvm-profile .stats div { background: #ebe2f9; border-radius: 12px; padding: 8px 0; text-align: center; }
     #tvm-profile .stats b { display: block; font-size: 19px; font-weight: 900; }
-    #tvm-profile .stats small { font-size: 9px; font-weight: 800; letter-spacing: .12em; color: #a3833c; }
+    #tvm-profile .stats small { font-size: 9px; font-weight: 800; letter-spacing: .12em; color: #5d22bd; }
     #tvm-profile .sub { display: flex; gap: 8px; padding: 0 18px; font-size: 12px; color: #6b7184; }
     #tvm-profile .sub span { flex: 1; text-align: center; }
-    #tvm-profile .now { display: flex; align-items: center; gap: 8px; margin: 12px 18px 16px; font-size: 13px; background: #13254a; color: #fff;
+    #tvm-profile .now { display: flex; align-items: center; gap: 8px; margin: 12px 18px 16px; font-size: 13px; background: #2a233a; color: #fff;
       border-radius: 12px; padding: 10px 12px; }
     #tvm-profile .now i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #9aa0ad; }
     #tvm-profile .now.on i { background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
-    #tvm-profile .now b { color: #ecd593; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tvm-profile .now b { color: #c5a4f9; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #tvm-profile .load { padding: 26px 18px 30px; text-align: center; color: #6b7184; font-size: 13px; }
     @keyframes tvmPfBg { from { opacity: 0; } }
     @keyframes tvmPfIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
@@ -7071,7 +7071,7 @@ function logoMark(doc) {
   img.className = 'tvm-mark tvm-mark--logo';
   img.src = assetUrl('logo');
   img.alt = '';
-  img.title = 'Está jugando con TL App';
+  img.title = 'Está jugando con Haxtral';
   // Tocarlo abre su perfil. Se frena el evento: el clic en la fila es el de
   // HaxBall (menú de admin) y no tiene que saltar.
   img.style.cursor = 'pointer';
@@ -12304,23 +12304,23 @@ function showFinalBoard(doc, red, blue, endSec, ms) {
     st.id = 'tvm-final-css';
     st.textContent = `
       #tvm-final { position: fixed; left: 50%; top: 8px; z-index: 2147482550; pointer-events: none; display: flex; align-items: center; gap: 10px;
-        padding: 6px 16px; border-radius: 10px; background: rgba(8,16,31,.92); color: #eef1f8; transform-origin: top center;
+        padding: 6px 16px; border-radius: 10px; background: rgba(18,15,24,.92); color: #eef1f8; transform-origin: top center;
         font-family: Outfit, Bahnschrift, 'Segoe UI', sans-serif; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
         transform: translateX(-50%); opacity: 0; animation: tvmFinal var(--dur, 4s) cubic-bezier(.2,.8,.2,1) forwards; }
       #tvm-final.bot { top: auto; bottom: 8px; transform-origin: bottom center; animation-name: tvmFinalBot; }
-      #tvm-final .tag { font-size: 11px; letter-spacing: .24em; color: #e2c46f; font-weight: 800; padding-right: 2px; }
+      #tvm-final .tag { font-size: 11px; letter-spacing: .24em; color: #b085f5; font-weight: 800; padding-right: 2px; }
       #tvm-final .d { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #000; box-sizing: border-box; }
       #tvm-final .r { background: #e56e56; } #tvm-final .b { background: #5689e5; }
-      #tvm-final .t { font-size: 13px; color: #e2c46f; font-weight: 600; padding-left: 4px; }
+      #tvm-final .t { font-size: 13px; color: #b085f5; font-weight: 600; padding-left: 4px; }
       @keyframes tvmFinal {
         0% { opacity: 0; transform: translateX(-50%) scale(1); box-shadow: none; }
         6% { opacity: 1; }
-        16%, 84% { opacity: 1; transform: translateX(-50%) translateY(70px) scale(1.9); box-shadow: 0 0 0 1px #e2c46f, 0 0 26px rgba(226,196,111,.35), 0 18px 40px rgba(0,0,0,.5); }
+        16%, 84% { opacity: 1; transform: translateX(-50%) translateY(70px) scale(1.9); box-shadow: 0 0 0 1px #b085f5, 0 0 26px rgba(176,133,245,.35), 0 18px 40px rgba(0,0,0,.5); }
         100% { opacity: 0; transform: translateX(-50%) scale(1); box-shadow: none; } }
       @keyframes tvmFinalBot {
         0% { opacity: 0; transform: translateX(-50%) scale(1); box-shadow: none; }
         6% { opacity: 1; }
-        16%, 84% { opacity: 1; transform: translateX(-50%) translateY(-70px) scale(1.9); box-shadow: 0 0 0 1px #e2c46f, 0 0 26px rgba(226,196,111,.35), 0 18px 40px rgba(0,0,0,.5); }
+        16%, 84% { opacity: 1; transform: translateX(-50%) translateY(-70px) scale(1.9); box-shadow: 0 0 0 1px #b085f5, 0 0 26px rgba(176,133,245,.35), 0 18px 40px rgba(0,0,0,.5); }
         100% { opacity: 0; transform: translateX(-50%) scale(1); box-shadow: none; } }`;
     (doc.head || doc.documentElement).appendChild(st);
   }
@@ -12364,29 +12364,29 @@ function summaryCss(doc) {
     #tvm-summary .top, #tvm-summary .bot { pointer-events: auto; cursor: pointer; position: absolute; left: 24px; right: 24px; display: flex; align-items: center;
       box-shadow: 0 14px 30px -12px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.08); }
     #tvm-summary .top { top: 18px; height: 84px; border-radius: 999px; overflow: hidden;
-      background: linear-gradient(90deg, #c24848 0%, #0b1224 34%, #0b1224 66%, #3768c4 100%); animation: tvmSmTop .5s cubic-bezier(.2,.9,.3,1.1) both; }
+      background: linear-gradient(90deg, #c24848 0%, #15121d 34%, #15121d 66%, #3768c4 100%); animation: tvmSmTop .5s cubic-bezier(.2,.9,.3,1.1) both; }
     #tvm-summary .side { width: 30%; font-weight: 900; letter-spacing: .3em; font-size: 16px; }
     #tvm-summary .side.r { padding-left: 48px; } #tvm-summary .side.b { text-align: right; padding-right: 48px; }
     #tvm-summary .mid { flex: 1; display: flex; justify-content: center; align-items: center; gap: 20px; }
     #tvm-summary .mid b { font-size: 54px; font-weight: 900; line-height: 1; }
-    #tvm-summary .mid img { width: 44px; height: 44px; padding: 8px; border-radius: 50%; object-fit: contain; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(236,213,147,.45); }
-    #tvm-summary .bot { bottom: 18px; height: 100px; border-radius: 28px; gap: 20px; padding: 0 10px 0 36px; background: #0b1224; animation: tvmSmBot .5s cubic-bezier(.2,.9,.3,1.1) .12s both; }
-    #tvm-summary .lbl { font-size: 11px; letter-spacing: .3em; color: #ecd593; font-weight: 800; }
+    #tvm-summary .mid img { width: 44px; height: 44px; padding: 8px; border-radius: 50%; object-fit: contain; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(197,164,249,.45); }
+    #tvm-summary .bot { bottom: 18px; height: 100px; border-radius: 28px; gap: 20px; padding: 0 10px 0 36px; background: #15121d; animation: tvmSmBot .5s cubic-bezier(.2,.9,.3,1.1) .12s both; }
+    #tvm-summary .lbl { font-size: 11px; letter-spacing: .3em; color: #c5a4f9; font-weight: 800; }
     #tvm-summary .tl { position: relative; flex: 1; height: 80px; }
     #tvm-summary .ln { position: absolute; left: 0; right: 0; top: 38px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.18); }
     #tvm-summary .none { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font-size: 13px; opacity: .7; }
     #tvm-summary .ev { position: absolute; top: 24px; transform: translateX(-50%); animation: tvmSmEv .35s cubic-bezier(.3,1.6,.5,1) both; }
     #tvm-summary .ev .av { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 2.5px solid; box-sizing: border-box; display: grid; place-items: center;
-      background: #24427e; color: #ecd593; font-size: 12px; font-weight: 800; font-style: normal; }
+      background: #24427e; color: #c5a4f9; font-size: 12px; font-weight: 800; font-style: normal; }
     #tvm-summary .ev.r .av { border-color: #ff8a8a; } #tvm-summary .ev.b .av { border-color: #8ab4ff; }
     #tvm-summary .ev span { position: absolute; left: 50%; transform: translateX(-50%); bottom: 34px; font-size: 12.5px; white-space: nowrap;
       background: rgba(255,255,255,.07); padding: 2px 9px; border-radius: 999px; }
     #tvm-summary .ev.dn span { bottom: auto; top: 34px; }
     #tvm-summary .ev small { opacity: .6; }
     #tvm-summary .mv { display: flex; align-items: center; gap: 10px; height: 80px; padding: 0 24px 0 10px; border-radius: 22px;
-      background: linear-gradient(135deg, #f3dc98, #c39a45); color: #13254a; animation: tvmSmMv .45s cubic-bezier(.3,1.6,.5,1) .5s both; }
-    #tvm-summary .mv .mav { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 3px solid #13254a; box-sizing: border-box; display: grid; place-items: center;
-      background: #13254a; color: #ecd593; font-size: 22px; font-weight: 900; font-style: normal; }
+      background: linear-gradient(135deg, #caaafd, #925de6); color: #2a233a; animation: tvmSmMv .45s cubic-bezier(.3,1.6,.5,1) .5s both; }
+    #tvm-summary .mv .mav { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 3px solid #2a233a; box-sizing: border-box; display: grid; place-items: center;
+      background: #2a233a; color: #c5a4f9; font-size: 22px; font-weight: 900; font-style: normal; }
     #tvm-summary .mv small { display: block; font-size: 9.5px; letter-spacing: .26em; font-weight: 900; }
     #tvm-summary .mv b { display: block; font-size: 20px; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #tvm-summary .mv span { font-size: 12px; }
@@ -13584,7 +13584,7 @@ function installCanvasHooks(doc) {
         } else if (pend.kind === 'disc') {
           mul = visual.discLine;
           color = visual.discOutline;
-          // Tu estilo en tu ficha; el de cada uno de TL App en la suya.
+          // Tu estilo en tu ficha; el de cada uno de Haxtral en la suya.
           overlayStyle = pend.mine ? visual.discStyle : pend.peer;
           overlay = !!overlayStyle && overlayStyle !== 'default' && !discArt.has(overlayStyle);
         } else {
@@ -13777,7 +13777,7 @@ function installCanvasHooks(doc) {
       // Los estilos de ficha son sólo para la tuya (o para todas si el juego
       // no nos dice cuál es la tuya: ver `ownerVerdictSeen`).
       pend.mine = !ownerVerdictSeen || minePatterns.has(this.fillStyle);
-      // Si no es la tuya y es de alguien de TL App con un estilo de los que van encima.
+      // Si no es la tuya y es de alguien de Haxtral con un estilo de los que van encima.
       pend.peer = pend.mine ? '' : (peerPatStyle.get(this.fillStyle) || '');
       if (k !== 1) {
         this.translate(x, y);
@@ -13806,7 +13806,7 @@ function installCanvasHooks(doc) {
     const nArgs = arguments.length;
     if (probeCalls.on) probeCalls.text++;
     const esTextura = this.canvas && this.canvas.width === 64 && this.canvas.height === 64;
-    // De quién es esta textura, si es de alguien de TL App (se consume acá).
+    // De quién es esta textura, si es de alguien de Haxtral (se consume acá).
     const texNick = esTextura ? textureNick : null;
     if (esTextura) textureNick = null;
     if (esTextura && (avatarImage || gifOn())) {
@@ -13859,7 +13859,7 @@ function installCanvasHooks(doc) {
     } else if (esTextura) {
       lastTextureMine = false;
     }
-    // La forma de ficha de otro de TL App, en SU textura, debajo de su número.
+    // La forma de ficha de otro de Haxtral, en SU textura, debajo de su número.
     if (texNick && !lastTextureMine) {
       const st = peerDiscOf(texNick);
       if (discArt.has(st)) safe(paintDiscArt, this, st, texNick);
@@ -13975,7 +13975,7 @@ function paintDiscArt(ctx, style = visual.discStyle, nick = '') {
 }
 
 /*
- * Tu foto de avatar para los demás de TL App: la misma que se ve en tu ficha
+ * Tu foto de avatar para los demás de Haxtral: la misma que se ve en tu ficha
  * (ya recortada), en 64×64 y JPG (unos 4 KB). Se manda sólo si cambió; el
  * proceso principal la sube firmada (presence.js). Sin foto, se manda null.
  */
@@ -14699,7 +14699,7 @@ function buildOverlay() {
   `;
 
   const title = document.createElement('div');
-  title.textContent = 'TL App';
+  title.textContent = 'Haxtral';
   title.style.cssText = `font-weight:700;letter-spacing:.16em;font-size:10px;color:${p.accent};margin-bottom:6px;`;
   card.append(title);
 
@@ -15833,7 +15833,7 @@ function boot() {
     state.displayHz = res.data.displayHz || 60;
     state.devMode = !!res.data.devMode;
   } catch (err) {
-    console.error('[TL App] no se pudo obtener la configuración:', err);
+    console.error('[Haxtral] no se pudo obtener la configuración:', err);
     return;
   }
 
@@ -16124,6 +16124,6 @@ try {
   boot();
 } catch (err) {
   const detail = err && err.message ? err.message : String(err);
-  console.error('[TL App] el arranque del juego falló:', err);
+  console.error('[Haxtral] el arranque del juego falló:', err);
   log('error', `el arranque del juego falló: ${detail}`, 'juego');
 }

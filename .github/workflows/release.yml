@@ -1,4 +1,4 @@
-# Publica una versión de TL App: compila el instalador y sube el instalador y
+# Publica una versión de Haxtral: compila el instalador y sube el instalador y
 # `updates.json` a un Release de GitHub. Los clientes se actualizan solos porque
 # consultan releases/latest/download/updates.json (ver src/main/updater.js).
 #
@@ -68,9 +68,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "El club no está bien" }
           Pop-Location
           $setup = ($c.app -replace '[^A-Za-z0-9]+', '-') + '-Setup'
-          $ico = if ($env:CLUB -eq 'tl') { "TL App\toda-la-lecce.ico" } else { "clubes\$($env:CLUB)\icono.ico" }
+          $ico = if ($env:CLUB -eq 'tl') { "TL App\haxtral.ico" } else { "clubes\$($env:CLUB)\icono.ico" }
           $tag = if ($env:CANAL -eq 'beta') { 'beta' } else { "v$v" }
-          @("version=$v", "app=$($c.app)", "equipo=$($c.equipo)", "repo=$($c.repo)", "setup=$setup", "ico=$ico", "tag=$tag") | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          @("version=$v", "app=$($c.app)", "equipo=$($c.admin.Substring(0,1).ToUpper() + $c.admin.Substring(1))", "repo=$($c.repo)", "setup=$setup", "ico=$ico", "tag=$tag") | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Armar la app del club
         shell: pwsh
@@ -118,7 +118,7 @@ jobs:
           # El instalador lista la licencia de Electron con este nombre.
           Copy-Item "build\runtime\LICENSE" "build\runtime\LICENSE.electron.txt" -ErrorAction SilentlyContinue
           Copy-Item "TL App\resources\elevate.exe" "build\runtime\resources\elevate.exe"
-          Copy-Item $env:ICO "build\runtime\toda-la-lecce.ico"
+          Copy-Item $env:ICO "build\runtime\haxtral.ico"
           node prot\node_modules\@electron\asar\bin\asar.js pack build\app "build\runtime\resources\app.asar"
           if ($LASTEXITCODE -ne 0) { throw "No se pudo empaquetar" }
 
@@ -165,6 +165,8 @@ jobs:
           # Copia con nombre fijo: el enlace .../releases/latest/download/TL-App-Setup.exe
           # baja siempre la última versión, así se puede compartir una sola vez.
           if ($env:CANAL -ne 'beta') { Copy-Item "dist\$($env:SETUP)-$($env:V).exe" "dist\$($env:SETUP).exe" }
+          # El enlace que ya se compartió con el nombre viejo sigue bajando la última.
+          if ($env:CANAL -ne 'beta' -and $env:CLUB -eq 'tl') { Copy-Item "dist\$($env:SETUP)-$($env:V).exe" "dist\TL-App-Setup.exe" }
 
       - name: Publicar el Release
         uses: softprops/action-gh-release@v2

@@ -22,7 +22,7 @@ module.exports = function club() {
     for (const f of ['installer.iss', ...files(path.join(out, 'src')).map((x) => path.join('src', x))]) {
       if (!/\.(js|html|css|iss)$/.test(f) || /ball-photos/.test(f)) continue;
       const t = fs.readFileSync(path.join(out, f), 'utf8');
-      if (/Lecce|LECCE|JO1SE0|TL App|\bmiclo\b|\bMiclo\b|#c9a85c|marca TL|Miclovin|SOCIO TL|'TL'/.test(t)) left.push(f);
+      if (/Lecce|LECCE|JO1SE0|TL App|Haxtral|HAXTRAL|\bmiclo\b|\bMiclo\b|#c9a85c|#a974ff|marca TL|Miclovin|SOCIO TL|'TL'/.test(t)) left.push(f);
       if (f.endsWith('.js')) { try { new vm.Script(`(function(){${t}\n})`); } catch (e) { broken.push(`${f}: ${e.message}`); } }
     }
     ok('club: otro club sin nada de TL', !left.length, left.join(', '));

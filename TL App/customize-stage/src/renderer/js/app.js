@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════
-   TL App — renderer
+   Haxtral — renderer
    ══════════════════════════════════════════════════════════ */
 'use strict';
 
@@ -308,26 +308,26 @@ window.addEventListener('tl:welcome-done', startMusic);
 /* ── Lista de acceso (main/access.js) ───────────────────────────────────── */
 const GATE_TEXT = {
   es: {
-    title: 'Acceso del equipo', sub: 'Poné tu clave personal para usar TL App.', ph: 'TL-XXXX-XXXX-XXXX', go: 'Entrar', checking: 'Verificando…',
+    title: 'Acceso del equipo', sub: 'Poné tu clave personal para usar Haxtral.', ph: 'TL-XXXX-XXXX-XXXX', go: 'Entrar', checking: 'Verificando…',
     'need-key': '', 'bad-key': 'Esa clave no está en la lista.', revoked: 'Tu acceso fue quitado. No podés usar la app.',
     pending: 'Tu clave está bien, pero falta que miclo habilite esta cuenta. Apenas lo haga, entrás solo.',
     offline: 'No se pudo verificar la clave: hace falta conexión.', expired: 'Hace más de 3 días que no se verifica tu acceso. Conectate a internet.',
-    'trial-ended': 'Tu prueba de TL App terminó. Pedile a miclo una clave nueva para seguir.',
+    'trial-ended': 'Tu prueba de Haxtral terminó. Pedile a miclo una clave nueva para seguir.',
     help: 'Si no tenés clave, pedísela a miclo. Para cuidar las claves, cada entrada registra la PC, el país y parte de la IP; lo ve sólo el admin y se borra a los 21 días.',
-    outdated: 'Hay una versión nueva y obligatoria de TL App.', outdatedSub: 'Actualizá para seguir usando la app.', update: 'Actualizar ahora', updating: 'Buscando actualización…',
+    outdated: 'Hay una versión nueva y obligatoria de Haxtral.', outdatedSub: 'Actualizá para seguir usando la app.', update: 'Actualizar ahora', updating: 'Buscando actualización…',
     noUpdate: 'Todavía no hay una actualización disponible. Probá en unos minutos.',
     'other-pc': 'Tu clave ya está en uso en otra PC.', otherSub: 'Cada clave sirve para una sola computadora. Pedile a miclo que la libere y esta pantalla se abre sola.',
     shared: 'Tu clave se usó desde otra PC.', sharedSub: 'Las claves no se comparten: quedó bloqueada en las dos computadoras. Hablá con miclo para resolverlo.',
     banned: 'Esta PC no está autorizada.', bannedSub: 'Esta computadora no puede usar esa clave. Si es un error, hablá con miclo.'
   },
   en: {
-    title: 'Team access', sub: 'Enter your personal key to use TL App.', ph: 'TL-XXXX-XXXX-XXXX', go: 'Enter', checking: 'Checking…',
+    title: 'Team access', sub: 'Enter your personal key to use Haxtral.', ph: 'TL-XXXX-XXXX-XXXX', go: 'Enter', checking: 'Checking…',
     'need-key': '', 'bad-key': 'That key is not on the list.', revoked: 'Your access was removed. You cannot use the app.',
     pending: 'Your key is fine, but miclo still has to enable this account. You will get in on your own once he does.',
     offline: 'Could not verify the key: a connection is required.', expired: 'Your access has not been verified for over 3 days. Please go online.',
-    'trial-ended': 'Your TL App trial has ended. Ask miclo for a new key to keep going.',
+    'trial-ended': 'Your Haxtral trial has ended. Ask miclo for a new key to keep going.',
     help: 'No key? Ask miclo. To protect keys, each sign-in records the PC, the country and part of the IP; only the admin sees it and it is deleted after 21 days.',
-    outdated: 'A new, mandatory version of TL App is available.', outdatedSub: 'Update to keep using the app.', update: 'Update now', updating: 'Checking for updates…',
+    outdated: 'A new, mandatory version of Haxtral is available.', outdatedSub: 'Update to keep using the app.', update: 'Update now', updating: 'Checking for updates…',
     noUpdate: 'No update is available yet. Try again in a few minutes.',
     'other-pc': 'Your key is already in use on another PC.', otherSub: 'Each key works on a single computer. Ask miclo to release it and this screen will open by itself.',
     shared: 'Your key was used from another PC.', sharedSub: 'Keys are not to be shared: it is now blocked on both computers. Talk to miclo to sort it out.',
@@ -341,14 +341,14 @@ const GATE_TEXT = {
  * Sólo se pide al abrir la app: si ya estás en una sala, no te interrumpe. El admin queda afuera. */
 const FORCE_MSGS = {
   es: [
-    'Tu TL App quedó en el siglo pasado. Actualizá y volvé a la cancha.',
+    'Tu Haxtral quedó en el siglo pasado. Actualizá y volvé a la cancha.',
     'El DT dice que sin la última versión no se juega. Actualizá y salís al campo.',
     'Esta versión ya está en el banco de suplentes. Actualizá para volver a ser titular.',
     'Salió una versión nueva y vos seguís con la vieja. Actualizá y seguimos.',
     'El árbitro no te deja entrar con la versión vieja. Actualizá y pasás.'
   ],
   en: [
-    'Your TL App is stuck in the last century. Update and get back on the pitch.',
+    'Your Haxtral is stuck in the last century. Update and get back on the pitch.',
     'The coach says no update, no game. Update and take the field.',
     'This version has been benched. Update to be a starter again.',
     'A new version is out and you are still on the old one. Update and we go on.',
@@ -387,7 +387,7 @@ function showGate(reason, extra) {
     card.className = 'gate__card';
     card.autocomplete = 'off';
     const img = document.createElement('img');
-    img.src = '../../assets/toda-la-lecce.png';
+    img.src = '../../assets/haxtral.png';
     img.alt = '';
     img.className = 'gate__crest';
     const h = document.createElement('h2'); h.className = 'gate__title';
@@ -456,7 +456,7 @@ function showNoticeIfReady() {
   const card = document.createElement('div');
   card.className = 'gate__card';
   const img = document.createElement('img');
-  img.src = '../../assets/toda-la-lecce.png';
+  img.src = '../../assets/haxtral.png';
   img.alt = '';
   img.className = 'gate__crest';
   const h = document.createElement('h2');
@@ -520,7 +520,7 @@ function showBack(info) {
     const card = document.createElement('div');
     card.className = 'gate__card';
     const img = document.createElement('img');
-    img.src = '../../assets/toda-la-lecce.png';
+    img.src = '../../assets/haxtral.png';
     img.alt = '';
     img.className = 'gate__crest';
     const h = document.createElement('h2');
@@ -559,7 +559,7 @@ function showNewsIfReady() {
   const card = document.createElement('div');
   card.className = 'gate__card';
   const img = document.createElement('img');
-  img.src = '../../assets/toda-la-lecce.png';
+  img.src = '../../assets/haxtral.png';
   img.alt = '';
   img.className = 'gate__crest';
   const h = document.createElement('h2');
@@ -617,12 +617,12 @@ function showIntroIfReady() {
   const card = document.createElement('div');
   card.className = 'gate__card';
   const img = document.createElement('img');
-  img.src = '../../assets/toda-la-lecce.png';
+  img.src = '../../assets/haxtral.png';
   img.alt = '';
   img.className = 'gate__crest';
   const h = document.createElement('h2');
   h.className = 'gate__title';
-  h.textContent = 'Bienvenido a TL App';
+  h.textContent = 'Bienvenido a Haxtral';
   const ul = document.createElement('ul');
   ul.className = 'news__list';
   for (const line of INTRO_ITEMS) { const li = document.createElement('li'); li.textContent = line; ul.append(li); }
@@ -753,7 +753,7 @@ window.addEventListener('error', (event) => {
   const booted = document.documentElement.dataset.booted === '1';
   const where = event.filename ? ` (${String(event.filename).split('/').pop()}:${event.lineno})` : '';
   const text = `${booted ? 'Error' : 'Error al arrancar'}: ${detail}${where}`;
-  console.error('[TL App] el renderer falló:', event.error || event.message);
+  console.error('[Haxtral] el renderer falló:', event.error || event.message);
   try { window.tvm && window.tvm.diag && window.tvm.diag.bug(text); } catch (e) { /* sin datos */ }
 
   const status = document.querySelector('#splashStatus');
@@ -2310,7 +2310,7 @@ function openPanel(open) {
 /**
  * La rayita dorada del riel: un solo nodo que se corre con `transform` hasta el
  * ítem activo (sin maquetar nada más). Sólo se ve en la interfaz clásica, fuera
- * de una sala y con la transición «Rayita dorada»; en otro caso el CSS la esconde.
+ * de una sala y con la transición «Rayita»; en otro caso el CSS la esconde.
  */
 function placeRailInd() {
   const rail = $('#rail');
@@ -2342,7 +2342,7 @@ function setView(name) {
   const items = $$('.railitem');
   const from = items.findIndex((item) => item.classList.contains('is-active'));
   items.forEach((item) => item.classList.toggle('is-active', item.dataset.view === name));
-  // «Rayita dorada»: el contenido entra desde el lado hacia donde se fue en el
+  // «Rayita»: el contenido entra desde el lado hacia donde se fue en el
   // riel (más abajo → sube desde abajo) y la rayita viaja hasta el ítem nuevo.
   const to = items.findIndex((item) => item.dataset.view === name);
   if (from >= 0 && to >= 0 && from !== to) document.documentElement.dataset.pgDir = to > from ? 'down' : 'up';
@@ -2456,11 +2456,11 @@ function roomCurtain() {
   c.className = 'room-curtain';
   c.setAttribute('aria-hidden', 'true');
   const img = document.createElement('img');
-  img.src = '../../assets/toda-la-lecce.png';
+  img.src = '../../assets/haxtral.png';
   img.alt = '';
   const name = document.createElement('b');
   name.className = 'room-curtain__name';
-  name.textContent = info.name || 'Toda la Lecce';
+  name.textContent = info.name || 'Haxtral';
   const sub = document.createElement('span');
   sub.className = 'room-curtain__sub';
   sub.textContent = info.sub || t('curtain.entering');
@@ -2592,7 +2592,7 @@ function paintMeChip() {
   const vip = isVip();
 
   $('#meChipName').textContent = profile ? profile.username : nick;
-  $('#meChipVip').hidden = true; // TL App no tiene niveles VIP
+  $('#meChipVip').hidden = true; // Haxtral no tiene niveles VIP
   paintFace($('#meChipAvatar'), profile ? { name: profile.username, avatar: profile.avatar } : { name: nick });
   paintProfCard();
 }
@@ -2676,7 +2676,7 @@ function paintMeMenu() {
   const estado = $('#meMenuState');
   estado.replaceChildren();
   if (vip) {
-    // TL App: todos los beneficios están activos para todo el equipo, sin insignia ni vencimiento.
+    // Haxtral: todos los beneficios están activos para todo el equipo, sin insignia ni vencimiento.
     const activo = document.createElement('span');
     activo.className = 'ok';
     activo.append(document.createElement('i'), document.createTextNode(t('me.vipActive')));
@@ -2806,7 +2806,7 @@ async function toggleFavorite(token) {
 
 /** Salas de la casa: van arriba de todo, marcadas como patrocinadas. */
 function isSponsored() {
-  return false; // TL App no destaca salas de terceros
+  return false; // Haxtral no destaca salas de terceros
 }
 
 /** Último desempate: el orden en el que la API devolvió las salas. */
@@ -3229,7 +3229,7 @@ function drawRoomMap() {
   const ctx = mapUi.canvas.getContext('2d');
   const { w, h, dpr } = mapUi;
   const css = getComputedStyle(document.documentElement);
-  const accent = (css.getPropertyValue('--accent') || '#d4af37').trim();
+  const accent = (css.getPropertyValue('--accent') || '#9156f0').trim();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   // Cuadrícula de latitud y longitud: sirve de referencia al acercar y alejar.
@@ -4444,7 +4444,7 @@ const PERF_GROUPS = {
     { key: 'noOcclusionPause', label: 'No pausar si algo tapa la ventana', description: 'Windows pausa si cree que está tapada.', restart: true },
     { key: 'lightSim', label: 'Simulación liviana', description: 'Con FPS muy altos, reusa la física del cuadro anterior en vez de recalcularla en cada uno.', hint: 'Cada cuadro dibujado clona y vuelve a simular la sala; a 900+ FPS son miles de pasos por segundo. Esto los baja sin cambiar lo que ves (máx. 4 ms de diferencia). Con tope de 144 Hz o menos no hace nada. Se aplica al recargar la sala.' },
     { key: 'startFullscreen', label: 'Abrir en pantalla completa', description: 'La app arranca ya en pantalla completa, antes de que haya un juego andando.', hint: 'Para PCs que se traban o se congelan al apretar F11 con una partida abierta: entrando así el cambio no ocurre con el juego corriendo. Con F11 igual podés salir y volver a entrar.', restart: true },
-    { key: 'windowsTweaks', label: 'Ajustes de Windows para el juego', description: 'Pide la GPU de alto rendimiento y saca las «optimizaciones de pantalla completa» de Windows para TL App.', hint: 'Escribe dos valores en tu usuario de Windows (no pide administrador) y se aplican al reabrir la app. Al apagarlo se borran. Ayuda en notebooks con dos placas y con los tirones al pasar a pantalla completa.', restart: true },
+    { key: 'windowsTweaks', label: 'Ajustes de Windows para el juego', description: 'Pide la GPU de alto rendimiento y saca las «optimizaciones de pantalla completa» de Windows para Haxtral.', hint: 'Escribe dos valores en tu usuario de Windows (no pide administrador) y se aplican al reabrir la app. Al apagarlo se borran. Ayuda en notebooks con dos placas y con los tirones al pasar a pantalla completa.', restart: true },
     { key: 'lowLatencyAudio', label: 'Audio de baja latencia', description: 'Usa WASAPI, la ruta de audio de Windows con menos demora. Apagalo sólo si tenés problemas de sonido.', restart: true },
     { key: 'disableHardwareAcceleration', label: 'Desactivar aceleración por hardware', description: 'Sólo para diagnosticar: el render pasa a la CPU.', hint: 'Va bastante más lento. Sirve para saber si una falla gráfica viene del driver de video.', restart: true }
   ]
@@ -4469,7 +4469,7 @@ const PERF_GROUPS_EN = {
     { key: 'noOcclusionPause', label: 'Do not pause when covered', description: 'Windows pauses when it thinks it is hidden.', restart: true },
     { key: 'lightSim', label: 'Light simulation', description: 'At very high FPS, reuses the previous frame\'s physics instead of recomputing it every frame.', hint: 'Every drawn frame clones and re-simulates the room; at 900+ FPS that is thousands of steps per second. This cuts them without changing what you see (4 ms max difference). With a 144 Hz cap or lower it does nothing. Applies when the room reloads.' },
     { key: 'startFullscreen', label: 'Open in fullscreen', description: 'The app starts already in fullscreen, before any game is running.', hint: 'For PCs that freeze when pressing F11 during a match: entering this way means the switch does not happen with the game running. You can still leave and re-enter with F11.', restart: true },
-    { key: 'windowsTweaks', label: 'Windows tweaks for the game', description: 'Asks for the high-performance GPU and removes Windows fullscreen optimizations for TL App.', hint: 'Writes two values under your Windows user (no admin needed), applied when you reopen the app. Turning it off deletes them. Helps on dual-GPU laptops and with stutter when going fullscreen.', restart: true },
+    { key: 'windowsTweaks', label: 'Windows tweaks for the game', description: 'Asks for the high-performance GPU and removes Windows fullscreen optimizations for Haxtral.', hint: 'Writes two values under your Windows user (no admin needed), applied when you reopen the app. Turning it off deletes them. Helps on dual-GPU laptops and with stutter when going fullscreen.', restart: true },
     { key: 'lowLatencyAudio', label: 'Low latency audio', description: 'Uses WASAPI, the Windows audio path with the least delay. Turn it off only if you have sound issues.', restart: true },
     { key: 'disableHardwareAcceleration', label: 'Disable hardware acceleration', description: 'Diagnostics only: rendering moves to the CPU.', hint: 'It runs noticeably slower. Use it to tell whether a graphics glitch comes from the video driver.', restart: true }
   ]
@@ -5142,7 +5142,7 @@ const LOOK_SWITCHES = {
     { key: 'animations', label: 'Animaciones', description: 'Apagalo para que todo sea instantáneo.' },
     { key: 'welcome', label: 'Bienvenida del club', description: 'Una intro corta con el escudo al abrir la app.' },
     { key: 'welcomeSound', label: 'Sonido de la bienvenida', description: 'Se puede apagar sin quitar la animación.' },
-    { key: 'sparks', label: 'Partículas doradas', description: 'Motitas de luz flotando en el menú. Se apagan solas en la partida.' },
+    { key: 'sparks', label: 'Partículas de luz', description: 'Motitas de luz flotando en el menú. Se apagan solas en la partida.' },
     { key: 'music', label: 'Música del menú', description: 'Suena en el menú de salas y se silencia al entrar a jugar. El volumen está arriba, en la barra.' },
     { key: 'musicClub', label: 'Canciones del club en el menú', description: 'Apagalo si querés que suenen sólo las tuyas. El volumen y el apagado están arriba, en la barra.' },
     { key: 'musicInGame', label: 'Música dentro de la sala', description: 'Sigue sonando más bajito mientras jugás. Apagala si la PC va justa: es un poco menos de trabajo para el procesador.' }
@@ -5153,7 +5153,7 @@ const LOOK_SWITCHES = {
     { key: 'animations', label: 'Animations', description: 'Turn it off to make everything instant.' },
     { key: 'welcome', label: 'Club welcome', description: 'A short intro with the crest when the app opens.' },
     { key: 'welcomeSound', label: 'Welcome sound', description: 'Turn it off without removing the animation.' },
-    { key: 'sparks', label: 'Golden particles', description: 'Specks of light floating in the menu. They stop on their own during a match.' },
+    { key: 'sparks', label: 'Light particles', description: 'Specks of light floating in the menu. They stop on their own during a match.' },
     { key: 'music', label: 'Menu music', description: 'Plays in the room menu and is silenced when you join a game. Volume is up in the top bar.' },
     { key: 'musicClub', label: 'Club songs in the menu', description: 'Turn it off to hear only your own. Volume and mute are up in the top bar.' },
     { key: 'musicInGame', label: 'Music inside the room', description: 'Keeps playing quieter while you play. Turn it off if your PC is tight: it is a bit less work for the processor.' }
@@ -6266,7 +6266,7 @@ async function musicCoverFor(t) {
   if (!$('.page[data-page="musica"]').classList.contains('is-spotify')) musBgSet(musBgTl);
 }
 
-// Fondo del reproductor: la tapa agrandada y difuminada (TL App y Spotify).
+// Fondo del reproductor: la tapa agrandada y difuminada (Haxtral y Spotify).
 let musBgTl = '';
 function musBgSet(url) {
   const bg = $('#musBg');
@@ -6488,7 +6488,7 @@ window.addEventListener('tl:spotifycover', () => {
  * tapa de fondo, los controles completos (aleatorio, repetir, me gusta y
  * dispositivo) van en el reproductor, y abajo están Buscar / Tu cola y las
  * playlists. Los ajustes y la lista de canciones de la app se esconden mientras
- * tanto (siguen ahí al volver a «TL App»).
+ * tanto (siguen ahí al volver a «Haxtral»).
  *
  * Las animaciones son de entrada y de una sola vez (transform y opacity): no
  * queda nada andando en bucle, y la página Música no existe durante una partida. */
@@ -6509,10 +6509,10 @@ const SP_ICON = {
 };
 const SP_TXT = {
   es: {
-    title: 'Conectá tu Spotify', sub: 'Tu cuenta, tus playlists y tu música, manejadas desde TL App.',
+    title: 'Conectá tu Spotify', sub: 'Tu cuenta, tus playlists y tu música, manejadas desde Haxtral.',
     perks: [['search', 'Buscá cualquier tema'], ['list', 'Tus playlists a un clic'], ['queue', 'Mirá y armá tu cola'], ['devices', 'Elegí PC o celu']],
     connect: 'Conectar', connecting: 'Esperando a Spotify…', how: 'Cómo sacar tu Client ID · 2 minutos, una sola vez',
-    steps: ['Tocá «Abrir panel de Spotify» y entrá con TU cuenta Premium. Tocá «Create app».', 'Nombre y descripción: lo que quieras (por ejemplo «TL App»). En «Redirect URIs» pegá la dirección de abajo y tocá «Add».', 'En «Which API/SDKs are you planning to use?» marcá «Web API», aceptá y guardá.', 'Entrá a la app, pestaña «User Management», y agregá tu propio nombre y el mail de tu cuenta de Spotify.', 'Copiá el «Client ID» (pestaña «Basic Information») y pegalo acá arriba. Después «Conectar».'],
+    steps: ['Tocá «Abrir panel de Spotify» y entrá con TU cuenta Premium. Tocá «Create app».', 'Nombre y descripción: lo que quieras (por ejemplo «Haxtral»). En «Redirect URIs» pegá la dirección de abajo y tocá «Add».', 'En «Which API/SDKs are you planning to use?» marcá «Web API», aceptá y guardá.', 'Entrá a la app, pestaña «User Management», y agregá tu propio nombre y el mail de tu cuenta de Spotify.', 'Copiá el «Client ID» (pestaña «Basic Information») y pegalo acá arriba. Después «Conectar».'],
     dash: 'Abrir panel de Spotify', copy: 'Copiar', copied: '¡Copiada!', uri: 'Redirect URI',
     logout: 'Desconectar', whoLabel: 'Conectado como',
     shuffle: 'Aleatorio', repeat: { off: 'Repetir', context: 'Repetir todo', track: 'Repetir este tema' }, like: 'Me gusta', liked: 'Te gusta',
@@ -6525,10 +6525,10 @@ const SP_TXT = {
     err: { premium: 'Para manejar Spotify desde la app hace falta Premium.', nodevice: 'No encontré Spotify instalado ni abierto en ningún lado: abrilo en la PC o en el celu, o elegí un dispositivo arriba.', forbidden: 'Spotify no lo permitió. Revisá que tu mail esté en «User Management» de tu app de Spotify (paso 4).', rate: 'Demasiados pedidos seguidos: esperá unos segundos.', login: 'Se cerró la sesión de Spotify: conectá de nuevo.', error: 'Spotify no respondió. Probá de nuevo.' }
   },
   en: {
-    title: 'Connect your Spotify', sub: 'Your account, your playlists and your music, controlled from TL App.',
+    title: 'Connect your Spotify', sub: 'Your account, your playlists and your music, controlled from Haxtral.',
     perks: [['search', 'Search any song'], ['list', 'Your playlists one click away'], ['queue', 'See and build your queue'], ['devices', 'Pick PC or phone']],
     connect: 'Connect', connecting: 'Waiting for Spotify…', how: 'How to get your Client ID · 2 minutes, once',
-    steps: ['Click «Open Spotify dashboard» and sign in with YOUR Premium account. Click «Create app».', 'Name and description: anything (e.g. «TL App»). In «Redirect URIs» paste the address below and click «Add».', 'Under «Which API/SDKs are you planning to use?» tick «Web API», accept and save.', 'Open the app, «User Management» tab, and add your own name and your Spotify account email.', 'Copy the «Client ID» («Basic Information» tab) and paste it above. Then «Connect».'],
+    steps: ['Click «Open Spotify dashboard» and sign in with YOUR Premium account. Click «Create app».', 'Name and description: anything (e.g. «Haxtral»). In «Redirect URIs» paste the address below and click «Add».', 'Under «Which API/SDKs are you planning to use?» tick «Web API», accept and save.', 'Open the app, «User Management» tab, and add your own name and your Spotify account email.', 'Copy the «Client ID» («Basic Information» tab) and paste it above. Then «Connect».'],
     dash: 'Open Spotify dashboard', copy: 'Copy', copied: 'Copied!', uri: 'Redirect URI',
     logout: 'Disconnect', whoLabel: 'Connected as',
     shuffle: 'Shuffle', repeat: { off: 'Repeat', context: 'Repeat all', track: 'Repeat this song' }, like: 'Like', liked: 'Liked',
@@ -6863,16 +6863,16 @@ $('#spCopy').addEventListener('click', () => {
   setTimeout(() => { b.classList.remove('is-done'); b.textContent = spT().copy; }, 1600);
 });
 /*
- * Que Spotify suene en la propia TL App (sin abrir Spotify): prende el
- * reproductor de la app, que aparece en tu cuenta como el dispositivo «TL App»,
+ * Que Spotify suene en la propia app (sin abrir Spotify): prende el
+ * reproductor de la app, que aparece en tu cuenta como el dispositivo «Haxtral»,
  * y le pasa la música. La primera vez se abre el navegador para entrar.
  */
 async function spInAppPaint() {
   const en = isEn();
   const box = $('#spInApp');
   if (!box) return;
-  const on = true; // siempre: Spotify suena dentro de la TL App
-  $('#spInAppTx').textContent = en ? 'Plays in TL App' : 'Suena en la TL App';
+  const on = true; // siempre: Spotify suena dentro de Haxtral
+  $('#spInAppTx').textContent = en ? 'Plays in Haxtral' : 'Suena en Haxtral';
   let st = null;
   try { st = await window.tvm.spotifyApi.player2.status(); } catch { /* sin reproductor */ }
   const tx = !st || !st.available ? (en ? 'Player missing: update the app' : 'Falta el reproductor: actualizá la app')
@@ -6880,7 +6880,7 @@ async function spInAppPaint() {
     : !st.loggedIn ? (en ? 'First time: sign in on the browser' : 'La primera vez: entrá en el navegador')
     : st.blocked ? (en ? 'Spotify does not allow it with your account yet: playing on your PC' : 'Spotify todavía no lo deja con tu cuenta: suena en el Spotify de la PC')
     : st.error ? `${en ? 'Problem' : 'Problema'}: ${String(st.error).replace(/^\[[^\]]*\]\s*/, '').replace(/^(WARN|ERROR)\s+\S+\]\s*/, '').slice(0, 90)}`
-    : st.running ? (en ? 'On · device «TL App»' : 'Prendido · dispositivo «TL App»') : (en ? 'Ready' : 'Listo');
+    : st.running ? (en ? 'On · device «Haxtral»' : 'Prendido · dispositivo «Haxtral»') : (en ? 'Ready' : 'Listo');
   $('#spInAppSt').textContent = tx;
   $('#spInAppSt').title = tx;
 }
@@ -7195,7 +7195,7 @@ const ANIM_SWITCHES = {
     { key: 'joinSparkle', label: 'Sparkles when a teammate joins', description: 'The name glows when a verified club member joins the room.' }
   ]
 };
-const PAGE_TRANS = [['off', 'Sin transición', 'None'], ['rail', 'Rayita dorada', 'Gold line'], ['fade', 'Fundido', 'Fade'], ['slide', 'Deslizar', 'Slide'], ['zoom', 'Zoom', 'Zoom']];
+const PAGE_TRANS = [['off', 'Sin transición', 'None'], ['rail', 'Rayita', 'Line'], ['fade', 'Fundido', 'Fade'], ['slide', 'Deslizar', 'Slide'], ['zoom', 'Zoom', 'Zoom']];
 const SPARK_STYLES = [['oro', 'Oro', 'Gold'], ['estrellas', 'Estrellas', 'Stars'], ['luciernagas', 'Luciérnagas', 'Fireflies'], ['nieve', 'Nieve', 'Snow'], ['confeti', 'Confeti', 'Confetti'], ['brasas', 'Brasas', 'Embers'], ['neon', 'Neón', 'Neon'], ['petalos', 'Pétalos', 'Petals']];
 const SPARK_COUNTS = [[20, 'Pocas', 'Few'], [40, 'Normal', 'Normal'], [80, 'Muchas', 'Many']];
 
@@ -8178,7 +8178,7 @@ function cropPaint() {
     }
     ctx.restore();
   }
-  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e0b04a';
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#9e67f5';
   ctx.save();
   ctx.lineWidth = 5; ctx.strokeStyle = accent;
   ctx.shadowColor = accent; ctx.shadowBlur = crop.snap ? 34 : 18;
@@ -10288,11 +10288,11 @@ async function reconcileResolution() {
 
 const DISCORD_SWITCHES = {
   es: [
-    { key: 'enabled', label: 'Mostrar en Discord', description: 'Muestra que estás usando TL App y si estás en una sala.' },
+    { key: 'enabled', label: 'Mostrar en Discord', description: 'Muestra que estás usando Haxtral y si estás en una sala.' },
     { key: 'showRoom', label: 'Mostrar el nombre de la sala', description: 'Si lo apagás sólo dice dónde estás.' },
   ],
   en: [
-    { key: 'enabled', label: 'Show on Discord', description: 'Shows that you are using TL App and whether you are in a room.' },
+    { key: 'enabled', label: 'Show on Discord', description: 'Shows that you are using Haxtral and whether you are in a room.' },
     { key: 'showRoom', label: 'Show the room name', description: 'If off it only says where you are.' },
   ]
 };
@@ -13305,7 +13305,7 @@ function paintKings() {
   const note = $('#kingsNote');
   if (!kings) { host.replaceChildren(); if (st) st.textContent = 'sin datos'; if (note) note.textContent = ''; return; }
   if (st) st.textContent = `${kings.matches} ${kings.matches === 1 ? 'partido' : 'partidos'}`;
-  if (note) note.textContent = 'Cuentan todos los que juegan los internos de x7, usen o no la TL App. Los que la usan llevan la marca TL.';
+  if (note) note.textContent = 'Cuentan todos los que juegan los internos de x7, usen o no Haxtral. Los que la usan llevan la marca TL.';
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   if (!kings.kings.length) { host.replaceChildren(mk('p', 'note', 'Todavía no hay internos registrados.')); return; }
   const head = mk('div', 'cr__row cr__row--head kings__row');
@@ -13313,7 +13313,7 @@ function paintKings() {
   const rows = kings.kings.map((k, i) => {
     const r = mk('div', 'cr__row kings__row' + (i === 0 ? ' is-king' : ''));
     const nm = mk('span', 'cr__name', k.name);
-    if (k.app) { const tag = mk('em', 'kings__tl', 'TL'); tag.title = 'Juega con la TL App'; nm.append(' ', tag); r.classList.add('is-app'); }
+    if (k.app) { const tag = mk('em', 'kings__tl', 'TL'); tag.title = 'Juega con Haxtral'; nm.append(' ', tag); r.classList.add('is-app'); }
     r.append(mk('span', 'cr__pos', i === 0 ? '👑' : String(i + 1)), nm,
       mk('span', 'is-key', String(k.wins)), mk('span', '', String(k.goals)), mk('span', '', String(k.assists)));
     return r;
@@ -13422,12 +13422,12 @@ function bindHost() {
   if ($('#hostSize')) $('#hostSize').addEventListener('change', (e) => { e.target.dataset.touched = '1'; });
   if ($('#hostScriptPick')) $('#hostScriptPick').addEventListener('click', async () => {
     try { hostScript = (await window.tvm.host.pickScript()) || hostScript; } catch (e) { /* cancelado */ }
-    if ($('#hostScriptName')) $('#hostScriptName').textContent = hostScript ? hostScript.split(/[\\/]/).pop() : 'Usa el script de TL App';
+    if ($('#hostScriptName')) $('#hostScriptName').textContent = hostScript ? hostScript.split(/[\\/]/).pop() : 'Usa el script de Haxtral';
     if ($('#hostScriptClear')) $('#hostScriptClear').hidden = !hostScript;
   });
   if ($('#hostScriptClear')) $('#hostScriptClear').addEventListener('click', () => {
     hostScript = '';
-    $('#hostScriptName').textContent = 'Usa el script de TL App';
+    $('#hostScriptName').textContent = 'Usa el script de Haxtral';
     $('#hostScriptClear').hidden = true;
   });
   $('#hostGo').addEventListener('click', async () => {
@@ -13600,10 +13600,10 @@ function reportCanvas(r, names) {
   const lines = reportLines(r, names);
   const W = 860, pad = 36;
   const style = {
-    title: ['700 26px system-ui, sans-serif', '#e8c15a', 40],
+    title: ['700 26px system-ui, sans-serif', '#a876f9', 40],
     score: ['700 34px system-ui, sans-serif', '#ffffff', 50],
     meta: ['400 15px system-ui, sans-serif', '#9aa6bd', 26],
-    head: ['700 20px system-ui, sans-serif', '#e8c15a', 32],
+    head: ['700 20px system-ui, sans-serif', '#a876f9', 32],
     sub: ['600 16px system-ui, sans-serif', '#cfd8ea', 24],
     gap: ['400 8px system-ui, sans-serif', '#fff', 10],
     '': ['400 16px system-ui, sans-serif', '#dbe3f3', 24]
@@ -13613,9 +13613,9 @@ function reportCanvas(r, names) {
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   const bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0f1626'); bg.addColorStop(1, '#0a0f1b');
+  bg.addColorStop(0, '#19161f'); bg.addColorStop(1, '#110f16');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#e8c15a'; g.fillRect(0, 0, 6, H);
+  g.fillStyle = '#a876f9'; g.fillRect(0, 0, 6, H);
   let y = pad;
   g.textBaseline = 'top';
   for (const l of lines) {
@@ -15218,7 +15218,7 @@ const animOn = () => document.documentElement.dataset.animations !== 'off';
 function themeWipe(ev) {
   if (!animOn() || !ev || !Number.isFinite(ev.clientX)) return;
   document.querySelectorAll('.themewipe').forEach((n) => n.remove());
-  const bg = getComputedStyle(document.body).backgroundColor || '#0b1426';
+  const bg = getComputedStyle(document.body).backgroundColor || '#16131e';
   const w = document.createElement('div');
   w.className = 'themewipe';
   w.style.background = bg;

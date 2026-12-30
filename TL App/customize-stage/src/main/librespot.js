@@ -1,11 +1,11 @@
 'use strict';
 
 /*
- * Spotify sonando en la TL App, sin abrir Spotify.
+ * Spotify sonando en Haxtral, sin abrir Spotify.
  *
  * Se usa librespot (bin/librespot.exe, lo compila el workflow «Armar
  * librespot» del repo): un programa que aparece en tu cuenta como un
- * dispositivo más de Spotify, llamado «TL App», y reproduce el audio él
+ * dispositivo más de Spotify, llamado «Haxtral», y reproduce el audio él
  * mismo. La app lo arranca escondido cuando hace falta, la API web le pasa la
  * música (spotify-api.js, `wake`) y se cierra con la app.
  *
@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const NAME = 'TL App';
+const NAME = 'Haxtral';
 let app = null;
 let shell = null;
 let note = () => {};

@@ -50,8 +50,10 @@ function rules(c, tl) {
     [esc(tl.equipo), c.equipo],
     // La mudanza de la carpeta vieja es sólo de TL: otro club no tiene que copiar esos datos.
     ["'TVM Client'", `'${c.app}'`],
-    [esc(tl.app), c.app],
+    ["'TL App'", `'${c.app}'`],
     [`${esc(slug(tl.app))}(?=-)`, slug(c.app)],
+    [esc(up(tl.app)), up(c.app)],
+    [esc(tl.app), c.app],
     [`\\b${cap(tl.admin)}\\b`, cap(c.admin)],
     [`\\b${tl.admin}\\b`, c.admin],
     // Las siglas sueltas, sólo donde se ven (en el código hay nombres internos con «TL»).
@@ -65,7 +67,7 @@ function rules(c, tl) {
 }
 
 /**
- * Los dorados y azules marinos que están escritos a mano en la hoja (acceso, bienvenida,
+ * Los morados de la marca (y los dorados y azules del festejo) que están escritos a mano en la hoja (acceso, bienvenida,
  * panel, cartel de gol) pasan al tono del club, con la misma claridad: así el contraste no
  * cambia. Los que siguen al tema ya cambian solos. Medallas y podio quedan dorados.
  */
@@ -88,8 +90,8 @@ function painter(colores) {
   const gold = hsl(...parse(colores.acento)), navy = hsl(...parse(colores.fondo));
   const turn = (c) => {
     const [h, s, l] = hsl(...c);
-    if (h >= 36 && h <= 54 && s > 0.25 && l > 0.2 && l < 0.93) return rgb(gold[0], Math.min(1, gold[1] * (0.6 + s * 0.6)), l);
-    if (h >= 205 && h <= 232 && s > 0.3 && l < 0.3) return rgb(navy[0], navy[1], l);
+    if (((h >= 36 && h <= 54 && l > 0.2) || (h >= 258 && h <= 268 && l > 0.3)) && s > 0.25 && l < 0.93) return rgb(gold[0], Math.min(1, gold[1] * (0.6 + s * 0.6)), l);
+    if (((h >= 205 && h <= 232 && s > 0.3) || (h >= 254 && h <= 262 && s > 0.1)) && l < 0.3) return rgb(navy[0], navy[1], l);
     return null;
   };
   const text = (t) => t.replace(LIT, (m, hex, open, r, s1, g, s2, b) => {
@@ -117,6 +119,11 @@ function make(club, outDir, base) {
       if (club !== 'tl') {
         if (PAINTED.has(e.name)) t = paint(e.name, t);
         for (const [re, v] of subs) t = t.replace(re, v);
+        // El tema azul y dorado, las novedades y la limpieza del nombre viejo son sólo de acá.
+        if (e.name === 'themes.js') t = t.replace(/ {2}\/\* club:inicio \*\/[\s\S]*?\/\* club:fin \*\/\r?\n/, '');
+        if (e.name === 'novedades.js') t = 'window.TL_NEWS = null;\n';
+        if (e.name === 'installer.iss') t = t.replace(/\[InstallDelete\][\s\S]*?(?=\[Icons\])/, '');
+        if (e.name === 'index.html') t = t.replace(/<img src="[^"]*haxtral-nombre\.svg"[^>]*>/, c.app);
         // Los nombres del plantel que decoran el inicio.
         if (e.name === 'index.html') t = t.replace(/(<ul class="roster__list">)[\s\S]*?(<\/ul>)/, (_m, a1, z) => a1 + (c.plantel || []).map((n) => `<li>${String(n).replace(/[<>&"]/g, '')}</li>`).join('') + z);
       }
@@ -129,7 +136,7 @@ function make(club, outDir, base) {
   if (club !== 'tl') {
     for (const f of ['escudo.png', 'icono.ico']) if (!fs.existsSync(own(f))) throw new Error(`Falta clubes/${club}/${f}`);
     // Chromium mira el contenido y no la extensión: el mismo PNG sirve para los dos.
-    for (const f of ['toda-la-lecce.png', 'toda-la-lecce.webp']) fs.copyFileSync(own('escudo.png'), path.join(outDir, 'assets', f));
+    for (const f of ['haxtral.png', 'toda-la-lecce.png', 'toda-la-lecce.webp']) fs.copyFileSync(own('escudo.png'), path.join(outDir, 'assets', f));
     if (fs.existsSync(own('tema.ogg'))) fs.copyFileSync(own('tema.ogg'), path.join(outDir, 'assets', 'club-theme.ogg'));
   }
   return { club: c, changed };

@@ -48,8 +48,18 @@ const BUILT_IN = {
     text: '#f3f0fb', dim: '#c0b8d6', faint: '#8f87a6',
     accent: null, accentText: '#ffffff'
   },
+  haxtral: {
+    label: 'Haxtral',
+    description: 'Negro y morado, los colores de la app.',
+    dark: true,
+    bg: '#0d0b12', bg1: '#14101d', panel: '#1d1729', panelTop: '#2a2140',
+    field: '#0f0c17',
+    text: '#f4f0fa', dim: '#c3b9d6', faint: '#9c91b5',
+    accent: '#a974ff', accent2: '#9160f2', accentText: '#0d0b12'
+  },
+  /* club:inicio */
   toda: {
-    label: 'TL App · Club',
+    label: 'Toda la Lecce',
     description: 'Azul marino y dorado del escudo de Toda la Lecce.',
     dark: true,
     bg: '#0a1327', bg1: '#0f1d3a', panel: '#172a50', panelTop: '#203860',
@@ -57,6 +67,7 @@ const BUILT_IN = {
     text: '#f4f0df', dim: '#c9d0e0', faint: '#97a3bd',
     accent: '#c9a85c', accent2: '#a8873f', accentText: '#0c1630'
   },
+  /* club:fin */
   oscuro: {
     label: 'Oscuro',
     description: 'Gris neutro, sin color de marca.',
@@ -261,8 +272,8 @@ function list(customThemes) {
   return out;
 }
 
-/** Dorado de la identidad del club para los temas que siguen el acento elegido. */
-const BRAND_ACCENT = '#8c702a';
+/** Morado de la marca para los temas que siguen el acento elegido. */
+const BRAND_ACCENT = '#8b5cf0';
 
 /**
  * El color del acento que muestra la tarjeta de vista previa.
@@ -577,7 +588,7 @@ function gameCss(p, options = {}) {
   const chatBg = `rgba(${bgc.join(', ')}, var(--chat-opacity, 1))`;
 
   return `
-/* ═══ TL App · tema "${p.label}" ═════════════════════════ */
+/* ═══ Haxtral · tema "${p.label}" ═════════════════════════ */
 
 html, body {
   background: ${topGlow}, ${p.bg} !important;

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Presencia del plantel: quién más de TL App está en la misma sala.
+ * Presencia del plantel: quién más de Haxtral está en la misma sala.
  *
  * Punto de encuentro: una Realtime Database de Firebase (gratis) cuya dirección
  * viene en `access.json` (campo `presence`). Cada app, mientras está en una sala,

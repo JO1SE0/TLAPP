@@ -3,7 +3,7 @@
 /**
  * Lo que el cliente AGREGA a la sala de HaxBall: la moderación por grupo, los
  * botones de kick/ban de cada fila, lo que suma al menú de un jugador, las
- * insignias de TL App/VIP/amigo y la fila de un VIP.
+ * insignias de Haxtral/VIP/amigo y la fila de un VIP.
  *
  * ── Por qué vive aparte de `themes.js` ──────────────────────────────────────
  *
@@ -185,7 +185,7 @@ function css(p, opts = {}) {
   const danger = light ? '#c8283a' : DANGER;
 
   return `
-/* ═══ TL App · lo que el cliente agrega a la sala ═══ */
+/* ═══ Haxtral · lo que el cliente agrega a la sala ═══ */
 
 /* ── El que habla, en el color de su equipo ───────────────────────
    El nick lo separa el cliente (ver tagSpeaker): HaxBall escribe cada mensaje
@@ -546,7 +546,7 @@ function css(p, opts = {}) {
   font-weight: 800;
 }
 /* El escudo del club en la tarjeta: con un brillo dorado que lo separa del color. */
-.player-list-item.tvm-peer-row .tvm-mark--logo { filter: drop-shadow(0 0 4px rgba(255, 205, 100, .65)) drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
+.player-list-item.tvm-peer-row .tvm-mark--logo { filter: drop-shadow(0 0 4px rgba(182, 137, 255, .65)) drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
 /* Insignias y ping como pastillas de la misma tarjeta. */
 .player-list-item.tvm-peer-row .tvm-marks {
   background: rgba(0, 0, 0, ${light ? 0.06 : 0.22});

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Voz entre los que usan TL App: la parte de «encontrarse».
+ * Voz entre los que usan Haxtral: la parte de «encontrarse».
  *
  * La voz en sí va directo de PC a PC (WebRTC, en la ventana de la interfaz).
  * Para arrancar una llamada, cada PC tiene que pasarle a la otra un par de

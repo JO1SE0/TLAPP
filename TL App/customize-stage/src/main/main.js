@@ -40,8 +40,13 @@ const GAME_PRELOAD = path.join(__dirname, 'game-preload.js');
 if (process.platform === 'win32') app.setAppUserModelId('TodaLaLecce.TLApp');
 
 /*
- * La carpeta de datos se llamaba «TVM Client» y ahora el nombre del producto es
- * «TL App». Para que nadie pierda ajustes, identidades ni sesión, la primera vez
+ * La app se llama Haxtral, pero los datos se quedan en la carpeta de siempre: así
+ * nadie pierde ajustes, clave ni sesión con el cambio de nombre.
+ */
+app.setPath('userData', path.join(app.getPath('appData'), 'TL App'));
+
+/*
+ * Antes de eso, la carpeta de datos se llamaba «TVM Client». Para que nadie pierda ajustes, identidades ni sesión, la primera vez
  * se copia lo viejo a la carpeta nueva (sin los caches de Chromium, que se
  * regeneran solos). La vieja no se toca: se puede borrar a mano cuando se quiera.
  */
@@ -99,7 +104,7 @@ function crashLogPath() {
 function recordFatal(kind, err) {
   const detail = err && err.stack ? err.stack : String(err);
   const line = `[${new Date().toISOString()}] ${kind}\n${detail}\n\n`;
-  console.error(`[TL App:fatal] ${kind}`, err);
+  console.error(`[Haxtral:fatal] ${kind}`, err);
   try {
     const file = crashLogPath();
     if (!file) return;
@@ -390,7 +395,7 @@ function applyRuntimeFlags(perf) {
 }
 
 /**
- * Ajustes de Windows para TL App.exe (opcional: `perf.windowsTweaks`).
+ * Ajustes de Windows para Haxtral.exe (opcional: `perf.windowsTweaks`).
  *
  * Dos valores en el registro del USUARIO (no piden administrador) que Windows
  * lee al abrir el programa:
@@ -498,11 +503,17 @@ let flashLogoIcon = null;
 
 function clubImage() {
   if (clubIcon) return clubIcon;
-  const file = path.join(__dirname, '..', '..', 'assets', 'toda-la-lecce.png');
+  const file = path.join(__dirname, '..', '..', 'assets', 'haxtral.png');
   const image = nativeImage.createFromPath(file);
-  if (image.isEmpty()) throw new Error('No se pudo cargar el escudo de Toda la Lecce');
+  if (image.isEmpty()) throw new Error('No se pudo cargar el logo');
   clubIcon = image;
   return clubIcon;
+}
+
+/** El escudo del club: sólo para el festejo de gol, que va con sus colores. */
+function crestImage() {
+  const image = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'toda-la-lecce.png'));
+  return image.isEmpty() ? clubImage() : image;
 }
 
 function logoBuffer() {
@@ -513,7 +524,7 @@ function logoBuffer() {
 
 function flashLogoBuffer() {
   if (flashLogoIcon) return flashLogoIcon;
-  flashLogoIcon = clubImage().resize({ width: 256, height: 256, quality: 'best' }).toPNG();
+  flashLogoIcon = crestImage().resize({ width: 256, height: 256, quality: 'best' }).toPNG();
   return flashLogoIcon;
 }
 
@@ -959,7 +970,7 @@ function logToApp(level, message) {
   }
   // También a stdout: si la ventana todavía no existe, el `send` se pierde, y
   // esto es justo lo que hay que poder leer cuando algo del parche no anda.
-  console.log(`[TL App:${level}] ${message}`);
+  console.log(`[Haxtral:${level}] ${message}`);
 }
 
 const GAME_BUNDLE_HOST = 'game-bundle';
@@ -1683,7 +1694,7 @@ function createWindow() {
      * un tema claro veía un cuadro casi negro antes de la pantalla de carga.
      */
     backgroundColor: bootBackground(),
-    title: 'TL App',
+    title: 'Haxtral',
     icon: clubImage(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1881,7 +1892,7 @@ function createWindow() {
       buttons: ['Seguir jugando', 'Salir'],
       defaultId: 0,
       cancelId: 0,
-      title: 'Cerrar TL App',
+      title: 'Cerrar Haxtral',
       message: 'Estás en una partida.',
       detail: 'Si salís ahora vas a abandonar el partido.'
     }).then((res) => {
@@ -2852,7 +2863,7 @@ function exportableConfig(cfg) {
 handle('cfg:export', async () => {
   const res = await dialog.showSaveDialog(mainWindow, {
     title: 'Exportar configuración',
-    defaultPath: `TL-App-${new Date().toISOString().slice(0, 10)}.json`,
+    defaultPath: `Haxtral-${new Date().toISOString().slice(0, 10)}.json`,
     filters: [{ name: 'JSON', extensions: ['json'] }]
   });
   if (res.canceled || !res.filePath) return { saved: false };
@@ -2909,7 +2920,7 @@ handle('themes:delete', (_e, id) => {
   const list = (appearance.customThemes || []).filter((t) => t.id !== id);
   const patch = { customThemes: list };
   // Si borró el que estaba usando, vuelve al tema del club.
-  if (appearance.theme === id) patch.theme = 'toda';
+  if (appearance.theme === id) patch.theme = 'haxtral';
 
   const next = store.set({ appearance: patch });
   broadcastConfig(next);
@@ -3253,7 +3264,7 @@ function myCosmetics() {
     // Vidrio viaja explícito: sin forma, el que recibe pone la de entrada (Galaxia).
     style: looks.style || null,
     icon: looks.icon || null,
-    // Tu estilo de ficha: lo ven los demás de TL App en la misma sala.
+    // Tu estilo de ficha: lo ven los demás de Haxtral en la misma sala.
     disc: (store.get().visual || {}).discStyle && store.get().visual.discStyle !== 'default' ? store.get().visual.discStyle : null,
     // La versión de tu foto de avatar (la foto va aparte: ver `game:my-avatar`).
     avatar: myAvatarHash || null
@@ -3635,7 +3646,7 @@ listen('game:room-info', (_e, info) => {
 });
 
 /* ------------------------------------------------------------------ *
- * Voz entre los que usan TL App
+ * Voz entre los que usan Haxtral
  * ------------------------------------------------------------------ *
  * Acá sólo vive el «encontrarse» (quién está en el canal y los mensajes para
  * armar cada llamada), por la base de la presencia. El audio va directo entre
@@ -4079,7 +4090,7 @@ function pushDiscordPresence() {
   const place = PRESENCE_PLACES[presenceInfo.place] ? presenceInfo.place : 'menu';
   const room = cfg.showRoom && presenceInfo.room ? String(presenceInfo.room).slice(0, 100) : '';
   discord.setActivity({
-    details: 'TL App',
+    details: 'Hecha por Miclo',
     state: room
       ? `HaxBall · ${PRESENCE_PLACES[place]} · ${room}`
       : `HaxBall · ${PRESENCE_PLACES[place]}`

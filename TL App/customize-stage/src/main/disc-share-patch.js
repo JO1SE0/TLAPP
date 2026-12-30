@@ -2,7 +2,7 @@
 
 /**
  * Estilo de ficha compartido: lo poco que necesita el juego para que cada
- * ficha pueda llevar el estilo que eligió SU dueño (si usa TL App).
+ * ficha pueda llevar el estilo que eligió SU dueño (si usa Haxtral).
  *
  * Dos cosas, en el objeto con que HaxBall dibuja cada ficha:
  *
