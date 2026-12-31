@@ -12326,9 +12326,8 @@ async function boot() {
   });
 
   /**
-   * Analiza la grabación abierta de punta a punta. El juego se queda quieto
-   * mientras dura —es una simulación de miles de cuadros de una sentada—, pero
-   * este panel vive en otro proceso, así que el «Analizando…» se ve igual.
+   * Analiza la grabación abierta de punta a punta. La
+   * simulación va por partes (ver `makeScan`), así que se puede seguir mirando.
    */
   async function runAnalysis() {
     if (state.analyzing) return;
@@ -12363,7 +12362,7 @@ async function boot() {
    *
    * Y si esa grabación ya se analizó alguna vez, no se simula nada: el
    * resultado sale del archivo en disco (ver `replay-archive.js`). Eso importa
-   * más de lo que parece — la simulación congela el juego un par de segundos, y
+   * más de lo que parece — la simulación cuesta un par de segundos de trabajo, y
    * volver a pagarla cada vez que uno reabre la misma grabación es el tipo de
    * cosa que hace que una función buena se sienta pesada.
    */
@@ -12387,9 +12386,8 @@ async function boot() {
         return;
       }
     }
-    // Sin análisis guardado NO se analiza solo: simular la grabación entera
-    // congela el juego un momento (el bajón de FPS al rato de abrir un replay).
-    // Se hace cuando lo pedís: «Resumen» o «◀ Gol / Gol ▶».
+    // Sin análisis guardado se hace cuando lo pedís: «Resumen» o «‹ Gol / Gol ›». La grabación
+    // igual se va recorriendo de fondo (ver `makeScan`), así que suele estar listo al instante.
   }
 
   function scheduleAutoAnalyze() {

@@ -1689,8 +1689,9 @@ ${barCss(p, options)}
   color: ${p.text} !important;
   font-variant-numeric: tabular-nums;
 }
-.replay-controls-view .timebar .marker.k1 { background: ${p.red} !important; }
-.replay-controls-view .timebar .marker.k2 { background: ${p.blue} !important; }
+/* k1 es la pelota adentro del arco ROJO, o sea gol azul (y al revés). */
+.replay-controls-view .timebar .marker.k1 { background: ${p.blue} !important; }
+.replay-controls-view .timebar .marker.k2 { background: ${p.red} !important; }
 
 /* ── Conexión ────────────────────────────────────────────── */
 .connecting-view, .disconnected-view, .view-wrapper {

@@ -983,288 +983,112 @@ function applyClientStyles(doc) {
     #tvm-poss > .b { background: #4f7fe0; }
     html.tvm-mirror #tvm-poss { flex-direction: row-reverse; }
 
-    /* ── Reproductor de replays: barra flotante ──────────────────────────
-       Una tarjeta abajo en el centro con DOS filas:
-         1. el tiempo y la línea de tiempo a todo lo ancho (con las marcas de
-            colores de cada gol, que son de HaxBall);
-         2. los botones: reiniciar y play, velocidades, ±5 s, ir a gol, Resumen,
-            Pizarra y Salir, centrados.
-       Lo de HaxBall que se repite con nuestros botones (el «1x» con su - y +) se
-       esconde. El alto lo decide el contenido (HaxBall lo fija y cortaba la
-       línea de tiempo cuando no entraba todo en una fila). Como flota, el chat
-       sube lo que mide la barra (--tvm-replay-h, la pone el JS) para no quedar
-       tapado. Sin blur ni sombras animadas. */
-    /* El contenedor ocupa TODO el ancho, como el original: HaxBall calcula dónde
-       está el mouse sobre la línea de tiempo contando con que la barra arranca en
-       el borde izquierdo, y con una tarjeta angosta y centrada el tiempo (y el
-       salto al hacer clic) salía corrido. La tarjeta que se ve es el ::before,
-       centrado, y el contenedor deja pasar el mouse (sólo los botones lo toman). */
-    html .replay-controls-view {
-      position: fixed !important;
-      left: 0 !important;
-      right: 0 !important;
-      margin: 0 !important;
-      top: auto !important;
-      bottom: calc(14px + var(--tvm-dy, 0px)) !important;
-      width: auto !important;
-      height: auto !important;
-      min-height: 0 !important;
-      max-height: none !important;
-      overflow: visible !important;
-      box-sizing: border-box !important;
-      transform: none !important;
-      display: flex !important;
-      flex-wrap: wrap !important;
-      justify-content: center !important;
-      align-items: center !important;
-      gap: 10px 8px !important;
-      padding: 12px calc(var(--tvm-side) + 18px) !important;
-      border: 0 !important;
-      border-radius: 0 !important;
-      background: none !important;
-      box-shadow: none !important;
-      pointer-events: none;
-      z-index: 2147481000;
+    /* ── Reproductor de replays ──────────────────────────────────────────
+       Una sola fila que flota abajo, en el centro:
+         reiniciar · play · [‹ Gol | −5 | +5 | Gol ›] · tiempo · línea ·
+         velocidad · [Resumen | Pizarra] · Salir
+       El contenedor ocupa TODO el ancho y deja pasar el mouse: HaxBall calcula
+       en qué momento está el mouse contando con que la barra arranca en el
+       borde izquierdo. La tarjeta que se ve es el ::before. Sin desenfoque: va
+       encima de la cancha y se pagaría en cada cuadro. */
+    html body { --tvm-card: min(1120px, calc(100vw - 24px)); --tvm-side: calc((100vw - var(--tvm-card)) / 2); }
+    html body .replay-controls-view {
+      position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important;
+      bottom: calc(14px + var(--tvm-dy, 0px)) !important; z-index: 2147481000;
+      display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: center !important;
+      gap: 8px !important; box-sizing: border-box !important; width: auto !important; height: auto !important;
+      min-height: 0 !important; max-height: none !important; margin: 0 !important;
+      padding: 8px calc(var(--tvm-side) + 10px) !important; border: 0 !important; border-radius: 0 !important;
+      background: none !important; box-shadow: none !important; overflow: visible !important; transform: none !important;
+      pointer-events: none; transition: opacity .25s ease; font-family: 'DM Sans', 'Open Sans', system-ui, sans-serif;
     }
-    /* La franja de abajo («cine»): una banda sólida a todo el ancho donde viven los
-       controles, el chat y los FPS. La cancha se acaba arriba de ella, así que ni
-       con zoom queda nada tapado. Es el ::before del contenedor (que ya mide todo
-       el ancho) y llega hasta el borde de la pantalla. */
-    html { --tvm-card: min(1180px, calc(100vw - 32px)); --tvm-side: calc((100vw - var(--tvm-card)) / 2); }
-    html .replay-controls-view::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: calc(-14px - var(--tvm-dy, 0px));
-      height: var(--tvm-reserve, 0px);
-      z-index: -1;
-      border-top: 1px solid ${p.accent || p.blue}66;
-      background: linear-gradient(180deg, ${p.panel || '#141a2c'}, ${p.bg || '#0a0e1a'});
-      box-shadow: 0 -12px 28px -14px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .06);
-    }
-    html .replay-controls-view > * { pointer-events: auto; }
-    /* El chat de la replay va siempre escondido: HaxBall mide su alto para enfocar la
-       cancha, así que abierto la corría hacia arriba, y tapa cancha de todos modos. */
-    html .game-view.replayer .chatbox-view { display: none !important; }
-    html .game-view.replayer .stats-view {
-      position: fixed !important;
-      left: 8px !important;
-      bottom: 4px !important;
-      top: auto !important;
-      right: auto !important;
-      z-index: 2147481100 !important;
-    }
-    /* La barra flota, así que la cancha ocuparía toda la pantalla y quedaría
-       tapada abajo: se le reserva lo que mide la barra y HaxBall la redibuja
-       entera por encima (el JS pone --tvm-reserve y avisa el cambio de tamaño). */
-    html .game-view.replayer { padding-bottom: var(--tvm-reserve, 0px) !important; box-sizing: border-box !important; }
-    html .replay-controls-view > * { order: 11; }
-    /* Salto de fila entre la línea de tiempo y los botones. */
-    html .replay-controls-view::after { content: ''; order: 3; flex: 0 0 100%; height: 0; }
-    html .replay-controls-view button {
-      height: 34px;
-      flex: 0 0 auto;
-      min-width: 36px;
-      margin: 0 !important;
-      padding: 0 11px !important;
-      border: 0 !important;
-      border-radius: 11px !important;
-      background: rgba(255, 255, 255, .07) !important;
-      box-shadow: none !important;
-      font-weight: 700;
-      color: #fff !important;
-      white-space: nowrap;
-      transition: background .15s ease, transform .15s ease;
-    }
-    html .replay-controls-view button:hover:not(:disabled) { background: rgba(255, 255, 255, .15) !important; transform: translateY(-1px); }
-    html .replay-controls-view button:active:not(:disabled) { transform: translateY(0) scale(.97); }
-    /* Lo que HaxBall repite con nuestras velocidades. */
-    html .replay-controls-view .tvm-dup { display: none !important; }
-
-    /* Fila 1: tiempo + línea de tiempo (la ancha es lo que se arrastra). */
-    html .replay-controls-view > [data-hook="time"] {
-      order: 1;
-      flex: 0 0 auto;
-      min-width: 48px;
-      text-align: left;
-      font-variant-numeric: tabular-nums;
-      font-weight: 800;
-      font-size: 15px;
-      color: #fff !important;
-    }
-    html .replay-controls-view > .timebar {
-      order: 2;
-      position: relative !important;
-      flex: 1 1 0 !important;
-      min-width: 0 !important;
-      width: auto !important;
-      height: auto !important;
-      min-height: 18px;
-      margin: 0 !important;
-      padding: 0 !important;
-    }
-    html .replay-controls-view .timebar .barbg {
-      height: 8px !important;
-      margin-top: 5px !important;
-      border-radius: 8px !important;
-      background: rgba(255, 255, 255, .16) !important;
-    }
-    html .replay-controls-view .timebar .bar {
-      border-radius: 8px !important;
-      background: linear-gradient(90deg, ${p.accent || p.blue}, ${p.accent2 || p.accent || p.blue}) !important;
-    }
-
-    /* Fila 2: botones, en este orden. */
-    html .replay-controls-view > .tvm-restart { order: 4; }
-    html .replay-controls-view > .tvm-play {
-      order: 5;
-      min-width: 44px;
-      height: 38px;
-      border-radius: 50% !important;
-      background: linear-gradient(135deg, ${p.accent || p.blue}, ${p.accent2 || p.accent || p.blue}) !important;
-    }
-    html .replay-controls-view > .tvm-speeds { order: 6; }
-    html .replay-controls-view > .tvm-skipnav { order: 7; }
-    html .replay-controls-view > .tvm-goalnav { order: 8; }
-    html .replay-controls-view > .tvm-stats-btn { order: 9; }
-    html .replay-controls-view > .tvm-board-btn { order: 10; }
-    /* En pantallas anchas todo entra en UNA fila (botones y después la línea de
-       tiempo): la franja queda baja y la cancha tiene más alto. */
-    @media (min-width: 1760px) {
-      html { --tvm-card: min(1640px, calc(100vw - 32px)); }
-      html .replay-controls-view::after { display: none; }
-      html .replay-controls-view > [data-hook="time"] { order: 12; margin-left: 10px; }
-      html .replay-controls-view > .timebar { order: 13; flex: 1 1 300px !important; min-width: 240px !important; }
-    }
-
-    /* Cada grupo es un control segmentado con su propio fondo. */
-    .replay-controls-view .tvm-speeds {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      padding: 3px;
-      border-radius: 14px;
-      background: rgba(0, 0, 0, .32);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
-    }
-    html .replay-controls-view .tvm-speeds button {
-      min-width: 38px;
-      height: 30px;
-      padding: 0 9px !important;
-      border-radius: 11px !important;
-      background: transparent !important;
-    }
-    html .replay-controls-view .tvm-speeds button:hover:not(.is-on) { background: rgba(255, 255, 255, .1) !important; }
-    html .replay-controls-view .tvm-speeds button.is-on {
-      background: linear-gradient(135deg, ${p.accent || p.blue}, ${p.accent2 || p.accent || p.blue}) !important;
-      color: #fff !important;
-      box-shadow: 0 6px 16px -6px ${p.accent || p.blue} !important;
-    }
-    html .replay-controls-view .tvm-stats-btn,
-    html .replay-controls-view .tvm-board-btn { padding: 0 14px !important; }
-    html .replay-controls-view .tvm-board-btn.is-on {
-      background: ${p.accent || p.blue} !important;
-      color: #fff !important;
-    }
-
-    /* ── Barra del replay «16B»: UNA fila de lado a lado ─────────────────
-       reiniciar · play · [◀ Gol | −5 s | +5 s | Gol ▶] · tiempo · línea ·
-       perilla de velocidad · [Resumen | Pizarra] · salir. */
-    html body .replay-controls-view { flex-wrap: nowrap !important; gap: 8px !important; padding: 10px calc(var(--tvm-side) + 14px) !important; }
-    html body .replay-controls-view::after { display: none !important; }
-    html body .replay-controls-view > .tvm-restart { order: 1; }
-    html body .replay-controls-view > .tvm-play { order: 2; }
-    html body .replay-controls-view > .tvm-jump { order: 3; }
-    html body .replay-controls-view > [data-hook="time"] { order: 4; margin-left: 6px; font-size: 14px; min-width: 44px; }
-    html body .replay-controls-view > .timebar { order: 5; flex: 1 1 auto !important; min-width: 120px !important; }
-    html body .replay-controls-view > .tvm-spd { order: 6; }
-    html body .replay-controls-view > .tvm-tools { order: 7; }
-    html body .replay-controls-view > .tvm-leave { order: 8; }
-    html body .replay-controls-view button {
-      height: 34px; border-radius: 10px !important;
-      background: rgba(255, 255, 255, .07) !important;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1) !important;
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-      font-weight: 700; font-size: 13px;
-    }
-    html body .replay-controls-view button:hover:not(:disabled) { background: rgba(255, 255, 255, .14) !important; transform: none; }
-    html body .replay-controls-view button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-    html body .replay-controls-view > .tvm-play { width: 40px; min-width: 40px; height: 40px; border-radius: 50% !important; box-shadow: 0 6px 16px -8px ${p.accent || p.blue} !important; }
-    html body .replay-controls-view .tvm-seg {
-      flex: 0 0 auto; display: inline-flex; border-radius: 11px; overflow: hidden;
-      background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
-    }
-    html body .replay-controls-view .tvm-seg button {
-      background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
-      padding: 0 10px !important; min-width: 36px; border-right: 1px solid rgba(255, 255, 255, .1) !important;
-    }
-    html body .replay-controls-view .tvm-seg button:last-child { border-right: 0 !important; }
-    html body .replay-controls-view .tvm-seg button:hover:not(:disabled) { background: rgba(255, 255, 255, .1) !important; }
-    html body .replay-controls-view .tvm-tools .tvm-board-btn.is-on { background: ${p.accent || p.blue} !important; }
-    html body .replay-controls-view .tvm-spd { position: relative; flex: 0 0 auto; }
-    html body .replay-controls-view .tvm-spdbtn {
-      padding: 0 10px 0 12px !important; min-width: 62px;
-      color: ${p.accent2 || p.accent || '#fff'} !important;
-      background: ${p.accent || p.blue}22 !important;
-      box-shadow: inset 0 0 0 1px ${p.accent || p.blue}aa !important;
-    }
-    html body .replay-controls-view .tvm-spdbtn svg { width: 13px; height: 13px; transition: transform .15s ease; }
-    html body .replay-controls-view .tvm-spd.is-open .tvm-spdbtn svg { transform: rotate(180deg); }
-    html body .replay-controls-view .tvm-spdmenu {
-      display: none; position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
-      flex-direction: column-reverse; gap: 2px; padding: 4px; border-radius: 12px;
-      background: ${p.panel || '#141a2c'}; box-shadow: 0 10px 28px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .1);
-    }
-    html body .replay-controls-view .tvm-spd.is-open .tvm-spdmenu { display: flex; }
-    html body .replay-controls-view .tvm-spdmenu button { min-width: 62px; height: 28px; box-shadow: none !important; background: transparent !important; }
-    html body .replay-controls-view .tvm-spdmenu button.is-on { background: linear-gradient(135deg, ${p.accent || p.blue}, ${p.accent2 || p.accent || p.blue}) !important; }
-    html body .replay-controls-view > .tvm-leave { color: #ff9a9a !important; background: rgba(255, 90, 90, .1) !important; box-shadow: inset 0 0 0 1px rgba(255, 90, 90, .3) !important; padding: 0 11px !important; }
-
-    /* ── Barra del replay, versión mínima ────────────────────────────────
-       Una píldora flotante angosta: ya no hay franja de lado a lado ni se le
-       quita alto a la cancha. Si no movés el mouse 2,5 s mientras se reproduce,
-       se esconde (sólo opacidad); al mover el mouse vuelve. */
-    html body { --tvm-card: min(1100px, calc(100vw - 24px)); --tvm-side: calc((100vw - var(--tvm-card)) / 2); }
-    html body .game-view.replayer { padding-bottom: 0 !important; }
-    html body .replay-controls-view { gap: 6px !important; padding: 6px calc(var(--tvm-side) + 8px) !important; transition: opacity .25s ease; }
     html body .replay-controls-view.tvm-idle { opacity: 0; }
     html.tvm-noanim body .replay-controls-view { transition: none; }
     html body .replay-controls-view::before {
-      left: var(--tvm-side); right: var(--tvm-side); top: 0; bottom: 0; height: auto;
-      border: 1px solid rgba(255, 255, 255, .14); border-radius: 16px;
-      /* «Vidrio» sin desenfoque (el desenfoque encima de la cancha costaría FPS):
-         translúcido, con un brillo arriba y el borde claro. */
-      background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03) 55%), rgba(12, 18, 34, .42);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 8px 22px -12px rgba(0, 0, 0, .7);
+      content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: var(--tvm-side); right: var(--tvm-side);
+      border-radius: 16px; background: rgba(13, 8, 27, .9);
     }
-    /* Los grupos siempre en fila (HaxBall apilaba los div en columna y la barra crecía). */
-    html body .replay-controls-view .tvm-seg { display: inline-flex !important; flex-direction: row !important; align-items: center; flex-wrap: nowrap; height: 28px; }
-    html body .replay-controls-view .tvm-seg button,
-    html body .replay-controls-view button { background-color: rgba(255, 255, 255, .06) !important; }
-    html body .replay-controls-view .tvm-seg button { background: transparent !important; }
-    html body .replay-controls-view .tvm-seg { background: rgba(255, 255, 255, .06); }
-    html body .replay-controls-view > .tvm-play { background: linear-gradient(135deg, ${p.accent || p.blue}, ${p.accent2 || p.accent || p.blue}) !important; }
-    html body .replay-controls-view .tvm-spdbtn { background: ${p.accent || p.blue}22 !important; }
-    html body .replay-controls-view > .tvm-leave { background: rgba(255, 90, 90, .1) !important; }
-    html body .replay-controls-view button { height: 28px; min-width: 30px; font-size: 12px; border-radius: 9px !important; }
-    html body .replay-controls-view button svg { width: 14px; height: 14px; }
-    html body .replay-controls-view > .tvm-play { width: 32px; min-width: 32px; height: 32px; }
-    html body .replay-controls-view .tvm-seg { border-radius: 10px; }
-    html body .replay-controls-view .tvm-seg button { padding: 0 8px !important; min-width: 30px; }
-    html body .replay-controls-view > [data-hook="time"] { font-size: 12.5px; min-width: 38px; margin-left: 2px; }
-    html body .replay-controls-view .timebar .barbg { height: 5px !important; margin-top: 6px !important; }
-    html body .replay-controls-view .tvm-spdbtn { min-width: 52px; padding: 0 8px 0 10px !important; }
-    html body .replay-controls-view > .tvm-leave { padding: 0 9px !important; }
-    /* El cartelito del tiempo de la línea no agarra el mouse: seguía debajo del
-       cursor al pasar a la velocidad y la línea creía que seguías encima. Los
-       botones de al lado van por encima de la línea, por las dudas. */
-    html body .replay-controls-view .timebar .timetooltip { pointer-events: none !important; }
-    html body .replay-controls-view > .timebar { z-index: 1; margin-right: 6px !important; }
+    html body .replay-controls-view > * { pointer-events: auto; }
+    html body .replay-controls-view.tvm-idle > * { pointer-events: none; }
+    html body .replay-controls-view .tvm-dup { display: none !important; }
+    html body .replay-controls-view > .tvm-restart { order: 1; }
+    html body .replay-controls-view > .tvm-play { order: 2; }
+    html body .replay-controls-view > .tvm-jump { order: 3; }
+    html body .replay-controls-view > [data-hook="time"] {
+      order: 4; flex: 0 0 auto; min-width: 46px; margin: 0 0 0 4px; text-align: right;
+      font: 700 14px/1 'DM Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fff !important;
+    }
+    html body .replay-controls-view > .timebar { order: 5; }
+    html body .replay-controls-view > .tvm-spd { order: 6; }
+    html body .replay-controls-view > .tvm-tools { order: 7; }
+    html body .replay-controls-view > .tvm-leave { order: 8; }
     html body .replay-controls-view > .tvm-spd,
     html body .replay-controls-view > .tvm-tools,
-    html body .replay-controls-view > .tvm-leave { position: relative; z-index: 3; }
+    html body .replay-controls-view > .tvm-leave { position: relative; z-index: 3; flex: 0 0 auto; }
+
+    html body .replay-controls-view button {
+      display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
+      height: 34px; min-width: 34px; margin: 0; padding: 0 10px !important; border: 0 !important; border-radius: 10px !important;
+      background: rgba(255, 255, 255, .07) !important; box-shadow: none !important; color: #f3eeff !important;
+      font: 650 14px/1 'DM Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background .15s ease;
+    }
+    html body .replay-controls-view button:hover:not(:disabled) { background: rgba(255, 255, 255, .16) !important; }
+    html body .replay-controls-view button:focus-visible { outline: 2px solid ${p.accent || p.blue}; outline-offset: 1px; }
+    html body .replay-controls-view button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    /* Reiniciar y play con nuestros trazos: los de HaxBall son de otra tipografía y quedaban corridos. */
+    html body .replay-controls-view > button > i { display: block !important; width: 18px !important; height: 18px !important; margin: 0 !important; font-size: 0 !important; background: currentColor !important; -webkit-mask: none center / contain no-repeat; }
+    html body .replay-controls-view > button > i::before { content: none !important; display: none !important; }
+    html body .replay-controls-view > button > i.icon-to-start { -webkit-mask-image: ${RP_MASK.first}; }
+    html body .replay-controls-view > button > i.icon-play { -webkit-mask-image: ${RP_MASK.play}; }
+    html body .replay-controls-view > button > i.icon-pause { -webkit-mask-image: ${RP_MASK.pause}; }
+    html body .replay-controls-view.tvm-end > .tvm-play > i { -webkit-mask-image: ${RP_MASK.again}; }
+    html body .replay-controls-view > .tvm-play { width: 40px; min-width: 40px; height: 40px; padding: 0 !important; border-radius: 13px !important; background: linear-gradient(135deg, ${p.accent2 || p.accent || p.blue}, ${p.accent || p.blue}) !important; color: ${p.onAccent || '#fff'} !important; }
+    html body .replay-controls-view > .tvm-play:hover { filter: brightness(1.1); }
+    html body .replay-controls-view > .tvm-leave { color: #ffab99 !important; padding: 0 14px !important; }
+
+    html body .replay-controls-view .tvm-seg {
+      display: inline-flex !important; flex-direction: row !important; flex-wrap: nowrap; align-items: center; flex: 0 0 auto;
+      height: 34px; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, .07) !important; box-shadow: none;
+    }
+    html body .replay-controls-view .tvm-seg button { background: transparent !important; border-radius: 0 !important; min-width: 38px; }
+    html body .replay-controls-view .tvm-seg button:hover:not(:disabled) { background: rgba(255, 255, 255, .12) !important; }
+    html body .replay-controls-view .tvm-tools .tvm-board-btn.is-on { background: ${p.accent || p.blue} !important; }
+    /* Buscando los goles: los dos botones laten hasta que aparece. */
+    html body .replay-controls-view.tvm-busy .tvm-jump { animation: tvmBusy .9s ease-in-out infinite alternate; }
+    @keyframes tvmBusy { to { opacity: .45; } }
+
+    html body .replay-controls-view > .timebar {
+      position: relative !important; z-index: 1; flex: 1 1 auto !important; min-width: 120px !important; width: auto !important;
+      height: 34px !important; min-height: 0; margin: 0 4px !important; padding: 0 !important; cursor: pointer; touch-action: none;
+    }
+    html body .replay-controls-view .timebar .barbg {
+      position: absolute !important; left: 0; right: 0; top: 14px; width: auto !important; height: 6px !important; margin: 0 !important;
+      border-radius: 6px !important; background: rgba(255, 255, 255, .17) !important; overflow: hidden;
+    }
+    html body .replay-controls-view .timebar .bar { height: 100% !important; border-radius: 6px !important; background: ${p.accent || p.blue} !important; transition: none !important; }
+    html body .replay-controls-view .timebar .marker { top: 10px !important; height: 14px !important; width: 3px !important; margin: 0 0 0 -1px !important; bottom: auto !important; border-radius: 3px; pointer-events: none; }
+    html body .replay-controls-view .timebar:hover .barbg, html body .replay-controls-view.tvm-pull .barbg { background: rgba(255, 255, 255, .26) !important; }
+    html body .replay-controls-view .timebar .timetooltip { pointer-events: none !important; bottom: 32px !important; top: auto !important; width: 60px; box-sizing: border-box; padding: 6px 0 !important; border: 0 !important; border-radius: 9px; text-align: center; background: rgba(13, 8, 27, .95) !important; color: #fff; font: 700 13px/1 'DM Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+    html body .replay-controls-view .tvm-spdbtn { min-width: 58px; font-variant-numeric: tabular-nums; }
+    html body .replay-controls-view .tvm-spdbtn svg { width: 13px; height: 13px; transition: transform .15s ease; }
+    html body .replay-controls-view .tvm-spd.is-open .tvm-spdbtn svg { transform: rotate(180deg); }
+    html body .replay-controls-view .tvm-spdmenu {
+      display: none; position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%);
+      flex-direction: column-reverse; gap: 2px; padding: 5px; border-radius: 13px; background: rgba(13, 8, 27, .96);
+    }
+    html body .replay-controls-view .tvm-spd.is-open .tvm-spdmenu { display: flex; }
+    html body .replay-controls-view .tvm-spdmenu button { min-width: 64px; height: 32px; background: transparent !important; }
+    html body .replay-controls-view .tvm-spdmenu button:hover { background: rgba(255, 255, 255, .12) !important; }
+    html body .replay-controls-view .tvm-spdmenu button.is-on { background: rgba(255, 255, 255, .2) !important; }
+    /* Ventana angosta: primero se van las palabras, después las herramientas. */
+    @media (max-width: 860px) { html body .replay-controls-view { gap: 5px !important; } html body .replay-controls-view .tvm-seg button { padding: 0 6px !important; min-width: 30px; } }
+    @media (max-width: 700px) { html body .replay-controls-view > .tvm-restart, html body .replay-controls-view > .tvm-tools { display: none !important; } }
+
+    /* El chat de la grabación va siempre escondido: HaxBall mide su alto para enfocar la
+       cancha, así que abierto la corría hacia arriba, y tapa cancha de todos modos. */
+    html .game-view.replayer .chatbox-view { display: none !important; }
+    html .game-view.replayer .stats-view { position: fixed !important; left: 8px !important; bottom: 4px !important; top: auto !important; right: auto !important; z-index: 2147481100 !important; }
 
     /* ── Pizarra táctica ─────────────────────────────────────────────────
        La cancha congelada con tus dibujos encima. Los controles van arriba. */
@@ -1330,7 +1154,7 @@ function applyClientStyles(doc) {
        tapa ni el marcador ni el chat, y por encima de todo lo del juego. */
     .tvm-reel {
       position: fixed;
-      top: 12px;
+      top: 70px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 2147481400;
@@ -1339,11 +1163,10 @@ function applyClientStyles(doc) {
       gap: 10px;
       padding: 7px 10px 7px 14px;
       border-radius: 999px;
-      border: 1px solid ${p.accent || p.blue};
-      background: rgba(0, 0, 0, 0.72);
+      border: 0;
+      background: rgba(13, 8, 27, .9);
       color: #fff;
-      font: 600 13px/1 system-ui, sans-serif;
-      letter-spacing: .02em;
+      font: 650 14px/1 'DM Sans', system-ui, sans-serif;
       white-space: nowrap;
       pointer-events: auto;
     }
@@ -3205,6 +3028,7 @@ async function playReplay({ name, base64 }) {
   }
   // Los goles del carrete son de la grabación que se está por cerrar.
   safe(stopReel);
+  safe(stopScan);
 
   const input = await waitForReplayInput(doc);
   if (!input) {
@@ -3256,6 +3080,13 @@ function waitForReplayInput(doc) {
  */
 const REPLAY_SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 /* Íconos de la barra del replay (trazos simples, se pintan con el color del texto). */
+const rpMask = (d) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
+const RP_MASK = {
+  first: rpMask('M7 5v14M18 6v12l-8-6Z'),
+  play: rpMask('M8 5.500v13l10.500-6.500Z'),
+  pause: rpMask('M7.500 6v12h2V6ZM14.500 6v12h2V6Z'),
+  again: rpMask('M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500V8H15').replace("fill='%23000'", "fill='none'")
+};
 const RP_ICON = {
   prevGoal: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
   nextGoal: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
@@ -3278,6 +3109,9 @@ async function watchReplayView(doc) {
     return;
   }
   controls.dataset.tvmSpeed = '1';
+  // Todo lo que se cuelga del documento se suelta junto al cerrar la grabación.
+  const life = new view.AbortController();
+  const on = (target, type, fn, capture) => target.addEventListener(type, fn, { capture: !!capture, signal: life.signal });
 
   // Ordenar la barra: los dos primeros botones son reiniciar y play; el «1x» de
   // HaxBall con su - y + se esconde (las velocidades directas ya lo cubren).
@@ -3290,32 +3124,22 @@ async function watchReplayView(doc) {
   // Lo que queda de HaxBall (el botón de salir) va al final, en rojo suave.
   for (const el of own.slice(2)) if (!el.classList.contains('tvm-dup')) el.classList.add('tvm-leave');
 
-  // El chat se corre lo que mide la barra para no quedar tapado (ver el CSS), y
-  // la barra se sube lo que haga falta si el contenedor de HaxBall la corre y el
+  // La barra se sube lo que haga falta si el contenedor de HaxBall la corre y el
   // borde de la pantalla la corta: se mide dónde quedó y se compensa.
   const root = doc.documentElement;
-  let lastReserve = -1;
   const syncHeight = () => {
     // Cada replay trae su barra nueva: la de uno anterior ya no mide nada.
     if (!controls.isConnected) return;
     try {
-      root.style.setProperty('--tvm-replay-h', `${controls.offsetHeight}px`);
       root.style.setProperty('--tvm-dy', '0px');
       const gap = view.innerHeight - controls.getBoundingClientRect().bottom;
       const dy = Math.round(14 - gap);
       root.style.setProperty('--tvm-dy', `${dy}px`);
-      // Lo que se le reserva a la cancha: la barra, su margen y un respiro.
-      const reserve = controls.offsetHeight + 14 + Math.max(0, dy) + 8;
-      if (reserve !== lastReserve) {
-        lastReserve = reserve;
-        root.style.setProperty('--tvm-reserve', `${reserve}px`);
-        // (La barra ya no le quita alto a la cancha —flota—, así que no hace
-        // falta avisarle al juego: cada aviso le hacía rearmar el lienzo.)
-      }
     } catch (_) { /* sin medidas */ }
   };
-  if (view.ResizeObserver) new view.ResizeObserver(syncHeight).observe(controls);
-  view.addEventListener('resize', syncHeight);
+  const sizes = view.ResizeObserver ? new view.ResizeObserver(syncHeight) : null;
+  if (sizes) sizes.observe(controls);
+  on(view, 'resize', syncHeight);
   view.setTimeout(syncHeight, 400);
   syncHeight();
 
@@ -3334,13 +3158,13 @@ async function watchReplayView(doc) {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || (a && a.isContentEditable)) return false;
     return !!playBtn();
   };
-  doc.addEventListener('keydown', (e) => {
+  on(doc, 'keydown', (e) => {
     if (!spaceOk(e)) return;
     e.preventDefault();
     e.stopPropagation();
     playBtn().click();
   }, true);
-  doc.addEventListener('keyup', (e) => {
+  on(doc, 'keyup', (e) => {
     if ((e.code === 'Space' || e.key === ' ') && playBtn()) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 
@@ -3404,7 +3228,7 @@ async function watchReplayView(doc) {
     const b = doc.createElement('button');
     b.type = 'button';
     b.innerHTML = sec < 0 ? `${RP_ICON.back5}5s` : `5s${RP_ICON.fwd5}`;
-    b.title = sec < 0 ? 'Retroceder 5 segundos' : 'Adelantar 5 segundos';
+    b.title = sec < 0 ? 'Retroceder 5 segundos (←)' : 'Adelantar 5 segundos (→)';
     b.addEventListener('click', (event) => {
       event.preventDefault();
       safe(skipReplay, sec);
@@ -3439,11 +3263,11 @@ async function watchReplayView(doc) {
   const spdBtn = doc.createElement('button');
   spdBtn.type = 'button';
   spdBtn.className = 'tvm-spdbtn';
-  spdBtn.title = 'Velocidad';
+  spdBtn.title = 'Velocidad (↑ y ↓)';
   spdBtn.addEventListener('click', (event) => { event.preventDefault(); spdWrap.classList.toggle('is-open'); });
   bar.classList.add('tvm-spdmenu');
   bar.addEventListener('click', () => spdWrap.classList.remove('is-open'));
-  doc.addEventListener('pointerdown', (event) => { if (!spdWrap.contains(event.target)) spdWrap.classList.remove('is-open'); }, true);
+  on(doc, 'pointerdown', (event) => { if (!spdWrap.contains(event.target)) spdWrap.classList.remove('is-open'); }, true);
   spdWrap.append(spdBtn, bar);
   // Resumen y Pizarra en otra pieza.
   const tools = doc.createElement('div');
@@ -3454,7 +3278,7 @@ async function watchReplayView(doc) {
   controls.insertBefore(tools, time);
 
   // La tecla P abre y cierra la pizarra.
-  doc.addEventListener('keydown', (event) => {
+  on(doc, 'keydown', (event) => {
     // Sólo con ESTE replay en pantalla: si no, cada replay visto sumaba otra
     // tecla P (dos replays = abre y cierra a la vez) y en un partido la P abría
     // la pizarra.
@@ -3464,7 +3288,7 @@ async function watchReplayView(doc) {
       safe(toggleBoard);
     }
   }, true);
-  // Al salir del flujo, la cancha gana el alto de la barra: se le avisa para que se redibuje.
+  // La barra no ocupa lugar (flota): se le avisa al juego para que la cancha use todo el alto.
   setTimeout(() => { try { view.dispatchEvent(new view.Event('resize')); } catch (_) { /* sin resize */ } }, 60);
 
   const paint = () => {
@@ -3474,6 +3298,80 @@ async function watchReplayView(doc) {
     }
     spdBtn.innerHTML = `${Number(current) || 1}x${RP_ICON.chev}`;
   };
+
+  /* ── El principio y el final ──────────────────────────────────────────
+   * «Reiniciar» de HaxBall vuelve a cero pero deja el menú y los avisos como
+   * estaban; y en el final «play» no hacía nada, porque ya estaba andando y no
+   * quedaba qué mostrar. Los dos pasan por nuestro salto. */
+  on(controls, 'click', (event) => {
+    if (event.target.closest('.tvm-restart')) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      safe(stopReel); safe(seekReplay, 1);
+    } else if (event.target.closest('.tvm-play') && replayEnded(replayPlayer())) {
+      safe(seekReplay, 1);
+      if (view.__tvmReplay.playing) { event.preventDefault(); event.stopImmediatePropagation(); }
+    }
+  }, true);
+
+  /* ── La línea de tiempo se arrastra ───────────────────────────────────
+   * Un salto por cuadro como mucho, y sólo cuando el anterior ya llegó. */
+  const line = controls.querySelector('.timebar');
+  if (line) {
+    let pulling = false;
+    let want = -1;
+    const spot = (event) => {
+      const box = line.getBoundingClientRect();
+      const it = replayPlayer();
+      return it && box.width ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * replayEnd(it) : -1;
+    };
+    // Un solo ciclo por arrastre: termina cuando se suelta y llegó el último salto.
+    const follow = () => {
+      const it = replayPlayer();
+      if (!it || !controls.isConnected) { pulling = false; return; }
+      if (want >= 0 && !(Number(it.player[it.R.seek]) > 0)) { seekReplay(Math.max(1, want)); want = -1; }
+      if (want >= 0 || pulling) view.requestAnimationFrame(follow);
+    };
+    on(line, 'pointerdown', (event) => {
+      if (event.button || pulling) return;
+      const running = want >= 0;
+      pulling = true; want = spot(event); controls.classList.add('tvm-pull');
+      try { line.setPointerCapture(event.pointerId); } catch (_) { /* sin captura: sigue por el movimiento */ }
+      if (!running) follow();
+    });
+    on(line, 'pointermove', (event) => { if (pulling) want = spot(event); });
+    const drop = () => { pulling = false; controls.classList.remove('tvm-pull'); };
+    on(line, 'pointerup', drop);
+    on(line, 'pointercancel', drop);
+    // El clic de HaxBall haría el mismo salto otra vez, y empezando de cero.
+    on(line, 'click', (event) => { event.preventDefault(); event.stopImmediatePropagation(); }, true);
+  }
+
+  /* Flechas: ←/→ cinco segundos, ↑/↓ la velocidad, y con coma y punto se pasa
+     de a un cuadro. Mientras se escribe o con la pizarra abierta, nada. */
+  on(doc, 'keydown', (event) => {
+    if (!controls.isConnected || boardState.open || event.ctrlKey || event.altKey || event.metaKey) return;
+    const tag = event.target && event.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const it = replayPlayer();
+    if (!it) return;
+    const step = { ArrowLeft: -5, ArrowRight: 5 }[event.key];
+    const gear = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+    const tick = { ',': -1, '.': 1 }[event.key];
+    if (step) safe(skipReplay, step);
+    else if (gear) {
+      const at = REPLAY_SPEEDS.indexOf(Number(view.__tvmReplay.speed));
+      const next = REPLAY_SPEEDS[Math.min(REPLAY_SPEEDS.length - 1, Math.max(0, (at < 0 ? 2 : at) + gear))];
+      safe(stopReel); view.__tvmReplay.set(next); paint();
+    } else if (tick) {
+      if (view.__tvmReplay.playing) playBtn().click();
+      safe(stopReel);
+      const { R, player } = it;
+      const ms = Number(player[R.msPerFrame]) || 1000 / 60;
+      seekReplay((Math.round(Number(player[R.clock]) / ms) + tick) * ms + .5);
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
 
   // Se esconde sola: 2,5 s sin mover el mouse mientras se reproduce. Pausada,
   // con el mouse encima o con la velocidad desplegada, queda a la vista.
@@ -3489,18 +3387,18 @@ async function watchReplayView(doc) {
     view.clearTimeout(idleT);
     idleT = view.setTimeout(() => {
       if (!controls.isConnected) return;
-      const playing = !!(view.__tvmReplay && view.__tvmReplay.playing);
+      const playing = !!(view.__tvmReplay && view.__tvmReplay.playing) && !controls.classList.contains('tvm-end');
       if (!playing || controls.matches(':hover') || spdWrap.classList.contains('is-open')) return wake();
       controls.classList.add('tvm-idle');
     }, 2500);
   };
-  doc.addEventListener('pointermove', wake, true);
-  doc.addEventListener('keydown', wake, true);
+  on(doc, 'pointermove', wake, true);
+  on(doc, 'keydown', wake, true);
   wake();
 
   // El `+`/`-` de HaxBall también cambia la velocidad, así que se repinta con
   // cualquier click de la barra —el nuestro incluido— en vez de sondear.
-  controls.addEventListener('click', () => setTimeout(paint, 0), true);
+  on(controls, 'click', () => setTimeout(paint, 0), true);
 
   /*
    * Tocar los controles corta el carrete de goles.
@@ -3510,9 +3408,27 @@ async function watchReplayView(doc) {
    * siguiente, la grabación se le movería sola de las manos. La cruz del
    * cartelito no cuenta, que vive fuera de esta barra y ya corta por su lado.
    */
-  controls.addEventListener('pointerdown', () => safe(stopReel), true);
+  on(controls, 'pointerdown', () => safe(stopReel), true);
+
+  // Cuatro veces por segundo: ¿llegó al final?, ¿se cerró?
+  const watch = view.setInterval(() => {
+    if (controls.isConnected) {
+      const end = replayEnded(replayPlayer());
+      if (controls.classList.contains('tvm-end') !== end) { controls.classList.toggle('tvm-end', end); wake(); }
+      return;
+    }
+    view.clearInterval(watch);
+    view.clearTimeout(idleT);
+    life.abort();
+    if (sizes) sizes.disconnect();
+    safe(stopReel);
+    if (boardState.open && !doc.querySelector('.replay-controls-view')) { boardState.paused = false; safe(closeBoard); }
+    if (scan && !(view.__tvmReplay && scan.player === view.__tvmReplay.player && doc.querySelector('.replay-controls-view'))) safe(stopScan);
+  }, 250);
 
   paint();
+  // El recorrido arranca de fondo, cuando la grabación ya se está viendo.
+  view.setTimeout(() => { if (controls.isConnected) { const work = safe(replayScan); if (work) work.pump(); } }, 900);
 }
 
 
@@ -5021,7 +4937,9 @@ async function moderateOne(doc, row, action) {
  * usarlos, así que su presencia es la señal más confiable.
  */
 function isAdmin(doc) {
-  return !!doc.querySelector('[data-hook="start-btn"], [data-hook="stop-btn"]');
+  // Los botones de admin están siempre en el documento: HaxBall los esconde por
+  // CSS. Lo que dice la verdad es la clase que le pone a la sala.
+  return !!doc.querySelector('.room-view.admin');
 }
 
 /**
@@ -5397,6 +5315,7 @@ function countRoomTools(doc, box) {
 }
 
 let roomObserver = null;
+let roomAdminObserver = null;
 let roomRefreshTimer = null;
 let roomPollTimer = null;
 
@@ -5414,9 +5333,11 @@ function watchRoomPanel(doc) {
   watchPlayerMenu(doc);
   watchKickDialog(doc);
   let watched = null;
+  let wasAdmin = null;
 
   const refresh = () => {
     roomRefreshTimer = null;
+    wasAdmin = isAdmin(doc);
     safe(noteRecButton, doc);
     safe(injectRoomTools, doc);
     safe(winUi.roomTools, doc);
@@ -5473,6 +5394,9 @@ function watchRoomPanel(doc) {
     roomRefreshTimer = setTimeout(refresh, 250);
   });
 
+  // Te dan o te sacan el admin: las herramientas aparecen o se van en el momento.
+  roomAdminObserver = new MutationObserver(() => { if (watched && watched.isConnected && isAdmin(doc) !== wasAdmin) refresh(); });
+
   /*
    * El contenedor se busca en un temporizador y no una sola vez.
    *
@@ -5493,6 +5417,8 @@ function watchRoomPanel(doc) {
       watched = container;
       roomObserver.disconnect();
       roomObserver.observe(container, { childList: true, subtree: true });
+      roomAdminObserver.disconnect();
+      roomAdminObserver.observe(container.parentElement, { attributes: true, attributeFilter: ['class'] });
       refresh();
       // Queda dicho en el log: es la línea que separa "no se enganchó" de "se
       // enganchó y algo más falla", que sin esto había que adivinar.
@@ -5577,6 +5503,7 @@ function stopRoomPanel() {
   roomRefreshTimer = null;
   roomPollTimer = null;
   peersAskTimer = null;
+  if (roomAdminObserver) { roomAdminObserver.disconnect(); roomAdminObserver = null; }
   if (!roomObserver) return;
   roomObserver.disconnect();
   roomObserver = null;
@@ -10296,9 +10223,35 @@ const trail = {
   count: 0
 };
 
+/*
+ * La estela completa: el camino desde el saque, no los últimos segundos. El
+ * buffer de arriba da para unos cuatro y se pisa, así que tiene el suyo: un
+ * punto cada tanto de recorrido, en un trazo ya armado que se dibuja de una.
+ */
+const ROUTE_STEP = 7;
+const ROUTE_MAX = 6000;
+const route = { path: null, n: 0, x: 0, y: 0 };
+
 function resetTrail() {
   trail.head = 0;
   trail.count = 0;
+  route.path = null;
+  route.n = 0;
+}
+
+function growRoute(x, y) {
+  const dx = x - route.x, dy = y - route.y, d2 = dx * dx + dy * dy;
+  // Un salto así de largo no es un pase: es el saque del medio. Empieza otra jugada.
+  if (!route.path || route.n >= ROUTE_MAX || d2 > 22500) {
+    route.path = new Path2D();
+    route.path.moveTo(x, y);
+    route.n = 1;
+  } else if (d2 >= ROUTE_STEP * ROUTE_STEP) {
+    route.path.lineTo(x, y);
+    route.n++;
+  } else return;
+  route.x = x;
+  route.y = y;
 }
 
 /**
@@ -10311,6 +10264,8 @@ function recordTrail(x, y, clock) {
   trail.at[trail.head] = clock;
   trail.head = (trail.head + 1) % TRAIL_MAX;
   if (trail.count < TRAIL_MAX) trail.count++;
+  if ((state.config.pitch || {}).replayFullTrail) growRoute(x, y);
+  else if (route.path) { route.path = null; route.n = 0; }
 }
 
 /** ¿Estamos mirando una grabación? Ahí las ayudas van sin límite. */
@@ -10321,12 +10276,10 @@ function onReplay() {
 /**
  * Cuánta cola se dibuja, en milisegundos de partido.
  *
- * Con la estela completa encendida es todo lo que haya en el buffer — no hay a
- * quién ventajear con el camino que la pelota YA hizo, y de eso se trata mirar
- * una grabación. Si no, lo que eligió el jugador.
+ * Lo que eligió el jugador. La completa se dibuja aparte, abajo de ésta (ver
+ * `growRoute`): no hay a quién ventajear con el camino que la pelota YA hizo.
  */
 function trailWindow(cfg) {
-  if (cfg.replayFullTrail) return Infinity;
   return Math.max(60, Number(cfg.trailMs) || 320);
 }
 
@@ -10409,7 +10362,11 @@ function paintPitch(ctx, renderer, zoom) {
       mmOpts.colorR = visual.scoreColorR;
       mmOpts.colorB = visual.scoreColorB;
       mmOpts.mirrored = mirrorOn;
-      lookfx.paintMatchMark(ctx, mmOpts);
+      // En un salto de la grabación el número cambia de una: no es un gol, así que no se festeja.
+      const jumping = replay && replaySeeking();
+      mmOpts.still = jumping && visual.scoreMode === 'always';
+      if (jumping && !mmOpts.still) lookfx.resetMatchMark();
+      else lookfx.paintMatchMark(ctx, mmOpts);
     }
   }
 
@@ -10445,6 +10402,15 @@ function paintPitch(ctx, renderer, zoom) {
  * quinientos `stroke()` por cuadro.
  */
 function paintTrail(ctx, cfg, px) {
+  if (cfg.replayFullTrail && route.n > 1) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = pitchAccent();
+    ctx.globalAlpha = 0.3;
+    ctx.lineWidth = 1.8 * px;
+    ctx.stroke(route.path);
+    ctx.globalAlpha = 1;
+  }
   if (trail.count < 2) return;
 
   const ventana = trailWindow(cfg);
@@ -12383,6 +12349,8 @@ function realGoal(view, teamObj, room) {
  * instante), así ninguno se olvida de nada. En la cancha no se dibuja nada.
  */
 function closeMatch() {
+  // En una grabación no hay partido que cerrar: cada salto cambia de partido y esto armaba una imagen en cada uno.
+  if (onReplay()) return;
   safe(sendHeatmap);
   ipcRenderer.send('game:match-end', { red: lastScore.red, blue: lastScore.blue });
 }
@@ -12504,211 +12472,272 @@ const SCAN_BUDGET_MS = 20000;
 /** Cada cuánto se anota quién está en cancha, en cuadros (1 s de partido). */
 const ROSTER_EVERY = 60;
 
-/**
- * Recorre la grabación abierta de punta a punta y devuelve todo lo que pasó.
- * Deja el reproductor exactamente donde estaba.
- */
 /*
- * El análisis simula la grabación ENTERA de un tirón: es lo que más cuesta de
- * un replay. Se guarda el resultado por reproductor, así «Resumen», «◀ Gol» y
- * «Gol ▶» no lo vuelven a hacer cada vez.
+ * ── El recorrido de la grabación ───────────────────────────────────────────
+ *
+ * Una sola pasada, de punta a punta, da todo lo que hace falta: los goles, el
+ * resumen, los informes y las «fotos» del estado que hacen instantáneos los
+ * saltos. Antes se hacía de un tirón sobre el reproductor que se está mirando:
+ * congelaba la pantalla y después había que volver a dejarlo donde estaba.
+ *
+ * Ahora corre sobre un reproductor MELLIZO, que lee los mismos bytes y tiene su
+ * propia sala, y de a pedacitos: unos pocos milisegundos cuando el juego está
+ * libre, o seguido si alguien está esperando el resultado. El que se ve no se
+ * entera.
  */
-let analysisCache = { player: null, result: null };
-function analyzeReplay(opts) {
-  const doc0 = gameDocument();
-  const pl0 = doc0 && doc0.defaultView && doc0.defaultView.__tvmReplay && doc0.defaultView.__tvmReplay.player;
-  const wantReport0 = !!(opts && opts.report);
-  if (!wantReport0 && pl0 && analysisCache.player === pl0 && analysisCache.result) return analysisCache.result;
-  const result = analyzeReplayNow(opts);
-  if (!wantReport0 && pl0 && result && result.ok && !result.partial) analysisCache = { player: pl0, result };
-  return result;
+
+/** Cada cuántos cuadros se guarda una foto (5 s de grabación) y cuánta memoria se les da en total. */
+const FRAME_EVERY = 300;
+const FRAMES_BUDGET = 48 * 1024 * 1024;
+/** Milisegundos por pedacito: con el juego en marcha, y cuando alguien espera. */
+const SLICE_IDLE = 3;
+const SLICE_URGENT = 14;
+
+/** El recorrido de la grabación abierta: uno solo a la vez. */
+let scan = null;
+/** `true` sólo mientras el mellizo está simulando: nada de lo que pase ahí suena ni se dibuja. */
+let scanning = false;
+
+/** El reproductor abierto con todo lo que hace falta para manejarlo, o null. */
+function replayKit() {
+  const it = replayPlayer();
+  const f = it && it.view.__tvmF;
+  const st = f && f.replayState;
+  if (!it || !st) return null;
+  return { ...it, f, st, ctl: it.view.__tvmReplay };
 }
-function analyzeReplayNow(opts) {
-  const wantReport = !!(opts && opts.report);
-  const reports = [];
-  const doc = gameDocument();
-  const view = doc && doc.defaultView;
-  const f = view && view.__tvmF;
-  const R = f && f.replay;
-  const S = f && f.score;
-  const player = view && view.__tvmReplay && view.__tvmReplay.player;
 
-  if (state.view !== 'replay') {
-    return { ok: false, reason: 'Abrí un replay para poder analizarlo.' };
-  }
-  if (!f || !f.players || !f.name || !R || !S || !player) {
-    return { ok: false, reason: 'El parche del juego no entró: la grabación no se puede analizar.' };
-  }
+/** Un reproductor aparte sobre la misma grabación, parado en el principio. */
+function twinPlayer({ player, R, st }) {
+  const proto = Object.getPrototypeOf(player);
+  const twin = Object.assign(Object.create(proto), player);
+  const reader = Object.assign(Object.create(Object.getPrototypeOf(player[st.reader])), player[st.reader]);
+  twin[st.reader] = reader;
+  twin[R.room] = new player[R.room].constructor();
+  twin[st.hook] = null;
+  twin[R.seek] = -1;
+  // De dónde salió el evento que está esperando su cuadro: es lo que permite retomar justo ahí.
+  twin[R.read] = function () {
+    twin.__at = reader[st.pos];
+    twin.__base = twin[R.nextFrame];
+    return proto[R.read].call(twin);
+  };
+  twin[R.rewind]();
+  return twin;
+}
 
-  const total = Number(player[R.total]) || 0;
-  if (total < 2) return { ok: false, reason: 'La grabación no tiene nada adentro.' };
+/** El recorrido de esta grabación: el que ya está hecho o en marcha, o uno nuevo. */
+function replayScan() {
+  const kit = replayKit();
+  if (!kit) return null;
+  if (scan && scan.player === kit.player) return scan;
+  stopScan();
+  try { scan = makeScan(kit); } catch (err) { log('error', `no se pudo recorrer la grabación: ${err && err.message}`, 'replay'); return null; }
+  return scan;
+}
 
-  const msPerFrame = Number(player[R.msPerFrame]) || 1000 / 60;
-  const gameField = f.game || S.game;
+function stopScan() {
+  if (!scan) return;
+  scan.dead = true;
+  for (const done of scan.waiting.splice(0)) done(null);
+  scan.frames.length = 0;
+  scan = null;
+}
 
-  // Dónde estaba el reproductor: al terminar hay que dejarlo igual que estaba.
-  const wasFrame = Number(player[R.frame]) || 0;
-  const wasClock = Number(player[R.clock]) || 0;
-
-  /* La ficha y el mapa se arman también acá: el resumen de una grabación
-     tiene que traer los mismos números que el de un partido jugado, o son
-     dos cosas distintas con el mismo nombre. */
-  const scan = { clock: 0, touches: [], quietUntil: 0, ball: newBallMemory(), card: newCard() };
-  resetHeat();
+function makeScan(kit) {
+  const { R, st, f, view, ctl } = kit;
+  const S = f.score;
+  const total = Number(kit.player[R.total]) || 0;
+  const msPerFrame = Number(kit.player[R.msPerFrame]) || 1000 / 60;
+  const gameField = f.game || (S && S.game);
+  const readable = !!(f.players && f.name && S && gameField);
+  const twin = twinPlayer(kit);
   const roster = new Map();
-  const goals = [];
-  const matches = [];
+  /* La ficha y el mapa se arman también acá: el resumen de una grabación tiene
+     que traer los mismos números que el de un partido jugado, o son dos cosas
+     distintas con el mismo nombre. */
+  const sc = { clock: 0, touches: [], quietUntil: 0, ball: newBallMemory(), card: newCard() };
+  const me = {
+    player: kit.player, total, msPerFrame, readable, frames: [], every: FRAME_EVERY, frame: 0,
+    goals: [], matches: [], reports: [], waiting: [], spent: 0, dead: false, done: false, partial: false, result: null
+  };
+  // El mapa de calor es uno para toda la app: el del recorrido se presta y se devuelve.
+  let mine = { celdas: new Map(), max: 0, canvas: null, ctx: null, x0: 0, y0: 0, ancho: 0, alto: 0, pintadoEn: 0, sucio: false };
   let match = null;
   let red = 0;
   let blue = 0;
-  let partial = false;
 
-  const startedAt = Date.now();
-  const unmute = muteRoom(player[R.room]);
-
-  // La sala quedó muda, y con ella el aviso de patada: se pone el nuestro, que
-  // es de donde sale el autor de cada gol. `unmute()` lo saca al terminar.
-  installKickHook(player[R.room], f, (who) => {
-    const touch = recordTouch(scan, f, who);
+  // El aviso de patada es de donde sale el autor de cada gol.
+  installKickHook(twin[R.room], f, (who) => {
+    const touch = readable && recordTouch(sc, f, who);
     if (touch) rosterOf(roster, touch.name, touch.team).touches++;
   });
 
-  try {
-    player[R.rewind]();
-
-    while (player[R.frame] < total) {
-      stepReplay(player, R);
-
-      const frame = player[R.frame];
-      scan.clock = frame * msPerFrame;
-
-      if ((frame & 4095) === 0 && Date.now() - startedAt > SCAN_BUDGET_MS) {
-        partial = true;
-        break;
-      }
-
-      const room = player[R.room];
-      const now = room[gameField];
-
-      if (now !== match) {
-        // Partido nuevo: el marcador vuelve a cero y los toques del anterior ya
-        // no valen. Se compara la identidad y no "hay partido o no": entre dos
-        // partidos seguidos el hueco puede durar un solo cuadro.
-        // El informe del partido que termina (si se pidió) se arma acá, con su marcador final.
-        if (wantReport && mlog.on) {
-          const last = matches[matches.length - 1];
-          const rep = mlogBuild(last ? { red: last.red, blue: last.blue } : null);
-          if (rep) reports.push(rep);
-        }
-        match = now;
-        red = 0;
-        blue = 0;
-        scan.touches = [];
-        scan.quietUntil = 0;
-        scan.ball = newBallMemory();
-        /* La ficha NO se reinicia: una grabación puede traer diez partidos
-           seguidos y lo que se quiere es la ficha de todo lo que se grabó, que
-           es lo que dice el título del resumen. El mapa, por lo mismo, tampoco. */
-        if (match) matches.push({ red: 0, blue: 0, seconds: 0, goals: 0 });
-        if (wantReport && match) mlogStart();
-      }
-      if (!match) continue; // entre partidos no hay nada que medir
-
-      const current = matches[matches.length - 1];
-      current.seconds = Number(match[S.time]) || current.seconds;
-      if (wantReport) mlogTick(f, room, match);
-
-      // Acá cada vuelta es un cuadro de la simulación, así que lo que avanza la
-      // pelota entre dos vueltas es siempre `msPerFrame`. La regla del golpe es
-      // la misma que en vivo a propósito: si el resumen de la grabación contara
-      // los toques con otra vara, no daría los mismos números que el partido.
-      // Se la llama por su efecto: mantiene al día la velocidad de la pelota,
-      // que es de donde sale el remate más fuerte de cada uno.
-      ballWasHit(scan, f, match, msPerFrame);
-
-      cardTick(scan.card, f, room, msPerFrame);
-      const pelotaScan = ballPos(f, match);
-      if (pelotaScan) recordHeat(pelotaScan.x, pelotaScan.y);
-
-      /*
-       * Primero el toque y después el marcador: si el gol entra en este mismo
-       * cuadro, el empujón que lo metió tiene que estar ya anotado.
-       *
-       * La vara es la misma que en vivo —contacto, no cambio de rumbo— y eso
-       * NO es un detalle: si la grabación contara los toques distinto, el
-       * resumen del replay no daría los mismos números que el del partido.
-       */
-      if (scan.clock >= scan.quietUntil) {
-        const toucher = nearestToucher(f, room, match);
-        if (toucher) {
-          const who = recordTouch(scan, f, toucher);
-          if (who) rosterOf(roster, who.name, who.team).touches++;
-        }
-      }
-
-      const nextRed = match[S.red] | 0;
-      const nextBlue = match[S.blue] | 0;
-      if (nextRed > red || nextBlue > blue) {
-        const goal = creditGoal(scan, nextRed > red ? 'Red' : 'Blue');
-        goal.match = matches.length - 1;
-        goal.clock = clockText(match[S.time]);
-        goal.score = { red: nextRed, blue: nextBlue };
-        /* En qué milisegundo de la GRABACIÓN entró, que es cosa distinta del
-           reloj del partido: una grabación puede traer varios partidos y en
-           todos hay un minuto 3. Esto es lo que hace posible saltar al gol y
-           encadenarlos en el carrete. */
-        goal.at = Math.round(scan.clock);
-        if (wantReport) mlogGoal(goal);
-        goals.push(goal);
-        current.goals++;
-      }
-      red = nextRed;
-      blue = nextBlue;
-      current.red = nextRed;
-      current.blue = nextBlue;
-
-      // Los goles y las asistencias los tiene la lista de arriba; esto es para
-      // que en la tabla figure también el que jugó todo el partido sin tocarla.
-      if (frame % ROSTER_EVERY === 0) takeRoster(roster, f, room);
-    }
-    if (wantReport && mlog.on) {
-      const last = matches[matches.length - 1];
-      const rep = mlogBuild(last ? { red: last.red, blue: last.blue } : null);
-      if (rep) reports.push(rep);
-    }
-  } finally {
-    mlog.on = false;
-    // Pase lo que pase, el reproductor vuelve a donde estaba: el usuario dejó
-    // la grabación en un punto y el análisis no es motivo para moverla.
-    try {
-      player[R.rewind]();
-      while (player[R.frame] < wasFrame) stepReplay(player, R);
-      player[R.clock] = wasClock;
-      player[R.seek] = -1;
-      // Sin esto, el próximo cuadro cree que pasaron los segundos que tardó el
-      // análisis y salta hacia adelante.
-      player[R.last] = view.performance.now();
-    } catch (err) {
-      log('error', `el reproductor quedó descolocado: ${err && err.message}`, 'replay');
-    }
-    unmute();
-  }
-
-  const seconds = Math.round((total * msPerFrame) / 1000);
-  log('info', `grabación analizada: ${goals.length} goles en ${matches.length} partidos ` +
-    `(${Date.now() - startedAt} ms)`, 'replay');
-
-  return {
-    ok: true,
-    partial,
-    seconds,
-    matches,
-    goals,
-    players: [...roster.values()],
-    card: cardPayload(scan.card),
-    heat: heatImage(doc),
-    reports
+  const closeReport = () => {
+    if (!mlog.on) return;
+    const last = me.matches[me.matches.length - 1];
+    const rep = mlogBuild(last ? { red: last.red, blue: last.blue } : null);
+    if (rep) me.reports.push(rep);
   };
+
+  const photo = () => {
+    const bytes = ctl.save(twin[R.room]);
+    // Con un estadio pesado cada foto pesa más: se sacan más espaciadas.
+    me.every = Math.max(FRAME_EVERY, Math.ceil((total * bytes.byteLength) / FRAMES_BUDGET));
+    me.frames.push({ frame: twin[R.frame], at: twin.__at, base: twin.__base, bytes });
+  };
+
+  /** Un cuadro de la grabación, con todo lo que se mide en él. */
+  const one = () => {
+    const last = me.frames[me.frames.length - 1];
+    if (ctl.save && (!last || twin[R.frame] - last.frame >= me.every)) photo();
+    stepReplay(twin, R);
+    const frame = me.frame = twin[R.frame];
+    sc.clock = frame * msPerFrame;
+    if (!readable) return;
+
+    const room = twin[R.room];
+    const now = room[gameField];
+    if (now !== match) {
+      // Partido nuevo: el marcador vuelve a cero y los toques del anterior ya
+      // no valen. Se compara la identidad y no «hay partido o no»: entre dos
+      // partidos seguidos el hueco puede durar un solo cuadro.
+      closeReport();
+      match = now;
+      red = 0;
+      blue = 0;
+      sc.touches = [];
+      sc.quietUntil = 0;
+      sc.ball = newBallMemory();
+      /* La ficha NO se reinicia: una grabación puede traer diez partidos
+         seguidos y lo que se quiere es la ficha de todo lo que se grabó, que es
+         lo que dice el título del resumen. El mapa, por lo mismo, tampoco. */
+      if (match) { me.matches.push({ red: 0, blue: 0, seconds: 0, goals: 0 }); mlogStart(); }
+    }
+    if (!match) return; // entre partidos no hay nada que medir
+
+    const current = me.matches[me.matches.length - 1];
+    current.seconds = Number(match[S.time]) || current.seconds;
+    mlogTick(f, room, match);
+    // Se la llama por su efecto: mantiene al día la velocidad de la pelota,
+    // que es de donde sale el remate más fuerte de cada uno.
+    ballWasHit(sc, f, match, msPerFrame);
+    cardTick(sc.card, f, room, msPerFrame);
+    const ball = ballPos(f, match);
+    if (ball) recordHeat(ball.x, ball.y);
+
+    /* Primero el toque y después el marcador: si el gol entra en este mismo
+       cuadro, el empujón que lo metió tiene que estar ya anotado. La vara es la
+       misma que en vivo —contacto, no cambio de rumbo—, o el resumen del replay
+       no daría los mismos números que el del partido. */
+    if (sc.clock >= sc.quietUntil) {
+      const toucher = nearestToucher(f, room, match);
+      const who = toucher && recordTouch(sc, f, toucher);
+      if (who) rosterOf(roster, who.name, who.team).touches++;
+    }
+
+    const nextRed = match[S.red] | 0;
+    const nextBlue = match[S.blue] | 0;
+    if (nextRed > red || nextBlue > blue) {
+      const goal = creditGoal(sc, nextRed > red ? 'Red' : 'Blue');
+      goal.match = me.matches.length - 1;
+      goal.clock = clockText(match[S.time]);
+      goal.score = { red: nextRed, blue: nextBlue };
+      /* En qué milisegundo de la GRABACIÓN entró, que es cosa distinta del
+         reloj del partido: una grabación puede traer varios partidos y en todos
+         hay un minuto 3. Es lo que hace posible saltar al gol. */
+      goal.at = Math.round(sc.clock);
+      mlogGoal(goal);
+      me.goals.push(goal);
+      current.goals++;
+    }
+    red = nextRed;
+    blue = nextBlue;
+    current.red = nextRed;
+    current.blue = nextBlue;
+    // Para que en la tabla figure también el que jugó todo el partido sin tocarla.
+    if (frame % ROSTER_EVERY === 0) takeRoster(roster, f, room);
+  };
+
+  const finish = () => {
+    closeReport();
+    mlog.on = false;
+    me.done = true;
+    me.result = readable ? {
+      ok: true,
+      partial: me.partial,
+      seconds: Math.round((total * msPerFrame) / 1000),
+      matches: me.matches,
+      goals: me.goals,
+      players: [...roster.values()],
+      card: cardPayload(sc.card),
+      heat: heatImage(gameDocument()),
+      reports: me.reports
+    } : { ok: false, reason: 'El parche del juego no entró: la grabación no se puede analizar.' };
+    log('info', `grabación recorrida: ${me.goals.length} goles en ${me.matches.length} partidos, ${me.frames.length} fotos (${Math.round(me.spent)} ms de trabajo)`, 'replay');
+  };
+
+  /** Trabaja hasta `ms` milisegundos y sigue otro día. */
+  me.run = (ms) => {
+    if (me.done || me.dead) return;
+    const t0 = performance.now();
+    const live = { ...heat };
+    Object.assign(heat, mine);
+    heatLastKey = -1;
+    scanning = true;
+    try {
+      let spent = 0;
+      while (twin[R.frame] < total && spent < ms) {
+        for (let i = 0; i < 16 && twin[R.frame] < total; i++) one();
+        spent = performance.now() - t0;
+      }
+      if (me.spent + spent > SCAN_BUDGET_MS && twin[R.frame] < total) me.partial = true;
+      if (twin[R.frame] >= total || me.partial) finish();
+    } catch (err) {
+      log('error', `el recorrido de la grabación se cortó: ${err && err.message}`, 'replay');
+      me.done = true;
+      mlog.on = false;
+      me.result = { ok: false, reason: 'Esta grabación no se pudo leer entera.' };
+    } finally {
+      mine = { ...heat };
+      Object.assign(heat, live);
+      heatLastKey = -1;
+      scanning = false;
+      me.spent += performance.now() - t0;
+    }
+    if (me.done) for (const ready of me.waiting.splice(0)) ready(me.result);
+  };
+
+  /* De fondo se trabaja sólo cuando al juego le sobra tiempo; con alguien
+     esperando, seguido, pero dejando pasar los cuadros igual. */
+  let queued = false;
+  me.pump = () => {
+    if (queued || me.done || me.dead || me.waiting.length) return;
+    queued = true;
+    view.requestIdleCallback((idle) => {
+      queued = false;
+      me.run(Math.min(8, Math.max(SLICE_IDLE, idle.timeRemaining() - 1)));
+      me.pump();
+    }, { timeout: 80 });
+  };
+  me.wait = () => new Promise((ok) => {
+    if (me.done) return ok(me.result);
+    me.waiting.push(ok);
+    if (me.waiting.length > 1) return;
+    const push = () => { if (!me.done && !me.dead) { me.run(SLICE_URGENT); view.setTimeout(push, 0); } };
+    push();
+  });
+  return me;
+}
+
+/** Todo lo que pasó en la grabación abierta. */
+async function analyzeReplay() {
+  if (state.view !== 'replay') return { ok: false, reason: 'Abrí un replay para poder analizarlo.' };
+  const it = replayPlayer();
+  if (it && (Number(it.player[it.R.total]) || 0) < 2) return { ok: false, reason: 'La grabación no tiene nada adentro.' };
+  const work = replayScan();
+  if (!work) return { ok: false, reason: 'El parche del juego no entró: la grabación no se puede analizar.' };
+  return (await work.wait()) || { ok: false, reason: 'Se cerró la grabación antes de terminar.' };
 }
 
 /* ── Saltar a un momento, y el carrete de goles ──────────────────────────────
@@ -12717,16 +12746,15 @@ function analyzeReplayNow(opts) {
  * (`goal.at`). Con eso, «ver los goles» deja de ser buscarlos con la barrita:
  * son saltos exactos.
  *
- * El salto NO lo hacemos a mano moviendo el cuadro: el reproductor ya sabe
- * adelantar solo. En su bucle hay una rama de búsqueda —`0 < this.seek`— que,
- * mientras el reloj no llegue al destino, avanza 10 segundos de partido por
- * cuadro de pantalla en vez de avanzar tiempo real, simulando todo lo que hay
- * en el medio. Es lo que usa la barra de tiempo de HaxBall, y por eso adelantar
- * así respeta la física entera: no se saltea nada, se lo corre rápido.
+ * El reproductor ya sabe adelantar solo: en su bucle hay una rama de búsqueda
+ * —`0 < this.seek`— que avanza 10 segundos de partido por cuadro de pantalla,
+ * simulando todo lo del medio. Pero sólo va HACIA ADELANTE: volver cinco
+ * segundos era empezar de cero, y en una grabación larga eso son segundos con
+ * la imagen congelada.
  *
- * La única limitación es que esa rama sólo va HACIA ADELANTE. Para ir para
- * atrás hay que volver al principio primero, que es exactamente lo que hace la
- * barra de HaxBall cuando la arrastrás hacia la izquierda.
+ * Con las fotos del recorrido (ver `makeScan`) un salto es: poner la foto
+ * anterior más cercana y adelantar desde ahí lo que falta, que son cinco
+ * segundos como mucho. Si esa parte todavía no se recorrió, se hace como antes.
  */
 
 /** Cuánto se ve antes del gol. Una jugada de gol se arma en estos segundos. */
@@ -12759,28 +12787,72 @@ function replayPlayer() {
   return R && player ? { doc, view, R, player } : null;
 }
 
+/** El último milisegundo al que se puede ir. */
+function replayEnd({ R, player }) {
+  return Math.max(1, (Number(player[R.total]) || 0) * (Number(player[R.msPerFrame]) || 1000 / 60) - 1);
+}
+
+/** ¿La grabación ya se vio hasta el final? */
+function replayEnded(it) {
+  return !!it && !(Number(it.player[it.R.seek]) > 0) && Number(it.player[it.R.clock]) >= replayEnd(it) - 20;
+}
+
+/** Pone al reproductor en una foto del recorrido. */
+function loadPhoto({ R, st, player }, shot) {
+  const own = player[st.reader];
+  const fresh = Object.assign(Object.create(Object.getPrototypeOf(own)), own);
+  // El mismo tipo de lector que usa el juego, sobre los bytes de la foto.
+  for (const k of Object.keys(own)) if (own[k] && own[k].buffer && own[k].getUint8) fresh[k] = new own[k].constructor(shot.bytes);
+  fresh[st.pos] = 0;
+  player[R.room][st.load](fresh);
+  own[st.pos] = shot.at;
+  player[R.nextFrame] = shot.base;
+  player[R.frame] = shot.frame;
+  player[R.clock] = shot.frame * (Number(player[R.msPerFrame]) || 1000 / 60);
+  player[R.read]();
+}
+
 /**
- * Deja el reloj de la grabación en `ms`.
- *
- * Devuelve si se pudo. Hacia atrás vuelve al principio y adelanta desde ahí:
- * la rama de búsqueda del reproductor no sabe retroceder.
+ * Deja el reloj de la grabación en `ms`. Devuelve si se pudo.
  */
 function seekReplay(ms) {
   const it = replayPlayer();
   if (!it) return false;
   const { R, player } = it;
+  const kit = replayKit();
 
   // El destino tiene que ser > 0: la propia condición del reproductor es
-  // `0 < this.seek`, así que un 0 se leería como "no estoy buscando nada".
-  const target = Math.max(1, Math.round(Number(ms) || 0));
-  if (target < Number(player[R.clock])) player[R.rewind]();
+  // `0 < this.seek`, así que un 0 se leería como «no estoy buscando nada».
+  const target = Math.min(replayEnd(it), Math.max(1, Math.round(Number(ms) || 0)));
+  seekMuteUntil = Date.now() + 250;
+  // El juego se prepara igual que cuando tocás su barra: calla los avisos y, al
+  // llegar, deja el menú y los enganches como corresponden a ese momento.
+  if (kit && kit.ctl.begin) kit.ctl.begin();
+
+  const goal = Math.floor(target / (Number(player[R.msPerFrame]) || 1000 / 60));
+  const cur = Number(player[R.frame]);
+  let shot = null;
+  if (kit && scan && scan.player === player) {
+    for (const s of scan.frames) { if (s.frame > goal) break; shot = s; }
+  }
+  if (shot && (goal < cur || shot.frame > cur)) {
+    try { loadPhoto(kit, shot); } catch (err) {
+      log('error', `la foto de la grabación no sirvió: ${err && err.message}`, 'replay');
+      player[R.rewind]();
+    }
+  } else if (target < Number(player[R.clock]) || goal < cur) player[R.rewind]();
   player[R.seek] = target;
+  resetTrail();
+  // Si se saltó en pleno festejo, el cartel era del momento que quedó atrás.
+  safe(winUi.goalStop, it.doc);
+  for (const id of ['tvm-goal-flash', 'tvm-goal-edge']) { const el = it.doc.getElementById(id); if (el) el.classList.remove('is-on'); }
   return true;
 }
 
 /** `true` mientras el reproductor está adelantando hacia un destino (un salto). */
 let seekMuteUntil = 0;
 function replaySeeking() {
+  if (scanning) return true;
   const view = state.view === 'replay' ? (gameDocument() || {}).defaultView : null;
   const control = view && view.__tvmReplay;
   const f = view && view.__tvmF;
@@ -12798,51 +12870,49 @@ function skipReplay(sec) {
   const it = replayPlayer();
   if (!it) return;
   const { R, player } = it;
-  const msPerFrame = Number(player[R.msPerFrame]) || 1000 / 60;
-  const end = Math.max(1, (Number(player[R.total]) - 1) * msPerFrame);
-  const now = Number(player[R.clock]) || 0;
+  // Tocar varias veces seguidas suma: se cuenta desde el salto que está en camino.
+  const going = Number(player[R.seek]);
   safe(stopReel);
-  seekMuteUntil = Date.now() + 250;
-  seekReplay(Math.min(end, Math.max(1, now + sec * 1000)));
+  seekReplay((going > 0 ? going : Number(player[R.clock]) || 0) + sec * 1000);
 }
 
-/** Goles de la grabación abierta, calculados una vez (ver `jumpToGoal`). */
-let goalNav = { player: null, goals: null };
-
 /** Salta al gol anterior (-1) o al siguiente (1) de la grabación abierta. */
-function jumpToGoal(dir) {
+let goalJump = 0;
+async function jumpToGoal(dir) {
+  const turn = ++goalJump;
   const it = replayPlayer();
   if (!it) return;
   const { R, player } = it;
-
-  if (goalNav.player !== player || !goalNav.goals) {
-    notify('Buscando los goles…', 'ok');
-    const summary = analyzeReplay();
-    if (!summary || !summary.ok) {
-      notify((summary && summary.reason) || 'No se pudieron buscar los goles', 'err');
-      return;
-    }
-    goalNav = { player, goals: summary.goals.map((g) => Number(g.at)).filter(Number.isFinite) };
-  }
-
-  const goals = goalNav.goals;
-  if (!goals.length) return notify('No hay goles en esta grabación', 'err');
+  const work = replayScan();
+  if (!work || !work.readable) return notify('En esta grabación no se pueden buscar los goles', 'err');
 
   // Cada gol se mira desde unos segundos antes, igual que en el carrete.
-  const now = Number(player[R.clock]) || 0;
-  let target = -1;
-  if (dir > 0) {
-    target = goals.findIndex((at) => at - REEL_BEFORE_MS > now + 500);
-  } else {
-    for (let i = goals.length - 1; i >= 0; i--) {
-      if (goals[i] - REEL_BEFORE_MS < now - 2500) { target = i; break; }
-    }
+  const find = () => {
+    const now = Number(player[R.seek]) > 0 ? Number(player[R.seek]) : Number(player[R.clock]) || 0;
+    const at = work.goals.map((g) => g.at);
+    if (dir > 0) return at.findIndex((t) => Math.max(1, t - REEL_BEFORE_MS) > now + 500);
+    for (let i = at.length - 1; i >= 0; i--) if (at[i] - REEL_BEFORE_MS < now - 2500) return i;
+    return -1;
+  };
+  let target = find();
+  // Para atrás alcanza con lo recorrido hasta donde estás; para adelante, con encontrar uno.
+  const known = () => work.done || (dir > 0 ? target >= 0 : work.frame >= player[R.frame]);
+  if (!known()) {
+    const bar = it.doc.querySelector('.replay-controls-view');
+    if (bar) bar.classList.add('tvm-busy');
+    await work.wait();
+    if (bar) bar.classList.remove('tvm-busy');
+    // Se cerró la grabación, o se apretó otra vez mientras tanto.
+    if (turn !== goalJump || replayPlayer()?.player !== player) return;
+    target = find();
   }
+  if (work.done && !work.goals.length) return notify('No hay goles en esta grabación', 'err');
   if (target < 0) return notify(dir > 0 ? 'No hay más goles adelante' : 'No hay goles antes', 'ok');
 
   safe(stopReel);
-  seekReplay(goals[target] - REEL_BEFORE_MS);
-  notify(`Gol ${target + 1} de ${goals.length}`, 'ok');
+  const g = work.goals[target];
+  seekReplay(g.at - REEL_BEFORE_MS);
+  notify(`Gol ${target + 1}${work.done ? ` de ${work.goals.length}` : ''}${g.scorer ? ` · ${g.scorer}` : ''}`, 'ok');
 }
 
 /**
@@ -12909,7 +12979,8 @@ function watchReel() {
   const { R, player } = it;
 
   if (Number(player[R.seek]) > 0) return;
-  if (Number(player[R.clock]) >= reel.goals[reel.i] + REEL_AFTER_MS) nextInReel();
+  // Un gol sobre el final no llega a tener festejo: ahí corta el final de la grabación.
+  if (Number(player[R.clock]) >= reel.goals[reel.i] + REEL_AFTER_MS || replayEnded(it)) nextInReel();
 }
 
 /**
@@ -12962,33 +13033,6 @@ function stepReplay(player, R) {
   }
   player[R.frame]++;
   room[R.step](1);
-}
-
-/**
- * Descuelga los enganches de interfaz de la sala mientras dura el análisis.
- *
- * El juego le cuelga a la sala sus avisos —el sonido del gol, el chat, el cartel
- * de «Red Scores!»— y todos salen de adentro de la física. Simular la grabación
- * entera de una sentada los dispararía todos juntos: la grabación sonaría y se
- * escribiría de golpe en dos segundos.
- *
- * Se descuelgan TODAS las funciones propias de la sala en vez de una lista con
- * nombres: están minificados y cambian entre versiones. Los métodos del motor
- * viven en el prototipo, así que acá caen sólo los enganches — y el juego los
- * llama siempre con un `null !=` adelante, justamente porque pueden no estar.
- */
-function muteRoom(room) {
-  const saved = [];
-  if (!room) return () => {};
-  for (const key of Object.keys(room)) {
-    if (typeof room[key] === 'function') {
-      saved.push([key, room[key]]);
-      room[key] = null;
-    }
-  }
-  return () => {
-    for (const [key, value] of saved) room[key] = value;
-  };
 }
 
 /** Quiénes están en cancha ahora mismo, para que figuren aunque no la toquen. */
@@ -15878,11 +15922,12 @@ function boot() {
 
   ipcRenderer.on('game:play-replay', (_e, replay) => safe(playReplay, replay));
   ipcRenderer.on('game:analyze-replay', (_e, opts) => {
-    const summary = safe(analyzeReplay, opts);
-    ipcRenderer.send('game:replay-summary', summary || {
-      ok: false,
-      reason: 'El análisis de la grabación falló.'
-    });
+    const fail = { ok: false, reason: 'El análisis de la grabación falló.' };
+    analyzeReplay().then((summary) => {
+      // Los informes viajan sólo si se pidieron: lo demás se guarda en disco.
+      const { reports, ...rest } = summary || fail;
+      ipcRenderer.send('game:replay-summary', opts && opts.report ? { ...rest, reports: reports || [] } : rest);
+    }).catch(() => ipcRenderer.send('game:replay-summary', fail));
   });
   /* Saltar a un gol corta el carrete: son dos formas de manejar lo mismo y la
      última que se pide es la que manda. */

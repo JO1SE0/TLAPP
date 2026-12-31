@@ -226,6 +226,60 @@ syncMinimap();
     await p.close();
   }
 
+  /* ── Los replays: el parche y los saltos (con un juego de juguete) ── */
+  {
+    const gp = loadMain('game-patch.js');
+    // Mismas formas que el bundle, con otros nombres y saltos de línea en el medio.
+    const toy = `class Rd{constructor(a,b){this.s=a;this.Ua=b;this.p=0}F(){return this.s.getUint8(this.p++)}N(){let a=this.s.getInt32(this.p);this.p+=4;return a}}
+class Wr{static ka(a){let b=new Wr;b.s=new DataView(new ArrayBuffer(a));b.a=0;return b}R(a){this.s.setInt32(this.a,a);this.a+=4}Vg(){let a=new ArrayBuffer(this.a),b=new Uint8Array(this.s.buffer,this.s.byteOffset,this.a);(new Uint8Array(a)).set(b);return a}}
+class Sala{constructor(){this.x=0;this.v=1}ha(a){a.R(this.x);a.R(this.v)}na(a){this.x=a.N();this.v=a.N()}A(){this.x=(this.x*31+this.v)|0}}
+class Ev{constructor(a){this.k=a}apply(a){a.v+=this.k}}
+class Gra{constructor(a,b){this.Rf=Wr.ka(16384);this.version=b;let c=this.oh=
+a.Y;this.zj=a;a.T.ha(this.Rf);let d=this}}
+class Rep{constructor(s){this.hi=0;this.Pl=1;this.Pd=-1;this.Bf=6E3;this.uh=1E3/60;this.Ec=.06;this.hc=null;this.T=new Sala;this.Sc=new Rd(s,!1);this.Ji()}dm(){var a=this.Sc;0<a.s.byteLength-a.p?(this.vg+=a.F(),this.ug=new Ev(a.F())):this.ug=null}
+A(){var a=window.performance.now(),b=a-this.hi;this.hi=a;0<this.Pd?(this.Ub+=1E4,this.Ub>this.Pd&&(this.Ub=this.Pd,this.Pd=-1)):this.Ub+=b*this.Pl;a=this.Bf*this.uh;this.Ub>a&&(this.Ub=a);b=this.Ub*this.Ec;a=b|0;for(this.Nk=b-a;this.Y<a;){for(;null!=this.ug&&this.vg==this.Y;)b=this.ug,b.apply(this.T),null!=this.hc&&this.hc(b),this.dm();this.Y++;this.T.A(1)}}Ji(){this.vg=0;this.Ub=this.Y=this.Sc.p=0;this.T.na(this.Sc);this.dm()}}
+class Bar{constructor(a){let d=this;this.lg=!1;this.q=[];this.Gq=()=>this.q.push("calla");this.El=()=>this.q.push("limpia");window.__tvmReplay={player:a,playing:!1,set:function(s){var i=0}};let k={offsetLeft:0,clientWidth:100};k.onclick=function(t){a.Qr((t.pageX-k.offsetLeft)/k.clientWidth*a.uh*a.Bf);d.lg||(d.lg=!0,d.Gq(),d.
+El())}}}`;
+    const out = gp.patchReplayTools(toy);
+    check('replays: el parche encuentra las piezas aunque cambien los nombres', out.applied && out.fields.replayState.pos === 'p' && out.fields.replayState.load === 'na', out.reason);
+    check('replays: sin las piezas, el juego queda como estaba', (() => { const r = gp.patchReplayTools('var a=1;'); return !r.applied && r.source === 'var a=1;'; })());
+
+    const win = { performance: { now: () => 0 } };
+    const G = new Function('window', `${out.source};return {Rep,Bar}`)(win);
+    // Estado inicial y un evento cada tanto (algunos en el mismo cuadro).
+    const bytes = [0, 0, 0, 1, 0, 0, 0, 3]; let r = 5; for (let i = 0; i < 400; i++) { r = (r * 73 + 41) % 251; bytes.push(i % 9 === 0 ? 0 : r % 40, r % 7); }
+    const data = () => new DataView(new Uint8Array(bytes).buffer);
+    const player = new G.Rep(data()); const bar = new G.Bar(player);
+    const R = { last: 'hi', seek: 'Pd', clock: 'Ub', speed: 'Pl', total: 'Bf', msPerFrame: 'uh', framesPerMs: 'Ec', frame: 'Y', next: 'ug', nextFrame: 'vg', room: 'T', read: 'dm', step: 'A', rewind: 'Ji' };
+    const code = between(GP, '/** Un reproductor aparte sobre la misma grabación', '/** El recorrido de esta grabación') + between(GP, '/** El último milisegundo al que se puede ir. */', 'function replaySeeking() {').replace(/\/\*\* `true` mientras[\s\S]*$/, '') + between(GP, '/** Un cuadro de simulación', '/** Quiénes están en cancha');
+    const kit = { R, player, st: out.fields.replayState, ctl: win.__tvmReplay, doc: { getElementById: () => null } };
+    const env = { replayPlayer: () => kit, replayKit: () => kit, resetTrail() {}, safe: () => {}, winUi: {}, log: (...a) => { throw new Error(a.join(' ')); }, scan: { player, frames: [] }, seekMuteUntil: 0 };
+    const H = new Function(...Object.keys(env), code + ';return {twinPlayer, stepReplay, seekReplay, replayEnded, replayEnd}')(...Object.values(env));
+    const twin = H.twinPlayer(kit); const truth = new Map();
+    while (twin.Y < 6000) { truth.set(twin.Y, `${twin.T.x}/${twin.T.v}/${twin.vg}/${twin.Sc.p}`); if (twin.Y % 300 === 0) env.scan.frames.push({ frame: twin.Y, at: twin.__at, base: twin.__base, bytes: kit.ctl.save(twin.T) }); H.stepReplay(twin, R); }
+    check('replays: el recorrido no toca lo que se está mirando', player.Y === 0 && player.T.x === 1, String(player.Y));
+    let bad = 0, most = 0; r = 11;
+    for (let i = 0; i < 300; i++) {
+      r = (r * 7919 + 13) % 5999; const from = player.Y; H.seekReplay(r * 1000 / 60 + 1); const start = player.Y; player.A();
+      if (`${player.T.x}/${player.T.v}/${player.vg}/${player.Sc.p}` !== truth.get(player.Y) || Math.abs(player.Y - r) > 1 || player.Pd > 0) bad++;
+      if (r < from) most = Math.max(most, player.Y - start);
+    }
+    check('replays: 300 saltos caen exactos, y para atrás nunca se rehace más de 5 s', bad === 0 && most <= 301, `${bad} mal, hasta ${most} cuadros`);
+    check('replays: cada salto avisa al juego como su propia barra', bar.q.join() === 'calla,limpia' && bar.lg === true, bar.q.join());
+    H.seekReplay(1e9); player.A();
+    check('replays: se reconoce el final', H.replayEnded(kit) === true && player.Y >= 5999);
+    H.seekReplay(-50); player.A();
+    check('replays: se vuelve al principio', player.Y === 0 && !H.replayEnded(kit));
+  }
+  /* ── Lo que ve el que no es admin, y los colores de los goles ──── */
+  {
+    const isAdmin = new Function(between(GP, 'function isAdmin(doc) {', '\n}\n') + '\n};return isAdmin;')();
+    const doc = (cls) => ({ querySelector: (q) => (q === '.room-view.admin' ? cls.includes('admin') || null : {}) });
+    check('sala: sólo el admin cuenta como admin', isAdmin(doc('room-view admin')) && !isAdmin(doc('room-view')));
+    check('sala: sin admin, sus botones no se ven', /\.room-view:not\(\.admin\) > \.container \.admin-only/.test(read('main/windows-ui.js')));
+    check('replays: la marca de gol lleva el color del que lo hizo', /marker\.k1 \{ background: \$\{p\.blue\}/.test(read('main/themes.js')) && /marker\.k2 \{ background: \$\{p\.red\}/.test(read('main/themes.js')));
+  }
+
   /* ── El sonido de patada (simulado en Node) ────────────────────── */
   {
     const run = (scenario) => {

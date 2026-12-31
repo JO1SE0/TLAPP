@@ -273,7 +273,7 @@ ${T} .player-list-view .list { flex: 1; box-sizing: border-box; width: auto; hei
 
 /* Abajo, en un renglón: tiempo, goles, estadio y Empezar. */
 ${R} > .settings { grid-column: 2; grid-row: 3; box-sizing: border-box; min-width: 0; width: auto; margin: 14px 0 0; padding: 0; display: flex; flex-direction: row; align-items: center; gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; }
-${R} > .settings > div { box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0 6px 0 16px; display: flex; align-items: center; gap: 11px; border-radius: 14px; background: rgba(6, 3, 16, .62); text-align: left; }
+${R} > .settings > div { box-sizing: border-box; flex: 0 1 auto; width: auto; min-width: 0; height: 48px; margin: 0; padding: 0 6px 0 16px; display: flex; align-items: center; gap: 11px; border-radius: 14px; background: rgba(6, 3, 16, .62); text-align: left; }
 ${R} > .settings > div:nth-child(n + 4) { display: none; }
 ${R} > .settings > div > .lbl { flex: none; width: auto; margin: 0; padding: 0; font: 600 14px ${FONT}; color: ${c.sub}; }
 ${R} > .settings > div > .val { flex: 0 1 auto; max-width: 190px; min-width: 0; width: auto; margin: 0; padding: 0 10px 0 0; display: block; font: 700 16px/1.3 ${FONT}; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -284,6 +284,8 @@ ${R} > .settings select:disabled { background: none; cursor: default; opacity: 1
 ${R} > .settings button { box-sizing: border-box; flex: none; width: auto; height: 36px; margin: 0; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .1); box-shadow: none; color: ${c.paper}; font: 700 14px ${FONT}; transition: background-color .14s; }
 ${R} > .controls { grid-column: 3; grid-row: 3; box-sizing: border-box; display: flex; justify-content: center; gap: 8px; width: auto; margin: 14px 0 0; padding: 0; }
 ${R}:not(.hxg-adm) > .controls { display: none; }
+.room-view:not(.admin) > .container .admin-only, .room-view:not(.admin):not(#_) > .container > .teams .player-list-view .buttons > button.admin-only { display: none; }
+.game-view.replayer .room-view > .container > .header-btns { display: none; }
 ${R} > .controls button { flex: none; width: auto; height: 48px; margin: 0; padding: 0 24px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .1); box-shadow: none; color: ${c.paper}; font: 800 15px ${UNB}; letter-spacing: -.02em; transform: none; filter: none; transition: transform .12s, filter .14s; }
 ${R} > .controls button[hidden] { display: none; }
 ${R} > .controls button[data-hook="start-btn"] { background: linear-gradient(100deg, ${t('#e3c4f6')}, ${t('#ab90ff')} 58%, ${t('#8f8cff')}); color: ${t('#160a30')}; }
@@ -486,6 +488,14 @@ function goal(doc, o) {
   return true;
 }
 
+/** Corta el festejo en seco: en una grabación se saltó a otro momento. */
+function goalStop(doc) {
+  const e = engines.get(doc);
+  if (!e || !e.gol || !e.gol.classList.contains('is-on')) return;
+  clearTimeout(e.golT); e.golAt = 0; e.gol.classList.remove('is-on');
+  for (const x of e.gol.children) if (x.getAnimations) for (const a of x.getAnimations()) a.cancel();
+}
+
 /** El fondo del menú de la sala. Con el partido en juego el logo queda quieto: ahí manda la cancha. */
 function roomStage(doc) {
   const box = doc.querySelector('.room-view > .container');
@@ -581,4 +591,4 @@ function roomTools(doc) {
   }
 }
 
-module.exports = { css, tint, background, goal, goalReady, decorate, roomTools, roomStage, reasonOf };
+module.exports = { css, tint, background, goal, goalReady, goalStop, decorate, roomTools, roomStage, reasonOf };

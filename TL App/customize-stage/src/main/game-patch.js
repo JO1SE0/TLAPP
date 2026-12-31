@@ -1546,6 +1546,60 @@ function patchReplaySpeed(source) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Las herramientas del reproductor: fotos del estado y saltos limpios
+ * ------------------------------------------------------------------ *
+ * El reproductor de HaxBall sólo sabe ir para adelante: volver cinco segundos
+ * es empezar de cero y simular todo de nuevo. Con esto el cliente puede:
+ *
+ *   · sacarle una «foto» al estado de la sala (`save`), con el mismo guardado
+ *     que usa HaxBall para mandarle la sala a uno que entra tarde, y volver a
+ *     ella al instante;
+ *   · avisar que empieza un salto (`begin`) igual que lo hace la barra de
+ *     tiempo del propio juego: se callan los avisos y, al llegar, el menú y los
+ *     enganches quedan como corresponde a ese momento.
+ *
+ * Los patrones se escriben como se lee el bundle; `@n` es un nombre que cambia
+ * entre versiones (la primera vez se captura, después tiene que repetirse).
+ */
+function shape(text) {
+  const seen = new Set();
+  return new RegExp((text.match(/@\d+|\w+|[^\s\w]/g) || []).map((t) => {
+    if (t[0] === '@') { const n = t.slice(1); if (seen.has(n)) return `\\${n}(?!\\w)`; seen.add(n); return '(\\w+)'; }
+    return /\w/.test(t[0]) ? t : `\\${t}`;
+  }).join('\\s*'));
+}
+
+const REPLAY_JUMP_SITE = shape('=function(@1){@2.@3((@1.pageX-@4.offsetLeft)/@4.clientWidth*@2.@5*@2.@6);@7.@8||(@7.@8=!0,@7.@9(),@7.@10())}');
+const REPLAY_SAVE_SITE = shape('this.@1=@2.@3(16384);this.version=@4;let @5=this.@6=@7.@8;this.@9=@7;@7.@10.@11(this.@1);');
+const BYTES_SITE = shape('@1(){let @2=new ArrayBuffer(this.@3),@4=new Uint8Array(this.@5.buffer,this.@5.byteOffset,this.@3);');
+
+function patchReplayTools(source) {
+  const fail = (reason) => ({ source, applied: false, reason });
+  const step = source.match(REPLAY_STEP_SITE);
+  const jump = source.match(REPLAY_JUMP_SITE);
+  const save = source.match(REPLAY_SAVE_SITE);
+  const bytes = source.match(BYTES_SITE);
+  const spot = 'set:function(s){var i=';
+  if (!step || !jump || !save || !bytes) return fail('no se encontraron las piezas para saltar rápido en los replays');
+  if (source.split(spot).length !== 2) return fail('no está el control del reproductor para sumarle los saltos');
+  const back = source.match(new RegExp(
+    `\\w+\\(\\s*\\)\\s*\\{\\s*this\\.${step[13]}\\s*=\\s*0\\s*;\\s*this\\.${step[5]}\\s*=\\s*this\\.${step[11]}\\s*=\\s*this\\.(\\w+)\\.(\\w+)\\s*=\\s*0\\s*;` +
+    `\\s*this\\.${step[14]}\\.(\\w+)\\(\\s*this\\.\\1\\s*\\)\\s*;\\s*this\\.${step[16]}\\(\\s*\\)`
+  ));
+  if (!back) return fail('no se encontró cómo el reproductor vuelve al principio');
+  const [, , , , , , , c, flag, quiet, clean] = jump;
+  const out = source.replace(spot, () =>
+    `begin:function(){${c}.${flag}||(${c}.${flag}=!0,${c}.${quiet}(),${c}.${clean}())},` +
+    `save:function(r){let w=${save[2]}.${save[3]}(16384);r.${save[11]}(w);return w.${bytes[1]}()},` + spot);
+  return {
+    source: out,
+    fields: { replayState: { reader: back[1], pos: back[2], load: back[3], hook: step[15] } },
+    applied: true,
+    reason: 'saltos instantáneos en los replays'
+  };
+}
+
+/* ------------------------------------------------------------------ *
  * Parche 8: el modo espejo
  * ------------------------------------------------------------------ *
  * Lo que se pide: elegir un lado —rojo o azul— y verse SIEMPRE de ese lado,
@@ -1912,7 +1966,7 @@ function patch(source, opts) {
   const fields = {};
   let out = source;
 
-  for (const step of [patchCameraZoom, patchSettings, patchStadium, patchTracking, patchRoomName, patchPitchBounds, patchReplaySpeed, patchReplayScan, patchScore, patchSelf, patchAvatar, patchTeamKit, patchBall, patchMirror, patchSounds, patchRoomLink, patchLightSim, patchGarbage, patchDiscSprites, patchEarlyKick]) {
+  for (const step of [patchCameraZoom, patchSettings, patchStadium, patchTracking, patchRoomName, patchPitchBounds, patchReplaySpeed, patchReplayScan, patchReplayTools, patchScore, patchSelf, patchAvatar, patchTeamKit, patchBall, patchMirror, patchSounds, patchRoomLink, patchLightSim, patchGarbage, patchDiscSprites, patchEarlyKick]) {
     const res = step(out);
     out = res.source;
     if (res.fields) Object.assign(fields, res.fields);
@@ -2013,8 +2067,9 @@ const KEEP = 4;
  *     cuadro (colores ya armados, el Set de jugadores reusado).
  * 30: las fichas de los jugadores se pegan como figuritas ya dibujadas.
  * 31: la patada propia avisa desde la simulación que se dibuja (sin ping).
+ * 36: el reproductor de replays publica `save` y `begin` (saltos instantáneos).
  */
-const PATCH_VERSION = 35;
+const PATCH_VERSION = 36;
 
 /** El idioma es parte de la clave: el mismo bundle parchea distinto en cada uno. */
 function keyOf(url, lang) {
@@ -2194,6 +2249,7 @@ module.exports = {
   MIRROR_TAG_SITE,
   MIRROR_DISC_SITE,
   SPEEDS,
+  patchReplayTools,
   PRELUDE,
   PATCH_VERSION
 };
