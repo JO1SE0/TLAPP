@@ -249,7 +249,7 @@ const state = {
  */
 /* Recién puso la clave: la carga y la intro ya se vieron, se sigue de largo. */
 const KEY_JUST_OK = document.documentElement.dataset.keyok === '1';
-const SPLASH_MIN_MS = KEY_JUST_OK ? 0 : 3000;
+const SPLASH_MIN_MS = KEY_JUST_OK ? 0 : 1500;
 const splashSince = performance.now();
 
 /** Los pasos del arranque, para que la barra tenga algo que contar. */
@@ -969,6 +969,7 @@ function applyConfig(config) {
   const rd = document.documentElement.dataset;
   rd.pageTrans = config.appearance.pageTransition || 'rail';
   { const rr = config.appearance.roomRows; const prev = rd.roomRows; if (rr === 'dense' || rr === 'large') rd.roomRows = rr; else delete rd.roomRows; if (prev !== rd.roomRows) { try { if (roomParts) paintRoomWindow(true); } catch (e) { /* aún no hay lista */ } } }
+  rd.aurabg = config.appearance.auraBg === false ? 'off' : 'on';
   rd.theme = config.appearance.theme || 'haxtral';
   rd.layout = LAYOUT_IDS.includes(config.appearance.layout) ? config.appearance.layout : 'haxtral';
   if (state.layoutSeen !== rd.layout) {
@@ -4490,7 +4491,7 @@ function renderFpsCap() {
  * No toca la jugabilidad, el sonido ni la resolución del juego.
  */
 const LOW_END = {
-  appearance: { animations: false, sparks: false, musicGlow: false, crestBreath: false, roomCurtain: false, listStagger: false, toggleBounce: false, accentDrift: false, joinSparkle: false, goalEdge: false, musicInGame: false, pageTransition: 'off' },
+  appearance: { animations: false, auraBg: false, sparks: false, musicGlow: false, crestBreath: false, roomCurtain: false, listStagger: false, toggleBounce: false, accentDrift: false, joinSparkle: false, goalEdge: false, musicInGame: false, pageTransition: 'off' },
   // Lo que se dibuja EN CADA CUADRO de la partida (lo de la cancha que queda
   // guardado en el cache no cuesta por cuadro y se respeta).
   visual: { menuBg: 'none', pitchWeather: 'none', pitchScore: 'none', discStyle: 'default', softShadows: false, selfTrail: false, ringStyle: 'default', ballStyle: 'default' },
@@ -4949,7 +4950,8 @@ const LOOK_SWITCHES = {
     { key: 'themeHover', label: 'Probar temas con el mouse', description: 'Al pasar el mouse sobre un tema se ve puesto; al salir vuelve al tuyo.' },
     { key: 'cleanMode', label: 'Sólo la cancha', description: 'Sin el menú ni los costados del sitio.' },
     { key: 'animations', label: 'Animaciones', description: 'Apagalo para que todo sea instantáneo.' },
-    { key: 'welcome', label: 'Intro al abrir', description: 'La animación de la marca al abrir la app. Dura 4 segundos y se salta con un clic o cualquier tecla.' },
+    { key: 'auraBg', label: 'Fondos animados', description: 'Los fondos y los títulos se mueven despacio en el menú. Jugando no se dibujan. Apagados quedan quietos.' },
+    { key: 'welcome', label: 'Intro al abrir', description: 'La animación de la marca al abrir la app. Dura 3 segundos y se salta con un clic o cualquier tecla.' },
     { key: 'welcomeSound', label: 'Sonido de la intro', description: 'Se puede apagar sin quitar la animación.' },
     { key: 'sparks', label: 'Partículas de luz', description: 'Motitas de luz flotando en el menú. Se apagan solas en la partida.' },
     { key: 'music', label: 'Música del menú', description: 'Suena en el menú de salas y se silencia al entrar a jugar. El volumen está arriba, en la barra.' },
@@ -4960,7 +4962,8 @@ const LOOK_SWITCHES = {
     { key: 'themeHover', label: 'Hover to try themes', description: 'Hovering a theme previews it; it goes back to yours when you leave.' },
     { key: 'cleanMode', label: 'Pitch only', description: "Hides HaxBall's site menu and side panels." },
     { key: 'animations', label: 'Animations', description: 'Turn it off to make everything instant.' },
-    { key: 'welcome', label: 'Opening intro', description: 'The brand animation when the app opens. It lasts 4 seconds; click or press any key to skip it.' },
+    { key: 'auraBg', label: 'Animated backgrounds', description: 'Backgrounds and titles move slowly in the menu. They are not drawn while you play. Off, they stay still.' },
+    { key: 'welcome', label: 'Opening intro', description: 'The brand animation when the app opens. It lasts 3 seconds; click or press any key to skip it.' },
     { key: 'welcomeSound', label: 'Intro sound', description: 'Turn it off without removing the animation.' },
     { key: 'sparks', label: 'Light particles', description: 'Specks of light floating in the menu. They stop on their own during a match.' },
     { key: 'music', label: 'Menu music', description: 'Plays in the room menu and is silenced when you join a game. Volume is up in the top bar.' },

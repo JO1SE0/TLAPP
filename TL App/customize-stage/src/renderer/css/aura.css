@@ -1,0 +1,146 @@
+/* ══════════════════════════════════════════════════════════
+   Aura — fondos difuminados, paneles translúcidos y títulos
+   con efecto (el dibujo: main/aura.js · qué va dónde: js/escena.js)
+
+   Los colores salen de --au-*, que escena.js calcula con el
+   acento del tema. Sin desenfoques de CSS: lo difuminado ya
+   viene dibujado en el fondo.
+   ══════════════════════════════════════════════════════════ */
+@font-face { font-family: "Dela Gothic One"; src: url("../fonts/dela-gothic.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+:root { --unb: Unbounded, "DM Sans", "Segoe UI", sans-serif; --dela: "Dela Gothic One", "DM Sans", "Segoe UI", sans-serif; }
+
+.aubg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--au-base, #05030c); }
+.aubg canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.aubg__g { position: absolute; inset: 0; }
+html[data-scheme="light"] .aubg__g { opacity: .45; }
+.aubg__s { display: none; position: absolute; inset: 0; } .aubg.is-stars .aubg__s { display: block; } html[data-scheme="light"] .aubg__s { display: none !important; }
+.aubg__s i { position: absolute; background: #fff3fb; will-change: transform, opacity; clip-path: polygon(50% 0, 53.5% 41%, 59% 46.5%, 100% 50%, 59% 53.5%, 53.5% 59%, 50% 100%, 46.5% 59%, 41% 53.5%, 0 50%, 41% 46.5%, 46.5% 41%); }
+#app { position: relative; z-index: 1; }
+
+.aufx { position: absolute; z-index: 0; pointer-events: none; }
+html:not(#_#_#_#_) .is-aufx { position: relative; overflow: visible; color: transparent !important; -webkit-text-fill-color: transparent !important; }
+.aulogo { position: relative; display: block; flex: none; } .aulogo canvas { position: absolute; pointer-events: none; }
+
+/* ══ Los colores de siempre, ahora translúcidos ══ */
+html:not(#_#_#_) { --hx-card: var(--au-gl); --hx-inp: var(--au-in); --hx-inp2: var(--au-in2); --hx-on: var(--au-a); --hx-onx: var(--au-ctax); }
+html[data-layout="haxtral"]:not(#_#_#_) { --hx-list: var(--au-gl); --hx-rail: var(--au-gl); --hx-hov: rgb(var(--cal) / 7%); --hx-soft: var(--au-in); --hx-bar: rgb(var(--cal) / 15%); --hx-app: var(--au-base); }
+html:not(#_#_#_)[data-stage="game"] { --hx-card: var(--au-solid); }
+html:not(#_#_#_) .app:not([data-stage="game"]):not([data-view="play"]), html[data-layout="haxtral"]:not(#_#_#_) .app[data-view="play"]:not([data-stage="game"]) { background: none; }
+html[data-front="1"]:not(#_#_#_) #app { visibility: hidden; }
+:root { --au-sh: inset 0 0 0 1px var(--au-line); }
+
+/* ══ Entrada: nombre y clave ══ */
+html:not(#_#_#_) .startscreen, .gate:not(.notice):not(#_#_#_) { background: none !important; }
+.hxsg { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 16px; margin-bottom: 30px; }
+html:not(#_#_#_) .hxsg__t { margin: 0; font: 400 118px/1.12 var(--dela); letter-spacing: -.02em; word-spacing: .14em; color: #fff; white-space: nowrap; }
+html:not(#_#_#_) :is(.startcard__logo, .gate__crest, .hxwaves) { display: none !important; }
+html:not(#_#_#_) .startcard, .gate:not(.notice):not(#_#_#_) .gate__card { transform: translateY(-5vh); }
+.gate:not(.notice):not(#_#_#_) .gate__input, html:not(#_#_#_) #startNick { height: 62px; border-radius: 19px 0 0 19px !important; background: var(--au-gl) !important; box-shadow: none !important; color: var(--hx-tx); }
+.gate:not(.notice):not(#_#_#_) .gate__btn, html:not(#_#_#_) #startGo { position: relative; width: 142px; height: 62px; border: 0; border-radius: 0 19px 19px 0; background: var(--au-gl); color: var(--au-ctax); font: 800 15px/1 var(--unb); letter-spacing: -.02em; z-index: 0; }
+.gate:not(.notice):not(#_#_#_) .gate__btn::before, html:not(#_#_#_) #startGo::before { content: ""; display: block !important; position: absolute; inset: 8px; z-index: -1; border-radius: 13px; background: var(--au-cta); opacity: 1; transform: none; transition: filter .14s; }
+.gate:not(.notice):not(#_#_#_) .gate__btn:hover::before, html:not(#_#_#_) #startGo:hover::before { filter: brightness(1.08); }
+.gate:not(.notice):not(#_#_#_) .gate__btn:hover, html:not(#_#_#_) #startGo:hover { background-color: transparent; }
+.gate.is-outdated:not(.notice):not(#_#_#_) .gate__btn { border-radius: 19px; }
+html:not(#_#_#_) :is(#startText, .gate:not(.notice) .gate__help) { text-shadow: 0 0 14px var(--au-base), 0 0 5px var(--au-base); }
+@media (max-height: 700px) { html:not(#_#_#_) .hxsg__t { font-size: 84px; } .hxsg { gap: 8px; margin-bottom: 18px; } }
+/* Entrar: «Dale, nombre» y el fondo cambia de forma. */
+.hxout__w { display: none; }
+html:not(#_#_#_) .hxgo { position: fixed; left: 50%; top: 46%; z-index: 9000; margin: 0; transform: translate(-50%, -50%); font: 400 72px/1.15 var(--dela); letter-spacing: -.02em; white-space: nowrap; color: #fff; pointer-events: none; animation: augo 1s var(--hx-out) both; }
+html:not(#_#_#_#_) .hxgo.is-aufx { position: fixed; }
+@keyframes augo { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.94); } 26%, 62% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -64%) scale(1.06); } }
+html[data-leaving]:not(#_#_#_) #app { opacity: 0; transform: translateY(14px); } html:not(#_#_#_) #app { transition: opacity .34s, transform .4s var(--hx-out); }
+html[data-animations="off"]:not(#_#_#_) #app { transition: none; }
+
+/* ══ Barra, menú y música ══ */
+html[data-layout="haxtral"]:not(#_#_#_) .topbar :is(.linkbar, .toplast, .topchip) { background: rgb(var(--hx-v) / 58%); }
+html[data-layout="haxtral"]:not(#_#_#_) .topbar .gametab.is-active { background: var(--au-cta); color: var(--au-ctax); }
+html[data-layout="haxtral"]:not(#_#_#_) .app:not([data-stage="game"]):not([data-view="zz"]) .rail { border-radius: 20px; background: var(--au-gl); box-shadow: var(--au-sh); }
+html[data-layout="haxtral"]:not(#_#_#_) .app:not([data-stage="game"]):not([data-view="zz"]) .rail:is(:hover, :focus-within) { background: linear-gradient(var(--au-solid), var(--au-solid)); }
+html[data-layout="haxtral"]:not(#_#_#_) .rail .railitem { border-radius: 13px; }
+html[data-layout="haxtral"]:not(#_#_#_) .app:not([data-stage="game"]):not([data-view="zz"]) .rail .railitem.is-active { background: var(--au-cta) !important; color: var(--au-ctax); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxmus { left: 12px; right: 12px; bottom: 12px; height: calc(var(--hx-mus) - 8px); border-radius: 20px; background: var(--au-gl); box-shadow: var(--au-sh); }
+html[data-layout="haxtral"]:not(#_#_#_) { --hx-mus: 76px; }
+html[data-layout="haxtral"]:not(#_#_#_) .app[data-view="play"]:not([data-stage="game"]):not([data-view="zz"]) .rail { bottom: calc(var(--hx-mus) + 14px); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxmus__p { background: var(--au-cta); color: var(--au-ctax); } html[data-layout="haxtral"]:not(#_#_#_) .hxmus__p:hover { filter: brightness(1.08); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxmus__line i, html[data-layout="haxtral"]:not(#_#_#_) .rrow__bar i { background: var(--au-fill); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxmus__cover { background: linear-gradient(140deg, var(--au-b), var(--hx-on) 60%, var(--accent)) center / cover; }
+
+html[data-layout="haxtral"]:not(#_#_#_) .topbar :is(.iconbtn, .wbtn, .gametabs__add) { color: var(--hx-tx); background: rgb(var(--hx-v) / 34%); }
+html[data-layout="haxtral"]:not(#_#_#_) .topbar { gap: 6px; padding-right: 12px; }
+
+/* ══ Salas ══ */
+html[data-layout="haxtral"]:not(#_#_#_) .browser__shell { bottom: calc(var(--hx-mus) + 14px); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxtitle { font: 800 46px/1.1 var(--unb); letter-spacing: -.035em; }
+html[data-layout="haxtral"]:not(#_#_#_) .roommodes, html[data-layout="haxtral"]:not(#_#_#_) .rtoolbar { height: 82px; }
+html[data-layout="haxtral"]:not(#_#_#_) :is(.roommode, .rsearch, .hxfilter, .rtoolbar > #roomsRefresh) { background: rgb(var(--hx-v) / 62%); border-radius: 12px; }
+html[data-layout="haxtral"]:not(#_#_#_) :is(.roommode, .rsearch, .hxfilter, .hxnew, .rtoolbar > #roomsRefresh, .hxvb) { height: 40px; } html[data-layout="haxtral"]:not(#_#_#_) :is(.hxfilter, .rtoolbar > #roomsRefresh) { width: 40px; }
+html[data-layout="haxtral"]:not(#_#_#_) .roommode.is-on { background: rgb(var(--cal) / 20%); color: var(--hx-tx); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxnew { border-radius: 13px; background: var(--au-cta); color: var(--au-ctax); font: 800 13px/1 var(--unb); letter-spacing: -.02em; transition: filter .14s, transform .12s; } html[data-layout="haxtral"]:not(#_#_#_) .hxnew:hover { filter: brightness(1.08); } .hxnew:active { transform: scale(.97); }
+html[data-layout="haxtral"]:not(#_#_#_) .rpanel { padding: 8px 0; border-radius: 22px; box-shadow: var(--au-sh); }
+html[data-layout="haxtral"]:not(#_#_#_):not([data-roomview]) .rtable, html[data-layout="haxtral"]:not(#_#_#_)[data-roomview="list"] .rtable { padding: 2px 8px; }
+html[data-layout="haxtral"]:not(#_#_#_):not([data-roomview]) .rrow, html[data-layout="haxtral"]:not(#_#_#_)[data-roomview="list"] .rrow { border-radius: 15px; }
+html[data-layout="haxtral"]:not(#_#_#_):not([data-roomview]) .rrow.is-selected, html[data-layout="haxtral"]:not(#_#_#_)[data-roomview="list"] .rrow.is-selected { background: var(--au-row); color: var(--hx-tx); box-shadow: inset 0 0 0 1px var(--au-line); }
+html[data-layout="haxtral"]:not(#_#_#_) .rrow.is-selected :is(.rrow__dist, .rrow__lock, .rrow__fav, .rrow__club) { color: var(--hx-t2); } html[data-layout="haxtral"]:not(#_#_#_) .rrow.is-selected .rrow__fav.is-on { color: var(--au-a) !important; }
+html[data-layout="haxtral"]:not(#_#_#_) .rrow.is-selected .rrow__bar { background: rgb(var(--cal) / 18%); } html[data-layout="haxtral"]:not(#_#_#_) .rrow.is-selected .rrow__bar i { background: var(--au-fill); }
+html[data-layout="haxtral"]:not(#_#_#_) .rrow__btn { border-radius: 11px; } html[data-layout="haxtral"]:not(#_#_#_) :is(.rrow__btn--tab, .rrow__btn--auto) { background: rgb(var(--cal) / 13%); color: var(--hx-tx); } html[data-layout="haxtral"]:not(#_#_#_) :is(.rrow__btn--tab, .rrow__btn--auto):hover { background: rgb(var(--cal) / 22%); }
+html[data-layout="haxtral"]:not(#_#_#_) .rrow__btn--go { background: var(--au-cta); color: var(--au-ctax); font: 800 13px/1 var(--unb); letter-spacing: -.02em; } html[data-layout="haxtral"]:not(#_#_#_) .rrow__btn--go:hover { filter: brightness(1.08); }
+html[data-layout="haxtral"]:not(#_#_#_) .rrow__fav.is-on { color: var(--au-a) !important; }
+html[data-layout="haxtral"]:not(#_#_#_) .hxpop { border-radius: 18px; background: var(--au-solid); box-shadow: var(--au-sh), 0 18px 44px rgb(2 0 12 / 55%); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxpop :is(.filterchip, .sortselect, .roomviewbtn) { background-color: var(--au-in); border-radius: 11px; } html[data-layout="haxtral"]:not(#_#_#_) .hxpop .roomviewbtn.is-on { background: var(--au-cta); color: var(--au-ctax); }
+html[data-layout="haxtral"]:not(#_#_#_) .hsb--go { background: var(--au-cta); color: var(--au-ctax); font: 800 14px/1 var(--unb); letter-spacing: -.02em; }
+@media (max-width: 1120px) { html[data-layout="haxtral"]:not(#_#_#_) .hxtitle { font-size: 34px; } }
+
+/* ══ Conectando ══ */
+html[data-layout="haxtral"]:not(#_#_#_) .hxveil { background: none; }
+html[data-layout="haxtral"][data-joining]:not(#_#_#_) #app { opacity: 0; pointer-events: none; }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin { inset: 0; left: 0; top: 0; width: auto; max-width: none; height: auto; margin: 0; transform: none; border-radius: 0; background: none; box-shadow: none; overflow: hidden; color: var(--hx-tx); display: flex; flex-direction: column; align-items: center; justify-content: center; animation: hxfade .3s both; }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__title { margin: 30px 0 0; font: 800 56px/1.15 var(--unb); letter-spacing: -.035em; color: var(--hx-tx); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__in { position: static; padding: 14px 0 0; display: flex !important; flex-direction: column; align-items: center; gap: 6px; max-width: min(680px, 90vw); text-shadow: 0 0 14px var(--au-base), 0 0 5px var(--au-base); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__name { max-width: 100%; font-size: 19px; color: var(--hx-tx); } html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__fl { display: none; }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__step { flex: none; width: 320px; min-width: 0; height: 22px; font-size: 16px; font-weight: 600; color: var(--hx-t2); text-align: center; }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__pasos { position: static; order: 5; margin: 14px 0 0; width: 210px; display: flex; gap: 6px; background: none; }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__pasos u { flex: 1; height: 6px; border-radius: 6px; background: rgb(var(--cal) / 20%); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__pasos u::after { border-radius: 6px; background: var(--au-fill); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__x { order: 6; margin-top: 18px; height: 44px; padding: 0 22px; border-radius: 13px; background: rgb(var(--hx-v) / 62%); color: var(--hx-tx); font-size: 15px; box-shadow: var(--au-sh); } html[data-layout="haxtral"]:not(#_#_#_) .hxjoin__x:hover { background: rgb(var(--hx-v) / 88%); }
+.hxjl { transition: transform .22s var(--hx-out); } .hxjl.is-in { transform: scale(1.14); }
+
+/* ══ Páginas ══ */
+html:not(#_#_#_#_) .app:not([data-stage="game"]) .panel :is(.panel__card, .panel__body, .panel__pages) { background: none !important; box-shadow: none; }
+html:not(#_#_#_) .app:not([data-stage="game"]):not([data-view="play"]) .browser { visibility: hidden; }
+html:not(#_#_#_) .app:not([data-stage="game"]) .hxcan { display: none; }
+html:not(#_#_#_) .app:not([data-stage="game"]) .panel__scrim { display: none; }
+html:not(#_#_#_) .panel :is(.club__title, .page[data-page="replays"] .pagehead h1) { font: 800 46px/1.1 var(--unb); letter-spacing: -.035em; }
+html:not(#_#_#_) .panel .page[data-page="replays"] .pagehead h1 { font: 800 46px/1.1 var(--unb); letter-spacing: -.035em; }
+html:not(#_#_#_) .page[data-page="hostear"] .club__title { font-family: var(--dela); font-weight: 400; letter-spacing: -.02em; }
+html:not(#_#_#_) .hxmh h1 { font: 800 44px/1.15 var(--unb); letter-spacing: -.035em; }
+html:not(#_#_#_) .panel :is(.hcard, .sec, .hxnav, .hxq__b, .hxt, .club__card, .replays__box) { box-shadow: var(--au-sh); }
+html:not(#_#_#_) .panel :is(.page[data-page="aspecto"], .page[data-page="ajustes"]) .sec, html:not(#_#_#_) .hxnav { border-radius: 20px; }
+html:not(#_#_#_) .panel :is(.btn--primary, #hostGo) { background: var(--au-cta); color: var(--au-ctax); }
+/* Personalización y Configuración: el título arriba, grande; abajo, las columnas. */
+html:not(#_#_#_) .panel[data-nav="on"] .panel__body { grid-template-rows: 82px 70px minmax(0, 1fr); }
+html:not(#_#_#_) .hxptitle { grid-column: 1 / -1; justify-self: start; font: 800 46px/1.15 var(--unb); letter-spacing: -.035em; }
+html:not(#_#_#_) .app[data-view="aspecto"] .hxptitle { font-family: var(--dela); font-weight: 400; letter-spacing: -.02em; }
+html:not(#_#_#_) .panel[data-nav="on"] .pnav__list { grid-row: 2 / 4; } html:not(#_#_#_) .hxcat { grid-row: 2; align-self: start; margin-top: 4px; } html:not(#_#_#_) .panel[data-nav="on"] .panel__pages { grid-row: 3; } html:not(#_#_#_) #pv { grid-row: 2 / 4; }
+html:not(#_#_#_) .panel[data-nav="on"] .panel__close { top: 24px; }
+html:not(#_#_#_) .hxcat__ic { background: var(--au-cta); color: var(--au-ctax); } html:not(#_#_#_) .hxg__b.is-on .hxg__ic { background: var(--au-cta); }
+html:not(#_#_#_) :is(.pnav__search, .panel__close, .mus__close) { background: rgb(var(--hx-v) / 60%); }
+@media (max-width: 1240px) { html:not(#_#_#_) .hxptitle { font-size: 38px; } }
+
+/* ══ Ventanas ══ */
+html:not(#_#_#_#_) :is(.hxwin, .modal) { background: var(--au-veil); }
+html:not(#_#_#_#_) :is(.hxwin__card, .modal__card, .notice .gate__card, #news > *) { background: var(--au-solid); box-shadow: var(--au-sh), 0 30px 80px rgb(2 0 12 / 55%); border-radius: 22px; }
+html:not(#_#_#_#_) :is(.hxb--main, .modal .btn--primary, .gate.notice .btn--primary, .gate.notice .gate__btn, #news .btn) { background: var(--au-cta); color: var(--au-ctax); }
+html:not(#_#_#_#_) #profileName { font: 800 25px/1.2 var(--unb); letter-spacing: -.035em; }
+
+/* ══ Intro y carga ══ */
+.wl { position: fixed; inset: 0; z-index: 99990; overflow: hidden; cursor: pointer; background: none; }
+.wl__sg { position: absolute; margin: 0; }
+.wl__skip { position: absolute; right: 24px; bottom: 20px; font-size: 14px; font-weight: 600; color: rgb(255 255 255 / 62%); }
+html.is-welcoming :is(#app, .startscreen, .gate) { visibility: hidden !important; }
+html.is-intro .startscreen .hxsg { opacity: 0; }
+html.is-intro:not(.is-welcoming):not(#_#_#_) .startcard > :not(.hxsg) { animation: aurise .6s var(--hx-out) both; }
+@keyframes aurise { from { opacity: 0; transform: translateY(18px); } }
+html:not(#_#_#_) #splash { background: #05030c; } html:not(#_#_#_) #splash .splash__halo { display: none; }
+html:not(#_#_#_) #splash .splash__crest { animation: none; }
+/* El latido del loguito de arriba obligaba a rearmar la pantalla en cada cuadro: con el fondo en movimiento no hace falta. */
+html[data-layout="haxtral"]:not(#_#_#_#_) .topbar .brand__mark { animation: none !important; }

@@ -45,6 +45,9 @@ function fontFaceCss() {
     const data = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'fonts', 'dm-sans.woff2')).toString('base64');
     out.push(`@font-face { font-family: "DM Sans"; src: url(data:font/woff2;base64,${data}) format("woff2"); font-weight: 100 1000; font-style: normal; font-display: swap; }`);
   } catch { /* cae a Segoe UI */ }
+  for (const [name, file] of [['Unbounded', 'unbounded-800'], ['Dela Gothic One', 'dela-gothic']]) {
+    try { out.push(`@font-face { font-family: "${name}"; src: url(data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, '..', 'renderer', 'fonts', `${file}.woff2`)).toString('base64')}) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }`); } catch { /* cae a DM Sans */ }
+  }
   for (const weight of [400, 600, 700]) {
     try {
       const file = path.join(__dirname, '..', 'renderer', 'fonts', `outfit-${weight}.woff2`);

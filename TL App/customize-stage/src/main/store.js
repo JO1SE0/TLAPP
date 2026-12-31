@@ -76,6 +76,8 @@ const DEFAULTS = {
     language: 'es',
     cleanMode: true,
     animations: true,
+    /** Fondos difuminados y títulos en movimiento en el menú. */
+    auraBg: true,
     /** Intro del club al abrir la app y su sonido. */
     welcome: true,
     welcomeSound: true,

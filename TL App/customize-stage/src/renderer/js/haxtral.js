@@ -65,13 +65,12 @@
   /** Al tocar Entrar: las olas suben, tapan, dicen «Dale, nombre» y se van. Devuelve si se hizo cargo. */
   function startLeave(nick) {
     const screen = document.getElementById('startScreen');
-    if (still() || !screen || screen.hidden || document.querySelector('.hxout')) return false;
-    const o = el('div', 'hxout'); o.setAttribute('aria-hidden', 'true');
-    o.innerHTML = ['#6B34DB', '#9B5CFF', '#D9C2FF'].map((c, i) => `<svg class="hxout__w hxout__w--${i}" viewBox="0 0 1360 1700" preserveAspectRatio="none"><path d="M0 200C300 60 480 330 760 190S1180 60 1360 190V1500C1180 1370 1000 1500 760 1500S300 1370 0 1510Z" fill="${c}"/></svg>`).join('');
-    o.append(el('p', 'hxout__t', say(`Dale, ${nick}`, `Let's go, ${nick}`)));
-    document.body.append(o);
-    screen.classList.add('is-leaving');
-    setTimeout(() => { screen.hidden = true; screen.classList.remove('is-leaving'); }, 430);
+    if (still() || !screen || screen.hidden || document.querySelector('.hxgo')) return false;
+    const o = el('p', 'hxgo', say(`Dale, ${nick}`, `Let's go, ${nick}`)); o.setAttribute('aria-hidden', 'true');
+    const rd = document.documentElement.dataset;
+    screen.classList.add('is-leaving'); rd.leaving = '1';
+    setTimeout(() => { screen.hidden = true; screen.classList.remove('is-leaving'); document.body.append(o); window.HXScene.wave(.5, .46); }, 230);
+    setTimeout(() => { delete rd.leaving; }, 980);
     setTimeout(() => o.remove(), 1250);
     return true;
   }
@@ -150,6 +149,11 @@
    */
   const MEN = [[78, 62], [78, 150], [178, 106], [282, 52], [282, 160]], WAY = [[0, 1, 2], [2, 3, 4]];
   function scene() {
+    if (on()) { // con la interfaz nueva: el logo flotando y «Conectando»
+      const top = document.createDocumentFragment(), l = window.HXAura.logo(176), w = el('div', 'hxjl'), h = el('h2', 'hxjoin__title', say('Conectando', 'Connecting'));
+      w.append(l); w.shoot = () => { w.classList.add('is-in'); window.HXScene.wave(.5, .4); }; top.append(w, h);
+      return top;
+    }
     const box = el('div', 'hxjs'); box.setAttribute('aria-hidden', 'true');
     box.innerHTML = '<svg viewBox="0 0 460 210"><path pathLength="1" d="M20 18H424V192H20Z"/><path pathLength="1" d="M222 18V192"/><path pathLength="1" d="M192 105a30 30 0 1 0 60 0a30 30 0 1 0 -60 0"/><path pathLength="1" d="M424 70H446V140H424"/><path pathLength="1" d="M424 48H360V162H424"/></svg>';
     const put = (n, [x, y]) => { n.style.transform = `translate(${x}px, ${y}px)`; return n; };
@@ -193,7 +197,7 @@
     document.body.append(veil, box);
     // Sale del renglón (o de la barra del link) y crece hasta el medio.
     const from = src && src.offsetHeight ? src : J.from && J.from.isConnected ? J.from : null;
-    if (from && !still()) {
+    if (from && !still() && !on()) {
       const o = from.getBoundingClientRect(), b = box.getBoundingClientRect();
       box.animate([{ opacity: 0, transform: `translate(${Math.round(o.left + o.width / 2 - b.left - b.width / 2)}px, calc(-50% + ${Math.round(o.top + o.height / 2 - b.top - b.height / 2)}px)) scale(.4)` }, { opacity: 1, offset: .35 }, { opacity: 1, transform: 'translateY(-50%)' }], { duration: 380, easing: 'cubic-bezier(.3,0,.1,1)' });
     }
@@ -222,7 +226,7 @@
     if (kind === 'dialog') { J.wait = setTimeout(() => { if (J.hold && state.gameView === 'dialog') reveal(false); }, 700); return; }
     if (kind === 'roomlist' || kind === 'nickname' || !kind) return;
     const inside = kind === 'room' || kind === 'game' || kind === 'replay';
-    if (inside) { setStep(2); const sc = J.box && J.box.querySelector('.hxjs'); if (sc) sc.shoot(); }
+    if (inside) { setStep(2); const sc = J.box && J.box.querySelector('.hxjs, .hxjl'); if (sc) sc.shoot(); }
     reveal(inside);
   }
   function reveal(withCurtain) {

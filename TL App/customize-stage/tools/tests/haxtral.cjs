@@ -31,13 +31,13 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
     const st = await p.evaluate(async () => {
       const w = (ms) => new Promise((r) => setTimeout(r, ms));
       const s = document.querySelector('#splash'); if (s) s.remove();
-      const waves = document.querySelectorAll('#startScreen .hxwave').length;
+      const sign = !!document.querySelector('#startForm .hxsg .aulogo') && document.querySelector('.hxsg__t').textContent === 'Haxtral';
       document.querySelector('#startForm').requestSubmit();
-      await w(80); const out = !!document.querySelector('.hxout');
+      await w(300); const out = !!document.querySelector('.hxgo');
       await w(1500);
-      return { waves, out, gone: document.querySelector('#startScreen').hidden && !document.querySelector('.hxout') };
+      return { sign, out, gone: document.querySelector('#startScreen').hidden && !document.querySelector('.hxgo, .hxsg') };
     });
-    check('entrada: olas, «Dale» y no queda nada', st.waves === 3 && st.out && st.gone, JSON.stringify(st));
+    check('entrada: logo y nombre, «Dale» y no queda nada', st.sign && st.out && st.gone, JSON.stringify(st));
 
     const j = await p.evaluate(async () => {
       const w = (ms) => new Promise((r) => setTimeout(r, ms)), rd = document.documentElement.dataset;
@@ -46,11 +46,13 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
       handleViewEvent('connecting'); await w(60); a.step = document.querySelector('.hxjoin').dataset.step;
       handleViewEvent('game'); await w(60); a.curtain = !!document.querySelector('.hxcurtain'); await w(1100);
       a.end = rd.stage === 'game' && !document.querySelector('.hxjoin,.hxveil,.hxcurtain') && !HX.holding;
+      { const g = document.createElement('canvas').getContext('webgl'); let n = 0; if (g) { const P = Object.getPrototypeOf(g), d = P.drawArrays; P.drawArrays = function () { n++; return d.apply(this, arguments); }; await w(400); P.drawArrays = d; } a.gl = n; }
       a.anim = document.getAnimations().filter((x) => x.playState === 'running').length;
       return a;
     });
     check('entrar: se llena el renglón, cortina corta y a la cancha', j.quieta && j.bar && j.mid && j.list && j.st === 'game' && j.start && j.step === '1' && j.curtain && j.end, JSON.stringify(j));
     check('adentro de la sala no queda nada moviéndose', j.anim === 0, `${j.anim} animaciones`);
+    check('jugando no se dibuja ni el fondo ni los títulos', j.gl === 0, `${j.gl} dibujos`);
 
     const l = await p.evaluate(async () => {
       const w = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -333,8 +335,8 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
     const css = Object.keys(themes.BUILT_IN).map((id) => win.css(themes.palette(id))).every((c) => c.length > 5000 && !/undefined|NaN/.test(c));
     check('ventanas del juego: colores completos en todos los temas', css);
     await p.setContent(`<style>${win.css(themes.palette('haxtral'))}</style><div class="game-view"><div data-hook="popups"><div class="dialog kick-player-view"><h1 data-hook="title">Echar a Gonza</h1><input data-hook="reason"><button data-hook="ban-btn">Ban: <span data-hook="ban-text">No</span></button><div class="row"><button data-hook="close">Cancelar</button><button data-hook="kick">Echar</button></div></div></div></div>`);
-    const k = await p.evaluate((src) => {
-      const m = {}; new Function('module', src)(m);
+    const k = await p.evaluate(([src, au]) => {
+      const x = { exports: {} }; new Function('module', au)(x); const m = {}; new Function('module', 'require', src)(m, () => x.exports);
       const t = document.querySelector('[data-hook=ban-text]'), log = [];
       document.querySelector('[data-hook=ban-btn]').onclick = () => { t.textContent = t.textContent === 'No' ? 'Sí' : 'No'; };
       document.querySelector('[data-hook=kick]').onclick = () => log.push(t.textContent + ':' + document.querySelector('[data-hook=reason]').value);
@@ -343,17 +345,17 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       document.querySelector('.hxg-chips button').click();
       document.querySelector('.hxg-two .hxg-ban').click(); document.querySelector('.hxg-two .hxg-main').click();
       return { log, arts, title: document.querySelector('h1').textContent };
-    }, fs.readFileSync(path.join(SRC, 'main', 'windows-ui.js'), 'utf8'));
+    }, ['windows-ui.js', 'aura.js'].map((n) => fs.readFileSync(path.join(SRC, 'main', n), 'utf8')));
     check('sacar a un jugador: Banear y Kickear hacen lo suyo', k.log[0] === 'Sí:Inactivo' && k.log[1] === 'No:Inactivo' && k.arts === 1 && k.title === 'Sacar a Gonza', JSON.stringify(k));
-    const l = await p.evaluate(async (src) => {
-      const m = {}; new Function('module', src)(m);
+    const l = await p.evaluate(async ([src, au]) => {
+      const x = { exports: {} }; new Function('module', au)(x); const m = {}; new Function('module', 'require', src)(m, () => x.exports);
       document.body.innerHTML = '<div class="game-view"><div class="top-section"><div class="room-view"><div class="container"><div class="controls"><button data-hook="start-btn"></button><button data-hook="stop-btn" hidden></button></div></div></div></div></div>';
       const g = document.querySelector('.game-view'), stop = document.querySelector('[data-hook=stop-btn]'), run = () => m.exports.roomStage(document);
       const wait = () => new Promise((r) => setTimeout(r, 120));
       run(); const w = !g.classList.contains('hxg-lobby') && getComputedStyle(document.querySelector('.hxg-stage')).display !== undefined && !!document.querySelector('.room-view.hxg-wait'); await wait(); run(); const a = w && !document.querySelector('.hxg-wait') && g.classList.contains('hxg-lobby') && document.querySelectorAll('.hxg-stage').length === 1;
       stop.hidden = false; await Promise.resolve(); const b = !g.classList.contains('hxg-lobby') && !!document.querySelector('.container.hxg-live');
       stop.hidden = true; await Promise.resolve(); document.querySelector('.room-view').remove(); run(); return { a, b, c: !g.classList.contains('hxg-lobby') };
-    }, fs.readFileSync(path.join(SRC, 'main', 'windows-ui.js'), 'utf8'));
+    }, ['windows-ui.js', 'aura.js'].map((n) => fs.readFileSync(path.join(SRC, 'main', n), 'utf8')));
     check('menú de la sala: el logo sólo mientras no hay partido', l.a && l.b && l.c, JSON.stringify(l));
     check('ventanas del juego sin errores', errs.length === 0, errs.join(' | '));
     await p.close();

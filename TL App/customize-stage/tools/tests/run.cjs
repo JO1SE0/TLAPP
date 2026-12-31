@@ -71,9 +71,7 @@ async function open(browser) {
       window.addEventListener('tl:welcome-done', () => ends++);
       window.TLWelcome.play({ sound: false });
       await wait(900);
-      const cv = document.querySelector('#welcome canvas'), g = cv.getContext('2d');
-      const px = g.getImageData(0, 0, cv.width, cv.height).data;
-      let ink = 0; for (let i = 0; i < px.length; i += 4000) if (px[i] > 120) ink++;
+      const ink = document.querySelectorAll('#welcome .aulogo canvas').length, name = document.querySelector('#welcome .hxsg__t');
       const covered = hidden();
       await new Promise((ok) => { const t = setInterval(() => { if (ends) { clearInterval(t); ok(); } }, 50); setTimeout(ok, 9000); });
       const clean = !document.querySelector('#welcome') && !hidden() && ends === 1;
@@ -81,17 +79,12 @@ async function open(browser) {
       await wait(300);
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
       await wait(500);
-      // Lo que se ve al salir tapa toda la pantalla, también en ventanas anchas (si no, el menú asoma antes de tiempo)
-      const wide = document.createElement('canvas'); wide.style.cssText = 'position:fixed;left:0;top:0;width:1900px;height:900px'; document.body.append(wide);
-      const sc = window.TLWelcome.scene(wide); sc.pinta(window.TLWelcome.T.exit);
-      const e = wide.getContext('2d').getImageData(0, 0, wide.width, wide.height).data; let holes = 0; for (let i = 3; i < e.length; i += 400) if (!e[i]) holes++;
-      wide.remove();
-      return { ink, covered, clean, skipped: !document.querySelector('#welcome') && ends === 2 && !hidden(), holes: holes / (e.length / 400) };
+      return { ink, covered, clean, skipped: !document.querySelector('#welcome') && ends === 2 && !hidden(), name: !!name, back: !document.documentElement.className.includes('is-intro') };
     });
-    check('intro: dibuja y tapa el menú', r.ink > 10 && r.covered, `${r.ink} puntos claros`);
+    check('intro: dibuja y tapa el menú', r.ink === 4 && r.name && r.covered, `${r.ink} piezas`);
     check('intro: termina y no deja nada', r.clean);
     check('intro: se salta con una tecla', r.skipped);
-    check('intro: sin huecos antes de estallar', r.holes < 0.02, `${(r.holes * 100).toFixed(1)}%`);
+    check('intro: devuelve la pantalla como estaba', r.back);
     check('intro sin errores', errs.length === 0, errs.join(' | '));
     await p.close();
   }

@@ -824,6 +824,7 @@ function applyGameTheme(doc) {
     mount.append(style);
   }
   style.textContent = css;
+  safe(winUi.tint, doc, windowPalette(), state.config.appearance.animations === false || state.config.appearance.auraBg === false);
   safe(checkScoreboardBottom, doc);
 }
 
@@ -11610,6 +11611,9 @@ function playGoalFx(doc, mode) {
   }
   goalFxLast.at = now;
   goalFxLast.mode = mode;
+  if (state.config.appearance.layout !== 'classic') {
+    return winUi.goal(doc, { club: mode !== 'lite', team: now - lastGoal.at < 2500 ? lastGoal.team : '', name: scorer || '', assist: goalNames.assist || '', own: !!goalNames.own, count, again: true, en: (state.config.appearance.language || 'es') === 'en' });
+  }
   return clubGoal.play(doc, {
     mode,
     team: Date.now() - lastGoal.at < 2500 ? lastGoal.team : '',
@@ -11730,6 +11734,7 @@ function warmGoalFx(doc) {
   ensurePitchFxStyle(doc);
   ensureFx2Style(doc);
   if (!flashEl || !flashEl.isConnected) buildGoalFlash(doc);
+  if (state.config.appearance.layout !== 'classic') safe(winUi.goalReady, doc, (state.config.appearance.language || 'es') === 'en');
   if (!doc.getElementById('tvm-goal-edge')) {
     const el = doc.createElement('div');
     el.id = 'tvm-goal-edge';
