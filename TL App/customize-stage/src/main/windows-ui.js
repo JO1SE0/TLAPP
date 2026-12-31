@@ -45,8 +45,11 @@ function css(p) {
   const T = '.room-view > .container > .teams', R = '.room-view > .container';
   const keys = `
 @keyframes hxgOpen { from { opacity: 0; transform: translateY(22px) scale(.96); } }
-@keyframes hxgUp { from { opacity: 0; transform: translateY(14px); } }
 @keyframes hxgDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hxgLogoIn { from { opacity: 0; transform: translateY(60px) rotateY(-200deg) scale(.4); } }
+@keyframes hxgSway { from { transform: rotateX(10deg) rotateY(-36deg) translateY(4px); } to { transform: rotateX(4deg) rotateY(36deg) translateY(-4px); } }
+@keyframes hxgL { from { opacity: 0; transform: translateX(-26px); } }
+@keyframes hxgR { from { opacity: 0; transform: translateX(26px); } }
 @keyframes hxgKey { 0% { transform: translateX(-170px); } 45% { transform: translateX(38px); } 55% { transform: translateX(38px); } 80%, 100% { transform: translateX(38px) scaleY(-1); } }
 @keyframes hxgArc { 0%, 74% { transform: none; } 100% { transform: translateY(-9px) rotate(28deg); } }
 @keyframes hxgBadKey { 0% { transform: translateX(38px); } 12% { transform: translateX(38px) rotate(7deg); } 22% { transform: translateX(38px) rotate(-5deg); } 32% { transform: translateX(38px); } 60% { transform: translate(-40px, -34px) rotate(-160deg); } 100% { transform: translate(-190px, 60px) rotate(-420deg); } }
@@ -73,8 +76,11 @@ function css(p) {
 .tvm-noanim .hxg-stage *, .tvm-noanim .player-list-view, .tvm-noanim .hxg-art *, .tvm-noanim .dialog, .tvm-noanim .room-view > .container { animation-duration: .001s !important; animation-delay: 0s !important; }
 `;
   const small = `
-@media (max-width: 980px) { html:not(#_#_#_#_) .room-view > .container > .teams > .tools [data-hxg]::after, html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::after { display: none !important; } html:not(#_#_#_#_) .room-view > .container > .teams > .tools [data-hxg]::before, html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::before { margin: 0 !important; } html:not(#_#_#_#_) .room-view > .container > .teams > .tools [data-hxg], html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg] { padding: 0 12px !important; } html:not(#_#_#_#_) .room-view > .container > h1 { padding-right: 160px !important; } }
-@media (max-height: 760px) { html:not(#_#_#_#_) .room-view > .container > h1 { font-size: 24px !important; line-height: 56px !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns { top: 9px !important; } html:not(#_#_#_#_) .room-view > .container > .settings { margin-top: 9px !important; gap: 3px !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div { height: 32px !important; } html:not(#_#_#_#_) .room-view > .container > .settings select, html:not(#_#_#_#_) .room-view > .container > .settings button { height: 30px !important; } html:not(#_#_#_#_) .room-view > .container > .controls { margin-top: 9px !important; } html:not(#_#_#_#_) .room-view > .container > .controls button { height: 42px !important; } html:not(#_#_#_#_) .room-view > .container { padding-bottom: 12px !important; } html:not(#_#_#_#_) .room-view > .container > .teams > .tools button { height: 34px !important; } }
+@media (max-width: 1180px) { html:not(#_#_#_#_) .room-view > .container { grid-template-columns: minmax(0, 1fr) 270px minmax(0, 1fr) !important; gap: 12px !important; } html:not(#_#_#_#_) .hxg-logo { width: 230px !important; height: 230px !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div { padding-left: 11px !important; } html:not(#_#_#_#_) .room-view > .container > .settings select { width: 46px !important; } }
+@media (max-width: 860px) { html:not(#_#_#_#_) .room-view > .container { grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr) !important; } html:not(#_#_#_#_) .room-view > .container > .settings { grid-template-columns: 1fr !important; } html:not(#_#_#_#_) .hxg-logo { width: 150px !important; height: 150px !important; } html:not(#_#_#_#_) .room-view > .container > h1 { font-size: 24px !important; padding-right: 150px !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::after { display: none !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg] { padding: 0 11px !important; } }
+@media (max-height: 900px) { html:not(#_#_#_#_) .room-view > .container:not(.hxg-live) { height: min(calc(100% - 16px), 640px) !important; grid-template-rows: 50px minmax(150px, 1fr) auto auto !important; gap: 11px 16px !important; } html:not(#_#_#_#_) .hxg-logo { width: 220px !important; height: 220px !important; margin-top: 0 !important; } }
+@media (max-height: 700px) { html:not(#_#_#_#_) .hxg-logo { width: 170px !important; height: 170px !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div { height: 44px !important; } html:not(#_#_#_#_) .room-view > .container > .controls button { height: 46px !important; font-size: 17px !important; } html:not(#_#_#_#_) .room-view > .container.hxg-adm > .settings { margin-bottom: 56px !important; } }
+@media (max-height: 650px) { html:not(#_#_#_#_) .hxg-logo { width: 96px !important; height: 96px !important; } }
 html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not(#_#_#_#_) body > div, html.tvm-over:not(#_#_#_#_) :is(.roomlist-view, .connecting-view, .disconnected-view, .room-password-view, .choose-nickname-view, .simple-dialog-view, .create-room-view, .view-wrapper) { background: transparent !important; }
 `;
   return keys + small + win(`
@@ -154,12 +160,12 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 .dialog.pick-stadium-view .tvm-maps input { height: 36px; border-radius: 9px; font-size: 14px; }
 .dialog.pick-stadium-view .tvm-maps button { min-height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
 
-/* ── El menú de la sala: el de HaxBall de siempre, cada cosa en su lugar, con la estética de Haxtral ── */
+/* ── El menú de la sala: rojo contra azul, con el logo en el medio como la pelota del saque ── */
 .room-view { box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: none; }
 
-/* El fondo mientras no hay partido: curvas de nivel que se mueven (ver curves). */
-.hxg-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; color: ${own ? '#9a6cf0' : c.on}; background: ${own ? 'radial-gradient(90vw 90vh at 50vw 30vh, #2a1a4c, #161022 70%, #110d19)' : `radial-gradient(90vw 90vh at 50vw 30vh, ${c.soft}, ${c.deep} 72%)`}; }
-.hxg-live .hxg-stage { display: none; }
+/* El fondo mientras no hay partido: el césped de HaxBall en morado, tirando a cada equipo en su lado. */
+.hxg-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; overflow: hidden; pointer-events: none; background: ${own ? 'radial-gradient(38vw 58vh at 50vw 38vh, rgba(116, 60, 226, .62), rgba(80, 38, 170, .22) 58%, transparent 100%), repeating-linear-gradient(135deg, rgba(255, 255, 255, .022) 0 70px, transparent 70px 140px), linear-gradient(96deg, #3a1330 0%, #1c0c30 30%, #140a2c 50%, #110d36 70%, #101f52 100%)' : `radial-gradient(38vw 58vh at 50vw 38vh, ${c.soft}, transparent 100%), repeating-linear-gradient(135deg, rgba(255, 255, 255, .02) 0 70px, transparent 70px 140px), ${c.deep}`}; }
+.hxg-live .hxg-stage, .hxg-live .hxg-logo { display: none; }
 .room-view.hxg-wait > * { visibility: hidden; animation: none; }
 .hxg-lobby > .top-section { z-index: 0; }
 .hxg-lobby > .bottom-section { z-index: 1; }
@@ -169,16 +175,24 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 .hxg-lobby .chatbox-view-contents > .log .log-contents p { opacity: 1; }
 .hxg-lobby .chatbox-view-contents > .log .log-contents p.notice { color: #cdbfe6; }
 
-${R} { position: relative; z-index: 1; box-sizing: border-box; width: min(1060px, calc(100% - 32px)); max-width: none; min-width: 0; height: min(680px, calc(100% - 20px)); min-height: 0; max-height: none; margin: 0; padding: 0 18px 16px; overflow: hidden; display: flex; flex-direction: column; flex: 0 1 auto; border: 0; border-radius: 22px; background: linear-gradient(180deg, ${c.glow}, ${c.page} 190px); box-shadow: 0 26px 70px rgba(0, 0, 0, .5); animation: hxgOpen .26s cubic-bezier(.2, .9, .25, 1) both; font-family: ${FONT}; }
-${R} > h1 { flex: none; margin: 0; padding: 0 390px 0 6px; border: 0; background: none; font: 800 27px/66px ${FONT}; letter-spacing: -.04em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffffff; }
+/* El logo, en el círculo del medio, con una pelota que le da la vuelta. */
+.hxg-logo { position: relative; z-index: 0; grid-column: 2; grid-row: 2; align-self: start; justify-self: center; width: 300px; height: 300px; margin: 4px 0 0; perspective: 900px; pointer-events: none; }
+.hxg-logo > b { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 100%; height: 100%; border: 3px solid rgba(255, 255, 255, .2); border-radius: 50%; animation: hxgSpin 9s linear infinite; }
+.hxg-logo > b::before { content: ""; position: absolute; left: 50%; top: -11px; box-sizing: border-box; width: 20px; height: 20px; margin-left: -10px; border: 3px solid #12091f; border-radius: 50%; background: #ffffff; }
+.hxg-logo > i { position: absolute; left: 13%; top: 13%; width: 74%; height: 74%; transform-style: preserve-3d; animation: hxgLogoIn .9s cubic-bezier(.16, 1, .3, 1) both; }
+.hxg-logo > i > i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; animation: hxgSway 5.6s ease-in-out infinite alternate; }
+.hxg-logo svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+
+${R} { position: relative; z-index: 1; box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-width: none; min-width: 0; height: auto; min-height: 0; max-height: calc(100% - 16px); margin: 0; padding: 0; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) 340px minmax(0, 1fr); grid-template-rows: 56px minmax(150px, 500px) auto auto; gap: 14px 18px; flex: 0 1 auto; border: 0; border-radius: 0; background: none; box-shadow: none; animation: hxgOpen .26s cubic-bezier(.2, .9, .25, 1) both; font-family: ${FONT}; }
+/* Con el partido en juego la cancha queda a la vista y el menú lleva su propia base. */
+${R}.hxg-live { width: min(1120px, calc(100% - 32px)); padding: 8px 18px 18px; grid-template-columns: minmax(0, 1fr) 280px minmax(0, 1fr); grid-template-rows: 56px minmax(150px, 330px) auto auto; border-radius: 20px; background: linear-gradient(180deg, ${c.glow}, ${c.page} 210px); }
+${R} > h1 { grid-column: 1 / -1; grid-row: 1; z-index: 1; align-self: center; margin: 0; padding: 0 430px 0 2px; border: 0; background: none; font: 800 32px/1.25 ${FONT}; letter-spacing: -.045em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffffff; }
 ${R} > h1::before { display: none; }
 
-/* Arriba a la derecha: grabar, link y salir. */
-${R} > .header-btns { position: absolute; right: 18px; top: 14px; z-index: 2; display: flex; gap: 6px; margin: 0; }
-${R} > .header-btns button, ${T} > .tools > button, ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act { position: static; box-sizing: border-box; flex: none; width: auto; min-width: 0; height: 38px; margin: 0; padding: 0 14px 0 11px; display: flex; align-items: center; justify-content: flex-start; gap: 0; border: 0; border-radius: 12px; background: ${c.inp}; box-shadow: none; color: ${c.paper}; font-size: 0; line-height: 0; transform: none; overflow: hidden; cursor: pointer; transition: background-color .14s, color .14s, transform .14s; }
-${R} > .header-btns button { background: rgba(12, 8, 24, .42); }
+/* Los botones: dibujo y nombre, del ancho de lo que dicen. */
+${R} > .header-btns { position: static; grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: center; z-index: 2; display: flex; gap: 6px; margin: 0; }
+${R} > .header-btns button, ${T} > .tools > button, ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act { position: static; box-sizing: border-box; flex: none; width: auto; min-width: 0; height: 40px; margin: 0; padding: 0 15px 0 12px; display: flex; align-items: center; justify-content: center; gap: 0; border: 0; border-radius: 11px; background: ${c.card}; box-shadow: none; color: ${c.paper}; font-size: 0; line-height: 0; transform: none; overflow: hidden; cursor: pointer; transition: background-color .14s, color .14s; }
 ${R} > .header-btns button:hover:not(:disabled), ${T} > .tools > button:hover:not(:disabled) { background: ${c.inp2}; transform: none; }
-${R} > .header-btns button:active:not(:disabled), ${T} > .tools button:active:not(:disabled) { transform: scale(.97); }
 ${R} > .header-btns button > *, ${T} > .tools > button > *, ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act > * { display: none; }
 [data-hxg]::before { content: ""; position: static; flex: none; width: 19px; height: 19px; margin: 0 9px 0 0; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; }
 [data-hxg]::after { content: attr(data-hxg); font: 700 14px/1 ${FONT}; letter-spacing: 0; white-space: nowrap; }
@@ -193,72 +207,92 @@ ${R} > .header-btns button > *, ${T} > .tools > button > *, ${T} > .tools .tvm-t
 [data-do="kick"] { --ico: ${mask(I.leave)}; }
 [data-do="ban"] { --ico: ${mask(I.ban)}; }
 ${R} > .header-btns [data-hook="rec-btn"].active { background: ${c.bad}; color: #ffffff; }
-${R} > .header-btns [data-hook="leave-btn"] { color: #ffb0a0; }
+${R} > .header-btns [data-hook="leave-btn"] { color: #ff9d8a; }
 ${R} > .header-btns [data-hook="leave-btn"]:hover:not(:disabled) { background: ${c.bad}; color: #ffffff; }
 
-/* Los equipos: herramientas a la izquierda, después Rojo, Espectadores y Azul. */
-${T} { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 10px; margin: 0; padding: 0; }
+${T} { display: contents; }
 ${T} > .spacer { display: none; }
-${T} > .tools { position: static; flex: none; width: auto; min-width: 0; height: auto; display: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; margin: 0; padding: 0; background: none; overflow: hidden auto; }
+${T} > .tools { position: static; grid-column: 1 / -1; grid-row: 4; justify-self: center; align-self: center; z-index: 2; width: auto; max-width: 100%; min-width: 0; height: auto; display: none; flex-flow: row wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; background: none; }
 ${R}.hxg-adm > .teams > .tools { display: flex; }
 ${T} > .tools > button.hxg-on { background: ${c.on}; color: ${c.onx}; }
-.tvm-tools { position: static; display: block; width: auto; margin: 8px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
-.tvm-tools__row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 0; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.tvm-tools { position: static; display: contents; }
+.tvm-tools__row { z-index: 3; display: flex; gap: 6px; min-height: 0; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .tvm-tools__row[data-team="red"], .tvm-tools__row[data-team="blue"], .tvm-tools__row[data-team="spec"], .tvm-tools__head, .tvm-tools__row .tvm-tools__who { display: none; }
-${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act { color: #ffb0a0; }
+.tvm-tools__row[data-team="all"] { position: static; margin-left: 12px; }
+${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act { color: #ff9d8a; }
 ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act:hover:not(:disabled), ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act.is-armed { background: ${c.bad}; color: #ffffff; }
 ${T} > .tools button:disabled { opacity: .4; cursor: default; }
 
-${T} .player-list-view { flex: 1 1 0; box-sizing: border-box; min-width: 0; min-height: 0; width: auto; height: auto; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: ${own ? '#0f0b15' : c.deep}; }
-${T} .player-list-view.t-red { background: ${own ? '#1d1219' : c.deep}; animation: hxgUp .4s .04s cubic-bezier(.16, 1, .3, 1) backwards; }
-${T} .player-list-view.t-spec { animation: hxgUp .4s .09s cubic-bezier(.16, 1, .3, 1) backwards; }
-${T} .player-list-view.t-blue { background: ${own ? '#121728' : c.deep}; animation: hxgUp .4s .14s cubic-bezier(.16, 1, .3, 1) backwards; }
-${T} .player-list-view .buttons { flex: none; display: flex; flex-direction: row; align-items: stretch; gap: 2px; height: 44px; margin: 0; padding: 0; border: 0; background: none; }
-${T} .player-list-view .buttons button { box-sizing: border-box; height: 44px; margin: 0; border: 0; border-radius: 0; box-shadow: none; transform: none; cursor: pointer; transition: background-color .14s, color .14s; }
-${T} .player-list-view .buttons button[data-hook="join-btn"] { flex: 1; order: 0; min-width: 0; padding: 0 14px; display: flex; align-items: center; justify-content: center; font: 800 18px/1 ${FONT}; letter-spacing: -.02em; text-transform: none; text-shadow: none; background: ${c.inp}; color: #ffffff; }
-${T} .player-list-view.t-red .buttons button { background: #e56e56; color: #1d0a06; }
-${T} .player-list-view.t-blue .buttons button { background: #5689e5; color: #061229; }
-${T} .player-list-view.t-spec .buttons button:hover:not(:disabled) { background: ${c.inp2}; }
-${T} .player-list-view.t-red .buttons button:hover:not(:disabled) { background: #ff9a84; }
-${T} .player-list-view.t-blue .buttons button:hover:not(:disabled) { background: #86b0ff; }
-${T} .player-list-view .buttons button:not([data-hook="join-btn"]) { flex: none; width: 46px; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 0; font-size: 0; line-height: 0; --ico: ${mask(I.eye)}; }
-${T} .player-list-view .buttons button:not([data-hook="join-btn"])::before { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; }
-${T} .player-list-view .buttons button:not([data-hook="join-btn"]) > * { display: none; }
-${T} .player-list-view.t-spec .buttons button:not([data-hook="join-btn"]) { display: none; }
-${T} .player-list-view .buttons button:disabled { opacity: .75; cursor: default; }
-${T} .player-list-view .list { flex: 1; box-sizing: border-box; width: auto; height: auto; min-height: 0; margin: 0; padding: 7px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden auto; }
-.room-view .player-list-item { box-sizing: border-box; width: auto; max-width: 100%; min-height: 34px; margin: 0 0 2px; padding: 0 10px; display: flex; align-items: center; border: 0; border-radius: 10px; font: 600 15px/1.2 ${FONT}; color: ${c.paper}; animation: hxgUp .26s cubic-bezier(.2, .9, .25, 1) backwards; }
-/* Las filas con decoración miden lo que mide el nombre: así el dibujo no se estira. */
-.room-view .player-list-item.tvm-peer-row { width: fit-content; margin: 2px 0 4px; }
-.room-view .player-list-item:not(.tvm-peer-row) { background: none; box-shadow: none; }
-.room-view .player-list-item:not(.tvm-peer-row):hover { background: rgba(255, 255, 255, .1); }
-.room-view .player-list-item [data-hook="name"] { flex: 1 1 auto; min-width: 0; }
-.room-view .player-list-item [data-hook="ping"] { flex: none; width: auto; margin-left: 10px; color: ${c.sub}; font: 600 13px ${FONT}; }
+/* Los equipos, uno a cada lado. */
+${T} .player-list-view { box-sizing: border-box; min-width: 0; min-height: 0; width: auto; height: auto; margin: 0; padding: 0; display: flex; flex-direction: column; background: none; }
+${T} .player-list-view.t-red, ${T} .player-list-view.t-blue { grid-row: 2; z-index: 1; border-radius: 18px; overflow: hidden; }
+${T} .player-list-view.t-red { grid-column: 1; background: #2a1a26; animation: hxgL .42s .05s cubic-bezier(.16, 1, .3, 1) backwards; }
+${T} .player-list-view.t-blue { grid-column: 3; background: #1a2038; animation: hxgR .42s .05s cubic-bezier(.16, 1, .3, 1) backwards; }
+${T} .player-list-view .buttons { position: relative; flex: none; display: flex; flex-direction: row; align-items: center; gap: 6px; height: 62px; margin: 0; padding: 0 13px 0 17px; border: 0; background: none; }
+${T} .player-list-view.t-red .buttons::before, ${T} .player-list-view.t-blue .buttons::before { content: attr(data-n); order: -1; flex: none; box-sizing: border-box; width: 38px; height: 38px; margin: 0 7px 0 0; border: 4px solid #12091f; border-radius: 50%; background: #e56e56; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .16); color: #12091f; font: 800 16px/30px ${FONT}; text-align: center; }
+${T} .player-list-view.t-blue .buttons::before { background: #5689e5; }
+${T} .player-list-view .buttons button[data-hook="join-btn"] { flex: 1; order: 0; display: flex; flex-direction: row; align-items: center; justify-content: space-between; height: 62px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: #ffffff; font: 800 25px/1 ${FONT}; letter-spacing: -.04em; text-transform: none; text-shadow: none; cursor: pointer; }
+${T} .player-list-view .buttons button[data-hook="join-btn"]::after { content: "Unirme"; flex: none; height: 38px; padding: 0 18px; display: grid; place-items: center; border-radius: 10px; background: #e56e56; color: #12091f; font: 800 15px/38px ${FONT}; letter-spacing: 0; transition: background-color .14s; }
+${T} .player-list-view.t-blue .buttons button[data-hook="join-btn"]::after { background: #5689e5; }
+${T} .player-list-view .buttons button[data-hook="join-btn"]:hover:not(:disabled)::after { background: #ffffff; }
+${T} .player-list-view .buttons button[data-hook="join-btn"]:disabled::after { opacity: .4; }
+${T} .player-list-view .buttons button:not([data-hook="join-btn"]) { flex: none; order: 1; width: 38px; min-width: 0; height: 38px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 0; line-height: 0; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .09); box-shadow: none; color: ${c.paper}; font-size: 0; --ico: ${mask(I.eye)}; }
+${T} .player-list-view .buttons button:not([data-hook="join-btn"])::before { content: ""; width: 19px; height: 19px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; }
+${T} .player-list-view .buttons button:not([data-hook="join-btn"]):hover:not(:disabled) { background: rgba(255, 255, 255, .2); }
+${T} .player-list-view .list { flex: 1; box-sizing: border-box; width: auto; height: auto; min-height: 0; margin: 0; padding: 0 10px 10px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden auto; }
+${T} .player-list-view.t-red .list:empty::before, ${T} .player-list-view.t-blue .list:empty::before { content: "Todavía no hay nadie"; display: grid; height: 100%; place-items: center; font: 500 15px ${FONT}; color: ${c.sub}; }
+.room-view .player-list-item { box-sizing: border-box; width: fit-content; max-width: 100%; min-height: 40px; margin: 0 0 5px; padding: 0 13px; display: flex; align-items: center; border: 0; border-radius: 11px; font: 600 16px/1.2 ${FONT}; color: ${c.paper}; }
+.room-view .player-list-item:not(.tvm-peer-row) { background: rgba(255, 255, 255, .055); box-shadow: none; }
+.room-view .player-list-item:not(.tvm-peer-row):hover { background: rgba(255, 255, 255, .12); }
+.room-view .player-list-item [data-hook="ping"] { color: ${c.sub}; font: 600 13px ${FONT}; }
 /* En las tarjetas con diseño propio el dorado de admin no se leía: el nombre va con los colores de la tarjeta y la corona dice que es admin. */
 .room-view .player-list-item.tvm-peer-row.admin [data-hook="name"] { background-image: var(--tvm-vip-name); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; }
 .room-view .player-list-item.tvm-peer-row [data-hook="ping"] { background: rgba(12, 8, 24, .72); color: #ffffff; padding: 3px 7px; border-radius: 7px; }
+.room-view .player-list-item [data-hook="name"] { flex: 0 1 auto; }
+.room-view .player-list-item [data-hook="ping"] { flex: none; width: auto; margin-left: 10px; }
+.room-view .t-red .player-list-item { animation: hxgL .3s cubic-bezier(.2, .9, .25, 1) backwards; }
+.room-view .t-blue .player-list-item { animation: hxgR .3s cubic-bezier(.2, .9, .25, 1) backwards; }
 .tvm-pa { background: ${c.card}; border-radius: 8px; box-shadow: none; }
 .room-view .tvm-pa button.tvm-act { width: 28px; min-width: 28px; height: 26px; border-radius: 7px; background: ${c.inp2}; color: #ffffff; }
 .room-view .tvm-pa button.tvm-act--danger:hover:not(:disabled), .room-view .tvm-pa button.tvm-act.is-armed { background: ${c.bad}; color: #ffffff; }
 
-/* Abajo: tiempo, goles y estadio, uno por renglón, y Empezar. */
-${R} > .settings { flex: none; box-sizing: border-box; min-width: 0; width: 400px; max-width: 100%; margin: 12px auto 0; padding: 0; display: flex; flex-direction: column; gap: 5px; border: 0; border-radius: 0; background: none; box-shadow: none; }
-${R} > .settings > div { box-sizing: border-box; min-width: 0; height: 36px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: flex-start; gap: 14px; background: none; text-align: left; }
+/* El medio: tiempo, goles, cancha y Empezar, abajo del logo. */
+${R} > .settings { grid-column: 2; grid-row: 2; z-index: 1; align-self: end; box-sizing: border-box; min-width: 0; width: auto; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+${R}.hxg-adm > .settings { margin-bottom: 68px; }
+${R} > .settings > div { position: relative; box-sizing: border-box; min-width: 0; height: 50px; margin: 0; padding: 0 7px 0 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 13px; background: ${c.card}; text-align: left; }
+${R} > .settings > div:nth-child(3) { grid-column: 1 / -1; padding: 0 7px 0 15px; }
 ${R} > .settings > div:nth-child(n + 4) { display: none; }
-${R} > .settings > div > .lbl { flex: none; width: 136px; margin: 0; padding: 0; font: 600 15px ${FONT}; color: ${c.sub}; text-align: right; }
-${R} > .settings > div > .val { flex: 0 1 auto; min-width: 0; width: auto; margin: 0; padding: 0; display: block; font: 700 16px/1.3 ${FONT}; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-${R} > .settings select { box-sizing: border-box; flex: none; min-width: 0; width: 72px; height: 34px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: ${c.inp}; box-shadow: none; color: #ffffff; font: 800 17px ${FONT}; -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; cursor: pointer; transition: background-color .14s; }
-${R} > .settings select:hover:not(:disabled), ${R} > .settings button:hover:not(:disabled) { background: ${c.inp2}; }
-${R} > .settings select:disabled { background: none; width: auto; padding: 0; cursor: default; opacity: 1; text-align-last: left; }
-${R} > .settings button { box-sizing: border-box; flex: none; width: auto; height: 34px; margin: 0; padding: 0 15px; border: 0; border-radius: 10px; background: ${c.inp}; box-shadow: none; color: ${c.paper}; font: 700 14px ${FONT}; transition: background-color .14s; }
-${R} > .controls { flex: none; box-sizing: border-box; display: flex; justify-content: center; gap: 8px; width: auto; margin: 12px 0 0; padding: 0; }
+${R} > .settings > div > .lbl { flex: none; width: auto; margin: 0; padding: 0; font: 600 14px ${FONT}; color: ${c.sub}; }
+${R} > .settings > div > .val { flex: 1; min-width: 0; width: auto; margin: 0; padding: 0; display: block; font: 700 16px/1.3 ${FONT}; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+${R} > .settings select, ${R} > .settings button { box-sizing: border-box; }
+${R} > .settings select { flex: none; min-width: 0; width: 58px; height: 36px; margin: 0; padding: 0 8px; border: 0; border-radius: 9px; background: ${c.inp}; box-shadow: none; color: #ffffff; font: 800 18px ${FONT}; -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; cursor: pointer; }
+${R} > .settings select:hover:not(:disabled) { background: ${c.inp2}; }
+${R} > .settings select:disabled { background: none; cursor: default; opacity: 1; }
+${R} > .settings button { flex: none; width: auto; height: 36px; margin: 0; padding: 0 14px; border: 0; border-radius: 9px; background: ${c.inp}; box-shadow: none; color: ${c.paper}; font: 700 14px ${FONT}; }
+${R} > .settings button:hover:not(:disabled) { background: ${c.inp2}; }
+${R} > .controls { grid-column: 2; grid-row: 2; align-self: end; justify-self: center; z-index: 1; box-sizing: border-box; display: flex; gap: 8px; width: auto; margin: 0; padding: 0; }
 ${R}:not(.hxg-adm) > .controls { display: none; }
-${R} > .controls button { flex: none; width: auto; height: 48px; margin: 0; padding: 0 26px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 14px; background: ${c.inp}; box-shadow: none; color: ${c.paper}; font: 800 17px ${FONT}; letter-spacing: -.02em; transform: none; filter: none; transition: transform .14s; }
+${R} > .controls button { flex: none; width: auto; height: 54px; margin: 0; padding: 0 34px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 14px; background: ${c.card}; box-shadow: none; color: ${c.paper}; font: 800 19px ${FONT}; letter-spacing: -.02em; transform: none; filter: none; transition: transform .14s; }
 ${R} > .controls button[hidden] { display: none; }
-${R} > .controls button[data-hook="start-btn"] { background: ${c.on}; color: ${c.onx}; }
+${R} > .controls button[data-hook="start-btn"] { padding: 0 34px; background: ${c.paper}; color: ${c.ink}; }
 ${R} > .controls button[data-hook="stop-btn"] { background: ${c.bad}; color: #ffffff; }
-${R} > .controls button:hover:not(:disabled) { filter: brightness(1.1); transform: scale(1.03); }
+${R} > .controls button[data-hook="pause-btn"] { padding: 0 18px; font-size: 15px; }
+${R} > .controls button:hover:not(:disabled) { filter: brightness(.92); transform: scale(1.03); }
 ${R} > .controls button:active:not(:disabled) { transform: scale(.97); }
+
+/* Los que miran, en fila. */
+${T} .player-list-view.t-spec { grid-column: 1 / -1; grid-row: 3; z-index: 1; justify-self: center; max-width: 100%; flex-direction: row; align-items: flex-start; gap: 14px; padding: 9px 9px 9px 20px; border-radius: 16px; background: ${c.card}; }
+${T} .player-list-view.t-spec .buttons { order: 2; height: 38px; margin: 0; padding: 0; background: none; }
+${T} .player-list-view.t-spec .buttons button[data-hook="join-btn"] { flex: none; height: 38px; font-size: 0; }
+${T} .player-list-view.t-spec .buttons button[data-hook="join-btn"]::after { content: "Ir a mirar"; background: ${c.inp}; color: ${c.paper}; font-weight: 700; font-size: 14px; }
+${T} .player-list-view.t-spec .buttons button[data-hook="join-btn"]:hover:not(:disabled)::after { background: ${c.inp2}; }
+${T} .player-list-view.t-spec .buttons button:not([data-hook="join-btn"]) { display: none; }
+${T} .player-list-view.t-spec::before { content: "Mirando"; flex: none; font: 800 17px/38px ${FONT}; letter-spacing: -.02em; color: #ffffff; }
+${T} .player-list-view.t-spec .list { flex: 0 1 auto; display: flex; flex-flow: row wrap; gap: 6px; max-height: 82px; min-height: 38px; padding: 0; align-content: flex-start; }
+.room-view .t-spec .player-list-item { flex: 0 1 auto; width: auto; max-width: 260px; min-height: 38px; margin: 0; padding: 0 12px; font-size: 15px; animation: none; }
+.room-view .t-spec .player-list-item:not(.tvm-peer-row) { background: ${c.inp}; }
+.room-view .t-spec .player-list-item [data-hook="name"] { flex: 0 1 auto; }
+.room-view .t-spec .player-list-item [data-hook="ping"] { width: auto; margin-left: 9px; }
 
 /* Todo lo que HaxBall muestra antes de estar en la sala flota sobre la lista de Salas. */
 `);
@@ -388,88 +422,17 @@ function decorate(doc, o = {}) {
   }
 }
 
-/*
- * Las curvas del fondo: un relieve que respira, dibujado como un mapa. Las líneas suben de a poco,
- * cada tanto pasa una encendida (roja de un lado, azul del otro), el mouse levanta el terreno y
- * cada clic o jugador que entra tira una onda. Corre sólo con la sala abierta y sin partido:
- * jugando, el lienzo no existe para la placa y esto está parado.
- */
-const CURVE_STEP = 14;
-function curves(cv, view) {
-  const doc = cv.ownerDocument, win = doc.defaultView, g = cv.getContext && cv.getContext('2d');
-  if (!g) return { wake() {}, wave() {} };
-  const T = new Float32Array(4096); { let k = 7; for (let i = 0; i < 4096; i++) { k = (k * 16807) % 2147483647; T[i] = k / 2147483647; } }
-  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); const a = (j & 63) << 6, b = ((j + 1) & 63) << 6, m = i & 63, n = (i + 1) & 63; return (T[a + m] * (1 - u) + T[a + n] * u) * (1 - v) + (T[b + m] * (1 - u) + T[b + n] * u) * v; };
-  let F = null, cols = 0, rows = 0, W = 0, H = 0, raf = 0, last = 0, time = 40, base = '', lit = null, mx = -999, my = -999, tx = -999, ty = -999, lift = 0, born = 0;
-  const waves = [];
-  const size = () => {
-    W = cv.width = Math.max(2, win.innerWidth); H = cv.height = Math.max(2, win.innerHeight);
-    cols = Math.ceil(W / CURVE_STEP) + 1; rows = Math.ceil(H / CURVE_STEP) + 1; F = new Float32Array(cols * rows);
-    base = win.getComputedStyle(cv).color;
-    lit = g.createLinearGradient(0, 0, W, 0); lit.addColorStop(0, '#ff7d62'); lit.addColorStop(0.42, '#d9b8ff'); lit.addColorStop(0.58, '#d9b8ff'); lit.addColorStop(1, '#6b9dff');
-  };
-  // Lo que tapa el menú no se calcula ni se dibuja: es casi la mitad de la pantalla.
-  let c0 = 0, c1 = -1, r0 = 0, r1 = -1, seen = 0;
-  const cover = (now) => {
-    if (now - seen < 400) return; seen = now;
-    const b = view.querySelector(':scope > .container'), q = b && b.getBoundingClientRect();
-    if (!q || !q.width) { c1 = -1; return; }
-    c0 = Math.ceil((q.left + 10) / CURVE_STEP); c1 = Math.floor((q.right - 10) / CURVE_STEP); r0 = Math.ceil((q.top + 10) / CURVE_STEP); r1 = Math.floor((q.bottom - 10) / CURVE_STEP);
-  };
-  const paint = () => {
-    const s = 0.0034, up = time * 0.34;
-    for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
-      if (i > c0 && i < c1 && j > r0 && j < r1) continue;
-      const x = i * CURVE_STEP, y = j * CURVE_STEP;
-      let h = noise(x * s + time * 0.021, y * s - time * 0.012) * 11 + noise(x * s * 1.35 - time * 0.017 + 20, y * s * 1.35 + time * 0.02 + 9) * 8 + noise(x * s * 3.1 + 40, y * s * 3.1 + time * 0.03) * 1.6;
-      if (lift > 0.01) { const dx = x - mx, dy = y - my; h += lift * 3.1 * Math.exp(-(dx * dx + dy * dy) / 26000); }
-      for (const w of waves) { const d = Math.hypot(x - w.x, y - w.y) - w.r; if (d > -150 && d < 150) h += w.a * Math.sin(d * 0.045) * Math.exp(-(d * d) / 5200); }
-      F[k] = h - up;
-    }
-    const thin = new win.Path2D(), bold = new win.Path2D(), glow = new win.Path2D(), S = CURVE_STEP;
-    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
-      if (i >= c0 && i < c1 && j >= r0 && j < r1) continue;
-      const k = j * cols + i, a = F[k], b = F[k + 1], c = F[k + cols + 1], d = F[k + cols], lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d), x = i * S, y = j * S;
-      for (let n = Math.ceil(lo); n <= hi; n++) {
-        const m = ((n % 10) + 10) % 10, P = m === 0 ? glow : m === 5 ? bold : thin;
-        // Por qué lados del cuadro pasa la línea de altura `n`.
-        let p = 0, x0 = 0, y0 = 0;
-        for (let e = 0; e < 4; e++) {
-          const q = e === 0 ? a : e === 1 ? b : e === 2 ? c : d, r = e === 0 ? b : e === 1 ? c : e === 2 ? d : a;
-          if ((q < n) === (r < n)) continue;
-          const t = (n - q) / (r - q), px = e === 0 ? x + t * S : e === 1 ? x + S : e === 2 ? x + S - t * S : x, py = e === 0 ? y : e === 1 ? y + t * S : e === 2 ? y + S : y + S - t * S;
-          if (p++ & 1) { P.moveTo(x0, y0); P.lineTo(px, py); } else { x0 = px; y0 = py; }
-        }
-      }
-    }
-    const inn = Math.min(1, born);
-    g.clearRect(0, 0, W, H); g.lineCap = 'round';
-    g.strokeStyle = base; g.globalAlpha = 0.3 * inn; g.lineWidth = 1.1; g.stroke(thin);
-    g.globalAlpha = 0.62 * inn; g.lineWidth = 1.7; g.stroke(bold);
-    g.strokeStyle = lit; g.globalAlpha = 0.16 * inn; g.lineWidth = 9; g.stroke(glow); g.globalAlpha = 0.95 * inn; g.lineWidth = 2.2; g.stroke(glow);
-    g.globalAlpha = 1;
-  };
-  const off = () => !cv.isConnected || view.classList.contains('hxg-live');
-  const frame = (now) => {
-    raf = 0;
-    if (off()) { last = 0; if (!cv.isConnected) { win.removeEventListener('pointermove', move); win.removeEventListener('pointerdown', tap); win.removeEventListener('resize', size); } return; }
-    raf = win.requestAnimationFrame(frame);
-    if (doc.hidden || (last && now - last < 15)) return;
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
-    time += dt; born += dt * 1.6;
-    if (tx > -900) { if (mx < -900) { mx = tx; my = ty; } const k = 1 - Math.exp(-dt * 5); mx += (tx - mx) * k; my += (ty - my) * k; lift += (1 - lift) * k * 0.6; }
-    for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.r += dt * 430; w.a *= Math.exp(-dt * 1.5); if (w.a < 0.05) waves.splice(i, 1); }
-    cover(now);
-    paint();
-    // Con las animaciones apagadas queda la foto, sin moverse.
-    if (doc.documentElement.classList.contains('tvm-noanim')) { win.cancelAnimationFrame(raf); raf = 0; if (born < 1) { born = 1; paint(); } }
-  };
-  const wake = () => { if (!raf && !off()) { if (!F) size(); last = 0; raf = win.requestAnimationFrame(frame); } };
-  const wave = (x, y, a) => { if (waves.length < 5) waves.push({ x, y, r: 0, a: a || 1.5 }); };
-  const move = (e) => { tx = e.clientX; ty = e.clientY; }, tap = (e) => { if (!off()) wave(e.clientX, e.clientY); };
-  win.addEventListener('pointermove', move, { passive: true }); win.addEventListener('pointerdown', tap, { passive: true }); win.addEventListener('resize', () => { if (F) { size(); wake(); } });
-  return { wake, wave };
-}
+/* El logo en volumen: la misma figura repetida hacia atrás, cada copia un poco más oscura. */
+const LOGO = {
+  body: '<path d="M65 32.500A76 76 0 0 0 65 167.500Z"/><path d="M135 32.500A76 76 0 0 1 135 167.500Z"/><path d="M65 80 100 107 135 80V122L100 149 65 122Z"/>',
+  front: '<path fill="#f8f5ff" d="M65 32.500A76 76 0 0 0 65 167.500Z"/><path fill="#f8f5ff" d="M135 32.500A76 76 0 0 1 135 167.500Z"/><path fill="#cdb0ff" d="M65 80 100 107V149L65 122Z"/><path fill="#9b5cff" d="M135 80 100 107V149L135 122Z"/>',
+  ball: '<circle cx="100" cy="56" r="22"/>'
+};
+const LAYERS = (() => {
+  const svg = (z, inner, fill) => `<svg viewBox="0 0 200 200" style="transform:translateZ(${z}px)"${fill ? ` fill="${fill}"` : ''}>${inner}</svg>`;
+  const deep = ['#1d0c4a', '#28135f', '#341977', '#422191', '#5029a8'];
+  return deep.map((c, i) => svg(-16 + i * 7.5, LOGO.body + (i > 0 ? LOGO.ball : ''), c)).join('') + svg(21, LOGO.front) + svg(27, LOGO.ball, '#5b30ba') + svg(33, LOGO.ball, '#f8f5ff');
+})();
 
 /** El fondo del menú de la sala. Con el partido en juego el logo queda quieto: ahí manda la cancha. */
 function roomStage(doc) {
@@ -478,16 +441,18 @@ function roomStage(doc) {
   if (!box) { if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); return; }
   const view = box.parentElement;
   if (!view.querySelector(':scope > .hxg-stage')) {
-    const s = doc.createElement('canvas');
+    const s = doc.createElement('div');
     s.className = 'hxg-stage'; s.setAttribute('aria-hidden', 'true');
     view.prepend(s);
-    view._hxgCurves = curves(s, view);
+    const g = doc.createElement('div');
+    g.className = 'hxg-logo'; g.setAttribute('aria-hidden', 'true');
+    g.innerHTML = `<b></b><i><i>${LAYERS}</i></i>`;
+    box.append(g);
   }
   const paint = () => {
     const stop = box.querySelector('[data-hook="stop-btn"]'), live = !!stop && !stop.hidden;
     for (const n of [box, view]) if (n.classList.contains('hxg-live') !== live) n.classList.toggle('hxg-live', live);
     if (game && game.classList.contains('hxg-lobby') !== !live) game.classList.toggle('hxg-lobby', !live);
-    if (!live && view._hxgCurves) view._hxgCurves.wake();
   };
   /*
    * HaxBall avisa que hay partido mostrando «Parar», y eso es un atributo: nadie lo miraba y el
@@ -533,12 +498,7 @@ function roomTools(doc) {
   name(head('leave-btn'), 'leave', 'Salir', 'Salir de la sala');
   for (const t of ['red', 'blue']) {
     const v = box.querySelector(`.player-list-view.t-${t}`), bar = v && v.querySelector('.buttons'); if (!bar) continue;
-    const n = String(v.querySelectorAll('.player-list-item').length); if (bar.dataset.n !== n) {
-      // Alguien entró o salió de un equipo: una onda en las curvas desde ese lado.
-      const c = box.parentElement._hxgCurves;
-      if (c && bar.dataset.n !== undefined) { const q = v.getBoundingClientRect(); c.wave(q.left + q.width / 2, q.top + q.height / 2, 2); }
-      bar.dataset.n = n;
-    }
+    const n = String(v.querySelectorAll('.player-list-item').length); if (bar.dataset.n !== n) bar.dataset.n = n;
     const out = [...bar.querySelectorAll('button')].find((b) => b.dataset.hook !== 'join-btn'); if (out && !out.title) out.title = 'Mandar a este equipo a mirar';
   }
 }
