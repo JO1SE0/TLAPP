@@ -166,6 +166,7 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 /* El fondo mientras no hay partido: el césped de HaxBall en morado, tirando a cada equipo en su lado. */
 .hxg-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; overflow: hidden; pointer-events: none; background: ${own ? 'radial-gradient(38vw 58vh at 50vw 38vh, rgba(116, 60, 226, .62), rgba(80, 38, 170, .22) 58%, transparent 100%), repeating-linear-gradient(135deg, rgba(255, 255, 255, .022) 0 70px, transparent 70px 140px), linear-gradient(96deg, #3a1330 0%, #1c0c30 30%, #140a2c 50%, #110d36 70%, #101f52 100%)' : `radial-gradient(38vw 58vh at 50vw 38vh, ${c.soft}, transparent 100%), repeating-linear-gradient(135deg, rgba(255, 255, 255, .02) 0 70px, transparent 70px 140px), ${c.deep}`}; }
 .hxg-live .hxg-stage, .hxg-live .hxg-logo { display: none; }
+.room-view.hxg-wait > * { visibility: hidden; animation: none; }
 .hxg-lobby > .top-section { z-index: 0; }
 .hxg-lobby > .bottom-section { z-index: 1; }
 .hxg-lobby > [data-hook="popups"] { z-index: 5; }
@@ -448,9 +449,29 @@ function roomStage(doc) {
     g.innerHTML = `<b></b><i><i>${LAYERS}</i></i>`;
     box.append(g);
   }
-  const stop = box.querySelector('[data-hook="stop-btn"]'), live = !!stop && !stop.hidden;
-  for (const n of [box, view]) if (n.classList.contains('hxg-live') !== live) n.classList.toggle('hxg-live', live);
-  if (game && game.classList.contains('hxg-lobby') !== !live) game.classList.toggle('hxg-lobby', !live);
+  const paint = () => {
+    const stop = box.querySelector('[data-hook="stop-btn"]'), live = !!stop && !stop.hidden;
+    for (const n of [box, view]) if (n.classList.contains('hxg-live') !== live) n.classList.toggle('hxg-live', live);
+    if (game && game.classList.contains('hxg-lobby') !== !live) game.classList.toggle('hxg-lobby', !live);
+  };
+  /*
+   * HaxBall avisa que hay partido mostrando «Parar», y eso es un atributo: nadie lo miraba y el
+   * logo quedaba hasta la próxima vuelta (un segundo). Ahora se mira ese botón y el cambio entra
+   * antes de que se dibuje. Al abrirse el menú, HaxBall lo completa recién en su cuadro siguiente:
+   * hasta entonces no se muestra, para no pintar el fondo de «sin partido» en medio de uno.
+   */
+  if (!box._hxg) {
+    const win = doc.defaultView;
+    box._hxg = 'wait';
+    view.classList.add('hxg-wait');
+    const eye = new win.MutationObserver(() => { if (box._hxg === 'on') paint(); });
+    eye.observe(box, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    const ready = () => { if (box._hxg === 'on') return; box._hxg = 'on'; paint(); view.classList.remove('hxg-wait'); };
+    win.requestAnimationFrame(() => win.requestAnimationFrame(ready));
+    win.setTimeout(ready, 80);
+    return;
+  }
+  if (box._hxg === 'on') paint();
 }
 
 /** Reubica en cada equipo los botones de «a todos» y marca si hay que mostrar las herramientas. */

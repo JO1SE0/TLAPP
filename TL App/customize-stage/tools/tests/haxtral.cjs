@@ -345,13 +345,14 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       return { log, arts, title: document.querySelector('h1').textContent };
     }, fs.readFileSync(path.join(SRC, 'main', 'windows-ui.js'), 'utf8'));
     check('sacar a un jugador: Banear y Kickear hacen lo suyo', k.log[0] === 'Sí:Inactivo' && k.log[1] === 'No:Inactivo' && k.arts === 1 && k.title === 'Sacar a Gonza', JSON.stringify(k));
-    const l = await p.evaluate((src) => {
+    const l = await p.evaluate(async (src) => {
       const m = {}; new Function('module', src)(m);
       document.body.innerHTML = '<div class="game-view"><div class="top-section"><div class="room-view"><div class="container"><div class="controls"><button data-hook="start-btn"></button><button data-hook="stop-btn" hidden></button></div></div></div></div></div>';
       const g = document.querySelector('.game-view'), stop = document.querySelector('[data-hook=stop-btn]'), run = () => m.exports.roomStage(document);
-      run(); run(); const a = g.classList.contains('hxg-lobby') && document.querySelectorAll('.hxg-stage').length === 1;
-      stop.hidden = false; run(); const b = !g.classList.contains('hxg-lobby') && !!document.querySelector('.container.hxg-live');
-      stop.hidden = true; run(); document.querySelector('.room-view').remove(); run(); return { a, b, c: !g.classList.contains('hxg-lobby') };
+      const wait = () => new Promise((r) => setTimeout(r, 120));
+      run(); const w = !g.classList.contains('hxg-lobby') && getComputedStyle(document.querySelector('.hxg-stage')).display !== undefined && !!document.querySelector('.room-view.hxg-wait'); await wait(); run(); const a = w && !document.querySelector('.hxg-wait') && g.classList.contains('hxg-lobby') && document.querySelectorAll('.hxg-stage').length === 1;
+      stop.hidden = false; await Promise.resolve(); const b = !g.classList.contains('hxg-lobby') && !!document.querySelector('.container.hxg-live');
+      stop.hidden = true; await Promise.resolve(); document.querySelector('.room-view').remove(); run(); return { a, b, c: !g.classList.contains('hxg-lobby') };
     }, fs.readFileSync(path.join(SRC, 'main', 'windows-ui.js'), 'utf8'));
     check('menú de la sala: el logo sólo mientras no hay partido', l.a && l.b && l.c, JSON.stringify(l));
     check('ventanas del juego sin errores', errs.length === 0, errs.join(' | '));
