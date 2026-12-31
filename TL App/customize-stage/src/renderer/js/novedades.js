@@ -11,6 +11,7 @@ window.TL_NEWS = {
   title: { es: 'Bienvenido a Haxtral' },
   items: { es: [
     'Estética nueva: fondos que se mueven distintos en cada pantalla, títulos con efecto, el logo flotando y un gol a toda pantalla. Sigue el color de tu tema y se apaga en Estilo → Animaciones.',
+    'Tu perfil, a pantalla completa: camiseta con tu número y todo para personalizar desde ahí, el nombre, la letra, el fondo, la tela y el color.',
     'Interfaz nueva en toda la app: la entrada, la lista de salas, el menú de la sala, tu perfil y todas las ventanas. La clásica sigue en Personalización → Estilo → Interfaz.',
     'La app cambió de nombre, logo y colores, y ahora es para todos. Tus ajustes, tu clave y tus amigos siguen igual.',
     'Intro nueva al abrir, con sonido. Se salta con un clic y se apaga en Personalización.',

@@ -718,17 +718,17 @@
                 <div class="crop__line">
                   <span class="crop__label" id="cropZoomLabel">Zoom</span>
                   <div class="crop__slider">
-                    <button type="button" class="crop__mini" id="cropZoomOut" aria-label="-"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
-                    <input type="range" id="cropZoom" min="0" max="1000" step="1" />
-                    <button type="button" class="crop__mini" id="cropZoomIn" aria-label="+"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+                    <button type="button" class="crop__mini" id="cropZoomOut" aria-label="Alejar"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+                    <input type="range" id="cropZoom" aria-labelledby="cropZoomLabel" min="0" max="1000" step="1" />
+                    <button type="button" class="crop__mini" id="cropZoomIn" aria-label="Acercar"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
                   </div>
                 </div>
                 <div class="crop__line">
                   <span class="crop__label" id="cropRotLabel">Giro</span>
                   <div class="crop__slider">
-                    <button type="button" class="crop__mini" id="cropRotL" aria-label="-90"><svg viewBox="0 0 24 24"><path d="M4.5 9.5A8 8 0 1 1 6 16.5M4.5 4.5v5h5"/></svg></button>
-                    <input type="range" id="cropRot" min="-180" max="180" step="1" />
-                    <button type="button" class="crop__mini" id="cropRotR" aria-label="+90"><svg viewBox="0 0 24 24"><path d="M19.5 9.5A8 8 0 1 0 18 16.5M19.5 4.5v5h-5"/></svg></button>
+                    <button type="button" class="crop__mini" id="cropRotL" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M4.5 9.5A8 8 0 1 1 6 16.5M4.5 4.5v5h5"/></svg></button>
+                    <input type="range" id="cropRot" aria-labelledby="cropRotLabel" min="-180" max="180" step="1" />
+                    <button type="button" class="crop__mini" id="cropRotR" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="M19.5 9.5A8 8 0 1 0 18 16.5M19.5 4.5v5h-5"/></svg></button>
                   </div>
                 </div>
                 <div class="crop__chips">

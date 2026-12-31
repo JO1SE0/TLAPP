@@ -231,3 +231,11 @@ html[data-profile]:not([data-scheme="light"]) .hxed :is(.hxed__sc, .hxed__dot) s
 html[data-stage="game"]:not(#_#_#_#_#_) :is(.aulogo, .aufx, .aushape) { display: none; }
 html[data-stage="game"]:not(#_#_#_#_#_) .topbar .brand__mark { display: block; }
 html[data-stage="game"]:not(#_#_#_#_#_) .rail .profcard__av:not(.is-photo) { background: var(--au-cta); }
+html:not(#_#_#_#_) .news__list li { color: var(--hx-t2); }
+/* La clásica conserva su tarjeta de perfil: la ficha cromada es de la interfaz de Haxtral. */
+html:not([data-layout="haxtral"]):not(#_#_#_#_) .rail .profcard__ring .aushape { display: none; }
+/* Recortar una imagen: mismo tono que las otras ventanas y los tres botones en una línea. */
+html:not(#_#_#_#_) :is(.crop__eyebrow, .crop__label) { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--hx-t2); }
+html:not(#_#_#_#_) .crop__actions { display: flex; flex-wrap: nowrap; gap: 8px; } html:not(#_#_#_#_) .crop__actions .btn { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; }
+/* Ventana chica: el título de Música no se mete en la lista de al lado. */
+@media (max-width: 1180px) { html:not(#_#_#_#_) .hxmh h1 { font-size: 32px; } html:not(#_#_#_#_) .hxmh { gap: 10px; } html:not(#_#_#_#_) .hxmh button { padding: 0 9px; font-size: 13px; } }
