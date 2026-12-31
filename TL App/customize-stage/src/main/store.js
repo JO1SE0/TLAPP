@@ -78,6 +78,10 @@ const DEFAULTS = {
     animations: true,
     /** Fondos difuminados y títulos en movimiento en el menú. */
     auraBg: true,
+    /** Fondo elegido desde el perfil ('' = el de fábrica), si va en toda la app, y la tela de la camiseta. */
+    auraScene: '',
+    auraSceneAll: false,
+    shirtCloth: 'telas',
     /** Intro del club al abrir la app y su sonido. */
     welcome: true,
     welcomeSound: true,

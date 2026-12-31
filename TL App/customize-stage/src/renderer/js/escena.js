@@ -63,7 +63,9 @@
     if (prof) D.profile = '1'; else delete D.profile;
     A.C.rich = st || prof || intro; A.rest(D.stage === 'game' && !st);
     const show = st || prof || (D.stage !== 'game' && (on() || v !== 'play') && !(user && !D.joining));
-    const [scene, oc, dim, stars] = SCENE[prof ? 'perfil' : st ? 'start' : v] || SCENE.play;
+    let [scene, oc, dim, stars] = SCENE[prof ? 'perfil' : st ? 'start' : v] || SCENE.play;
+    // El fondo que eligió en su perfil: ahí siempre, y en el resto si lo pidió.
+    const [own, all] = (D.scene || '').split('|'); if (own && (prof || (all && !st))) { scene = own; if (prof || own === 'ondas') oc = prof ? [.22, .5] : [.9, .12]; }
     A.setStill(D.animations === 'off' || D.aurabg === 'off');
     if (!intro) bg.set({ off: !show, scene, oc: oc || [.5, .5], dim, stars: !!stars && (!user || prof), io: [.5, 9, 1, 0] });
     if (show || st) for (const [q, fx, o] of TITLE) for (const n of document.querySelectorAll(q)) if (n.offsetWidth) A.text(n, fx, o);
@@ -87,7 +89,7 @@
 
   function init() {
     bg = A.bg(document.body, { off: true });
-    new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ['style', 'data-view', 'data-stage', 'data-layout', 'data-theme', 'data-scheme', 'data-animations', 'data-aurabg', 'data-joining'] });
+    new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ['style', 'data-view', 'data-stage', 'data-layout', 'data-theme', 'data-scheme', 'data-animations', 'data-aurabg', 'data-scene', 'data-joining'] });
     new MutationObserver(later).observe(document.body, { childList: true });
     for (const n of [$('#startScreen'), $('#profileModal'), $('#app')]) if (n) new MutationObserver(later).observe(n, { attributes: true, attributeFilter: ['hidden', 'data-menubg'] });
     if (document.fonts && document.fonts.load) Promise.all(['800 40px Unbounded', '400 40px "Dela Gothic One"'].map((f) => document.fonts.load(f, 'Aáñ'))).then(sync, sync);

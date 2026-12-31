@@ -971,6 +971,7 @@ function applyConfig(config) {
   rd.pageTrans = config.appearance.pageTransition || 'rail';
   { const rr = config.appearance.roomRows; const prev = rd.roomRows; if (rr === 'dense' || rr === 'large') rd.roomRows = rr; else delete rd.roomRows; if (prev !== rd.roomRows) { try { if (roomParts) paintRoomWindow(true); } catch (e) { /* aún no hay lista */ } } }
   rd.aurabg = config.appearance.auraBg === false ? 'off' : 'on';
+  rd.scene = `${config.appearance.auraScene || ''}|${config.appearance.auraSceneAll === true ? 1 : ''}`;
   rd.theme = config.appearance.theme || 'haxtral';
   rd.layout = LAYOUT_IDS.includes(config.appearance.layout) ? config.appearance.layout : 'haxtral';
   if (state.layoutSeen !== rd.layout) {

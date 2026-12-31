@@ -719,7 +719,7 @@
       const trim = P('M6 105 52 142 64 127 20 88ZM294 105 248 142 236 127 280 88ZM70 304Q150 316 230 304V334H70ZM70 100V312H83Q88 200 84 104ZM230 100V312H217Q212 200 216 104Z'), neck = P('M104 22C114 44 186 44 196 22');
       const box = el('div', 'hxjb'); box.setAttribute('aria-hidden', 'true');
       sh = el('div', 'hxj'); const cloth = el('div', 'hxj__c'), num = el('p', 'hxj__d'), nm = el('p', 'hxj__n');
-      A.shape(cloth, 300 * K, 340 * K, 'telas', (c) => { c.scale(K, K); c.fill(C); }, { px: 190, seed: 9 });
+      card.hxCloth = A.shape(cloth, 300 * K, 340 * K, 'telas', (c) => { c.scale(K, K); c.fill(C); }, { px: 190, seed: 9 });
       A.shape(cloth, 300 * K, 340 * K, 'cromo', (c) => { c.scale(K, K); c.clip(C); c.fill(trim); c.strokeStyle = '#fff'; c.lineWidth = 13; c.stroke(neck); }, { px: 95, shine: true });
       // Los pliegues, una sola vez y encima: la tela se mueve por debajo.
       const fold = document.createElement('canvas'), W = 300 * K, H = 340 * K, dpr = 2, f = fold.getContext('2d'); fold.className = 'hxj__f'; fold.width = W * dpr; fold.height = H * dpr;
@@ -733,8 +733,9 @@
       const nick = el('button', 'hxedit', say('Cambiar nombre', 'Change name')); nick.type = 'button'; nick.dataset.hx = 'nick';
       nick.addEventListener('click', () => { closeProfile(); showStart(null); });
       card.querySelector('.profile__id').after(nick);
-      const look = el('button', 'hxedit', say('Cambiar', 'Change')); look.type = 'button'; look.dataset.hx = 'look';
-      look.addEventListener('click', () => document.getElementById('profileLookWrap').classList.toggle('is-open'));
+      const look = el('button', 'hxedit', say('Personalizar', 'Customize')); look.type = 'button'; look.dataset.hx = 'look';
+      const wrap = document.getElementById('profileLookWrap');
+      look.addEventListener('click', () => { const o = wrap.classList.toggle('is-open'); card.classList.toggle('is-edit', o); look.textContent = o ? say('Listo', 'Done') : say('Personalizar', 'Customize'); if (o) { buildEditor(card); paintEditor(card); } });
       document.getElementById('profileLookPreview').after(look);
     }
     const name = String(who.name || ''), av = String((state.config.avatar || {}).static || '').trim(), st = who.stats || {};
@@ -752,8 +753,62 @@
     }
     window.HXScene.sync();
     for (const b of card.querySelectorAll('.hxedit')) b.hidden = !mine || (b.dataset.hx === 'look' && document.getElementById('profileLookEdit').hidden);
-    document.getElementById('profileLookWrap').classList.remove('is-open');
+    if (!mine && card.classList.contains('is-edit')) card.querySelector('.hxedit[data-hx=look]').click();
+    { const A = window.HXAura, w = (mine && state.config.appearance.shirtCloth) || 'telas', c = A.FX[w]; card.dataset.cloth = w; if (card.hxCloth.mode !== c) { card.hxCloth.mode = c; card.hxCloth.done = false; A.wake(); } }
+    if (card.classList.contains('is-edit')) paintEditor(card);
     document.getElementById('profileWhere').hidden = !!mine;
+  }
+
+  /* ── Personalizar, sin salir del perfil ──
+   * Cuatro solapas del mismo alto: cambiar algo repinta marcas, nunca mueve la pantalla. */
+  const SCENES = [['', 'El de fábrica', 'Default'], ['horizonte', 'Horizonte', 'Horizon'], ['telas', 'Telas', 'Silk'], ['cortinas', 'Cortinas', 'Curtains'], ['gotas', 'Gotas', 'Drops'], ['ondas', 'Ondas', 'Waves']];
+  const CLOTHS = [['telas', 'Telas', 'Silk'], ['cromosol', 'Atardecer', 'Sunset'], ['galaxia', 'Galaxia', 'Galaxy'], ['perla', 'Perla', 'Pearl'], ['cromo', 'Cromo', 'Chrome'], ['cromonegro', 'Cromo negro', 'Black chrome']];
+  function buildEditor(card) {
+    if (card.querySelector('.hxed')) return;
+    const box = el('div', 'hxed'), tabs = el('div', 'hxed__tabs'), panes = {}; tabs.setAttribute('role', 'tablist');
+    const show = (id) => { for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.t === id)); for (const k in panes) panes[k].hidden = k !== id; box.dataset.t = id; };
+    for (const [id, es, e] of [['nombre', 'Nombre', 'Name'], ['fondo', 'Fondo', 'Background'], ['camiseta', 'Camiseta', 'Shirt'], ['color', 'Color', 'Colour']]) {
+      const b = el('button', '', say(es, e)); b.type = 'button'; b.dataset.t = id; b.setAttribute('role', 'tab'); b.addEventListener('click', () => show(id)); tabs.append(b);
+      const p = panes[id] = el('div', 'hxed__p'); p.setAttribute('role', 'tabpanel'); box.append(p);
+    }
+    box.prepend(tabs);
+    const pick = (host, cls, id, label, fn) => { const b = el('button', cls); b.type = 'button'; b.dataset.id = id; b.append(el('span', '', label)); b.addEventListener('click', fn); host.append(b); return b; };
+    // Nombre: el degradado de siempre y las letras a la vista, cada una escrita con la suya.
+    const fonts = el('div', 'hxed__fonts'), sel = document.getElementById('profileLookFont');
+    for (const o of sel.options) pick(fonts, 'hxed__font', o.value, o.textContent, () => saveLooks({ font: o.value })).style.fontFamily = LOOK_FONTS[o.value] || '';
+    const clear = document.getElementById('profileLookClear');
+    panes.nombre.append(document.getElementById('profileGradients'), fonts, clear);
+    // Fondo
+    const grid = el('div', 'hxed__grid'); panes.fondo.append(grid);
+    for (const [id, es, e] of SCENES) pick(grid, 'hxed__sc', id, say(es, e), () => patchConfig({ appearance: { auraScene: id } }).then(() => paintEditor(card)));
+    const all = el('div', 'hxed__seg');
+    for (const [v, es, e] of [[false, 'Sólo en mi perfil', 'Only my profile'], [true, 'En toda la app', 'Whole app']]) pick(all, '', String(v), say(es, e), () => patchConfig({ appearance: { auraSceneAll: v } }).then(() => paintEditor(card)));
+    panes.fondo.append(all);
+    // Camiseta
+    const cg = el('div', 'hxed__grid'); panes.camiseta.append(cg);
+    for (const [id, es, e] of CLOTHS) {
+      const b = pick(cg, 'hxed__sc', id, say(es, e), () => patchConfig({ appearance: { shirtCloth: id } }).then(() => paintProfile()));
+      const h = el('i', 'hxed__sw'); b.prepend(h); window.HXAura.shape(h, 132, 62, id, (c) => c.fillRect(-9, -9, 150, 80), { px: 60, seed: 9 });
+    }
+    // Color: los temas de la app
+    const dots = el('div', 'hxed__dots'); panes.color.append(dots);
+    for (const [id, m] of Object.entries(state.schema.themes)) {
+      const b = pick(dots, 'hxed__dot', id, m.label, () => patchConfig({ appearance: { theme: id } }).then(() => { paintEditor(card); setTimeout(() => { box.dataset.shot = ''; paintEditor(card); }, 380); })), p = m.preview, i = el('i');
+      i.style.background = `radial-gradient(90% 90% at 25% 15%, ${p.accent2 || p.accent}, ${p.accent} 45%, ${p.bg} 100%)`; b.prepend(i);
+    }
+    document.getElementById('profileLookPreview').parentElement.append(box);
+    show('nombre');
+  }
+  function paintEditor(card) {
+    const box = card.querySelector('.hxed'), ap = state.config.appearance; if (!box) return;
+    const mark = (q, v) => { for (const b of box.querySelectorAll(q)) { b.classList.toggle('is-on', b.dataset.id === v); b.setAttribute('aria-pressed', String(b.dataset.id === v)); } };
+    mark('.hxed__font', looksOf().font || 'default'); mark('[data-id].hxed__dot', ap.theme);
+    const [g1, g2] = box.querySelectorAll('.hxed__grid'); for (const [g, v] of [[g1, ap.auraScene || ''], [g2, ap.shirtCloth || 'telas']]) for (const b of g.children) { b.classList.toggle('is-on', b.dataset.id === v); b.setAttribute('aria-pressed', String(b.dataset.id === v)); }
+    mark('.hxed__seg button', String(ap.auraSceneAll === true));
+    if (box.dataset.shot !== ap.theme) { // las fotos de los fondos, del color del tema
+      box.dataset.shot = ap.theme;
+      requestAnimationFrame(() => requestAnimationFrame(() => { window.HXScene.sync(); const t = window.HXAura.thumbs(['horizonte', 'telas', 'cortinas', 'gotas', 'ondas'], 264, 124); for (const b of g1.children) { const old = b.querySelector('canvas'); if (old) old.remove(); const c = t[b.dataset.id]; if (c) b.prepend(c); else if (!b.querySelector('i')) b.prepend(el('i', 'hxed__auto')); } }));
+    }
   }
 
   /** «Crear sala» lleva arriba la cancha que se dibuja sola. */

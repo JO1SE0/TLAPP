@@ -115,7 +115,7 @@ void paint(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y),q=p/px;vec4 c=T(p);v
 void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_FragColor.a);if(sn>-.5){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);float d=(p.x+p.y*.45)/(R.x+R.y*.45)-sn;gl_FragColor.rgb+=vec3(1.,.97,1.)*T(p).r*(exp(-d*d*420.)*.95+exp(-(d+.09)*(d+.09)*1600.)*.6);gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(gl_FragColor.a));}gl_FragColor*=OP;}`;
   const ICO = ["M65.0 32.5L60.9 34.8L56.2 37.9L51.8 41.3L47.6 45.0L43.7 49.0L40.1 53.2L36.8 57.8L34.8 60.9L32.1 65.8L29.8 70.9L27.8 76.2L26.8 79.7L25.8 83.3L24.8 88.8L24.2 94.4L24.0 100.0L24.2 105.6L24.8 111.2L25.8 116.7L26.8 120.3L28.4 125.6L29.8 129.1L32.1 134.2L34.8 139.1L37.9 143.8L41.3 148.2L43.7 151.0L47.6 155.0L51.8 158.7L56.2 162.1L60.9 165.2L65.0 167.5Z", "M175.9 96.3L175.4 90.7L174.5 85.2L173.2 79.7L172.2 76.2L170.2 70.9L168.7 67.5L167.0 64.2L164.2 59.3L161.0 54.7L157.5 50.4L155.0 47.6L151.0 43.7L148.2 41.3L143.8 37.9L139.1 34.8L135.0 32.5L135.0 167.5L139.1 165.2L143.8 162.1L148.2 158.7L152.4 155.0L156.3 151.0L159.9 146.8L163.2 142.2L166.1 137.5L168.7 132.5L170.9 127.4L172.2 123.8L173.7 118.5L174.9 113.0L175.6 107.4L176.0 101.9Z", "M65.0 122.0L100.0 149.0L100.0 107.0L65.0 80.0Z", "M100.0 107.0L100.0 149.0L135.0 122.0L135.0 80.0Z", "M122.0 56.0L121.6 51.7L120.3 47.6L118.3 43.8L115.6 40.4L112.2 37.7L108.4 35.7L104.3 34.4L100.0 34.0L95.7 34.4L91.6 35.7L87.8 37.7L84.4 40.4L81.7 43.8L79.7 47.6L78.4 51.7L78.0 56.0L78.4 60.3L79.7 64.4L81.7 68.2L84.4 71.6L87.8 74.3L91.6 76.3L95.7 77.6L100.0 78.0L104.3 77.6L108.4 76.3L112.2 74.3L115.6 71.6L118.3 68.2L120.3 64.4L121.6 60.3Z"];
   const now = () => win.performance.now();
-  const TK = (t) => Math.floor(t / 41.6);
+  const STEP = 13.9, TK = (t) => Math.floor(t / STEP);
   const C = { still: false, soft: false, fast: 0, light: false, hm: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: 46 };
 
   /* ── WebGL ── */
@@ -156,32 +156,32 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   let timer = 0, raf = 0, tk = -1, last = 0;
   const live = () => !C.still && !C.soft && !doc.hidden && awake();
   /*
-   * Si la PC viene justa, afloja sola: 24 cuadros, después 12 y al final quieto. Se mide lo que
-   * tarda en llegar cada cuadro pedido; una tanda mala no alcanza, tienen que ser varias seguidas.
+   * Unos 72 cuadros por segundo: siempre hay uno nuevo para cada refresco de un monitor de 60, así
+   * el movimiento es parejo. Si la PC no llega (un par de segundos seguidos tarde), afloja sola:
+   * la mitad, un tercio, y al final quieto. Un tirón suelto no cuenta.
    */
-  let late = 0, asked = 0;
-  C.gap = 1; C.rich = false;
-  /** Menús: todo junto un tic sí y uno no. Entrada, intro y perfil van con todos los cuadros. */
-  const slow = (t) => live() && !C.rich && C.fast <= t;
+  let late = 0, fr = 0;
   function judge(t) {
-    if (!asked || C.fast > t) return;
-    const d = now() - asked; asked = 0;
-    late = d > 46 ? late + 1 : Math.max(0, late - .5);
-    if (late > 40) { late = 0; if (C.gap === 1) C.gap = 2; else C.soft = C.lazy = true; }
+    if (!last || C.fast > t) return;
+    late = t - last > STEP * C.gap * 1.75 ? late + 1 : Math.max(0, late - .5);
+    if (late > 90 / C.gap) { late = 0; if (C.gap < 3) C.gap += 1; else C.soft = C.lazy = true; }
   }
+  C.gap = 1; C.rich = false;
+  /** Menús: el fondo va con todos los cuadros y los títulos con la mitad. Entrada, intro y perfil, todo. */
+  const slow = (t) => live() && !C.rich && C.fast <= t;
   function step(t) {
     raf = 0;
     if (!C.force && (doc.hidden || !awake())) { last = 0; return; }
     C.force = false; judge(t);
-    const dt = last ? Math.min(.06, (t - last) / 1000) : .03; last = t; tk = TK(t); C.t += dt;
+    const dt = last ? Math.min(.06, (t - last) / 1000) : .03; last = t; tk = TK(t); fr += 1; C.t += dt;
     for (const p of parts) p(t, dt);
     next();
   }
   function next() {
     if (raf || timer || !live()) return;
-    if (C.fast > now()) { raf = win.requestAnimationFrame(step); return; }
-    const t = now(), to = tk + C.gap, wait = Math.max(0, to * 41.6 - t);
-    timer = win.setTimeout(() => { timer = 0; asked = now(); raf = win.requestAnimationFrame((x) => step(Math.max(x, to * 41.6 + .1))); }, wait);
+    // Con los FPS destrabados pedir cuadro tras cuadro serían miles por segundo: se espera al reloj.
+    const to = tk + C.gap;
+    timer = win.setTimeout(() => { timer = 0; raf = win.requestAnimationFrame((x) => step(Math.max(x, to * STEP + .1))); }, Math.max(0, to * STEP - now()));
   }
   /** Algo cambió: se dibuja ya. Quieto o en marcha, da igual. */
   function wake(ms, force) {
@@ -208,11 +208,8 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     cv.addEventListener('webglcontextrestored', () => { init(); size(); });
     const size = () => { const w = box.offsetWidth, h = box.offsetHeight; if (!w || !h) return; const q = Math.min(1, 560 / w); const W = Math.max(2, Math.round(w * q)), H = Math.max(2, Math.round(h * q)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; if (gl) gl.viewport(0, 0, W, H); } wake(); };
     if (win.ResizeObserver) new win.ResizeObserver(size).observe(box);
-    let owe = 0;
-    const draw = (t, d) => {
-      // El fondo va despacio y borroso: con la mitad de los cuadros se ve igual y cuesta la mitad.
-      owe += d; if (S.off || !U || (slow(t) && mk >= 1 && wv[2] > 3 && tk % 2) || !box.offsetWidth) return;
-      const dt = Math.min(.12, owe); owe = 0;
+    const draw = (t, dt) => {
+      if (S.off || !U || !box.offsetWidth) return;
       const go = BG[S.scene] || 0;
       if (m1 < 0) m0 = m1 = go;
       if (go !== m1 && mk >= 1) { m0 = m1; m1 = go; mk = 0; }
@@ -229,6 +226,19 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     const set = (n) => { Object.assign(S, n); box.classList.toggle('is-stars', !!S.stars); box.hidden = !!S.off; if (mk < 1 || BG[S.scene] !== m1) wake(520); else wake(); };
     set({}); size();
     return { box, S, set, size, wave(x, y) { wv = [x, y, 0]; }, drop() { parts.delete(draw); box.remove(); U = null; if (ext) { held.delete(ext); if (!resting) ext.loseContext(); } } };
+  }
+
+  /** Una foto de cada fondo, para elegirlos. Se dibujan una vez y se suelta la placa. */
+  function thumbs(names, w, h) {
+    const cv = el('canvas'); cv.width = w; cv.height = h;
+    const gl = ctxOf(cv, { alpha: false, preserveDrawingBuffer: true }), U = gl && program(gl, FS, ['R', 't', 'mode', 'wv', 'ms', 'io', 'dim', 'mx', 'm0', 'oc', 'HM', 'lt']), out = {};
+    for (const n of names) {
+      const c = out[n] = el('canvas'); c.width = w; c.height = h; if (!U) continue;
+      gl.viewport(0, 0, w, h); gl.uniform2f(U.R, w, h); gl.uniform1f(U.t, 46); gl.uniform1f(U.mode, BG[n]); gl.uniform1f(U.m0, BG[n]); gl.uniform1f(U.mx, 1); gl.uniform2f(U.oc, .5, .5); gl.uniform3f(U.wv, 0, 0, 9); gl.uniform2f(U.ms, -9, -9); gl.uniform4f(U.io, .5, 9, 1, 0); gl.uniform1f(U.dim, 1); gl.uniformMatrix3fv(U.HM, false, C.hm); gl.uniform1f(U.lt, C.light ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); c.getContext('2d').drawImage(cv, 0, 0);
+    }
+    const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    return out;
   }
 
   /* ── Textos y logo: cuatro niveles de desenfoque por canal, pintados con el efecto ── */
@@ -277,7 +287,7 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   }
   const free = (o) => { items.delete(o); if (o.host.anim && !o.host.isConnected) { o.host.anim.cancel(); floats.delete(o.host); } if (o.tex && tg) tg.deleteTexture(o.tex); };
   if (doc.fonts && doc.fonts.addEventListener) doc.fonts.addEventListener('loadingdone', () => { for (const o of items) { if (o.draw) o.tex = null; else if (!o.paths) o.font = ''; } wake(0, true); });
-  parts.add((t) => { for (const o of items) { if (o.sync && !o.sync()) continue; if (!o.host.isConnected) { if (!o.keep) free(o); continue; } if (o.once && o.done && o.k === dpr()) continue; const sh = o.shine && o.shine(t) > -1; if (o.beat && (sh || o.hot)) { o.hot = sh; o.beat(sh ? (o.shine(t) + .15) / 1.35 : 0); } if (o.done && slow(t) && !sh && !(o.sweep && t - o.born < 640) && tk % (o.beat ? 4 : 2)) continue; if (!o.cv.offsetWidth) continue; paint(o, t); } });
+  parts.add((t) => { for (const o of items) { if (o.sync && !o.sync()) continue; if (!o.host.isConnected) { if (!o.keep) free(o); continue; } if (o.once && o.done && o.k === dpr()) continue; const sh = o.shine && o.shine(t) > -1; if (o.beat && (sh || o.hot)) { o.hot = sh; o.beat(sh ? (o.shine(t) + .15) / 1.35 : 0); } if (o.done && slow(t) && !sh && !(o.sweep && t - o.born < 640) && fr % 2) continue; if (!o.cv.offsetWidth) continue; paint(o, t); } });
 
   /* La chapa chica de los menús: brilla cada tanto y ahí pega un latido. No flota sin parar: eso solo obliga a rearmar la pantalla 60 veces por segundo. */
   const chipShine = (t) => { const x = (t / 1000) % 5.2; return x < .95 ? -.15 + 1.35 * x / .95 : -9; };
@@ -352,5 +362,5 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     for (const o of items) o.done = false;
     wake();
   }
-  return { BG, FX, C, bg, text, logo, shape, rest, theme, tone, wake, ICO, live, setStill(v) { if (C.still === !!v) return; C.still = !!v; wake(); }, clear() { for (const o of [...items]) if (!o.host.isConnected) free(o); } };
+  return { BG, FX, C, bg, text, logo, shape, thumbs, rest, theme, tone, wake, ICO, live, setStill(v) { if (C.still === !!v) return; C.still = !!v; wake(); }, clear() { for (const o of [...items]) if (!o.host.isConnected) free(o); } };
 });
