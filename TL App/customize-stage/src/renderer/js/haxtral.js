@@ -87,26 +87,52 @@
     const left = Math.max(0, (room.maxPlayers || 0) - (room.players || 0));
     const free = el('span', 'rrow__free');
     free.append(el('span', 'rrow__left', left ? '' : say('Llena', 'Full')));
+    if (!left) free.append(...roomButtons(room));
     node.append(free);
     const club = node.querySelector('.rrow__club');
     if (club) { const n = club.textContent.trim(); club.replaceChildren(document.createTextNode(say(`${n} de Haxtral`, `${n} on Haxtral`))); }
     if (node.classList.contains('is-selected')) actions(node, room);
   }
+  /** Los botones de una sala, iguales en todas las vistas: otra pestaña, auto-entrar y entrar. */
+  function roomButtons(room, cls = 'rrow__btn') {
+    const full = !!room && room.players >= room.maxPlayers, wait = !!room && autoJoinOn(room.token);
+    const mk = (mod, text, go, tip) => { const b = el('button', `${cls} ${cls}--${mod}`, text); b.type = 'button'; b.dataset.go = go; if (tip) b.title = tip; return b; };
+    const auto = mk(full ? 'go' : 'auto', wait ? say('Esperando…', 'Waiting…') : say('Auto-entrar', 'Auto-join'), 'wait', wait ? say('Tocá para dejar de esperar', 'Click to stop waiting') : say('Espera un lugar y entra solo', 'Waits for a spot and joins by itself'));
+    auto.classList.toggle('is-on', wait); auto.setAttribute('aria-pressed', String(wait));
+    return full ? [auto] : [mk('tab', say('Otra pestaña', 'New tab'), 'tab'), auto, mk('go', say('Entrar', 'Join'), 'join')];
+  }
   function actions(node, room) {
     const free = node.querySelector('.rrow__free');
     if (!free || free.querySelector('.rrow__btn')) return;
-    const full = room && room.players >= room.maxPlayers;
-    const tab = el('button', 'rrow__btn rrow__btn--tab', say('Otra pestaña', 'New tab')); tab.type = 'button'; tab.dataset.go = 'tab';
-    const go = el('button', 'rrow__btn rrow__btn--go', full ? say('Esperar lugar', 'Wait for a spot') : say('Entrar', 'Join')); go.type = 'button'; go.dataset.go = full ? 'wait' : 'join';
-    free.append(...(full ? [go] : [tab, go]));
+    free.append(...roomButtons(room));
   }
   function select(token) {
     if (!on()) return;
     for (const r of document.querySelectorAll('.rrow')) {
       const me = r.dataset.token === token;
       if (me) actions(r, (state.rooms.list || []).find((x) => x.token === token));
-      else for (const b of r.querySelectorAll('.rrow__btn')) b.remove();
+      else if (!r.classList.contains('is-full')) for (const b of r.querySelectorAll('.rrow__btn')) b.remove();
     }
+  }
+
+  /** Cartelito de «esperando lugar», abajo de la lista en cualquier vista. */
+  let W = null;
+  function waiting() {
+    for (const b of document.querySelectorAll('#roomList [data-go="wait"]')) {
+      const at = b.closest('[data-token]'), wait = !!at && autoJoinOn(at.dataset.token);
+      if (b.classList.contains('is-on') !== wait) { b.classList.toggle('is-on', wait); b.setAttribute('aria-pressed', String(wait)); b.textContent = wait ? say('Esperando…', 'Waiting…') : say('Auto-entrar', 'Auto-join'); }
+    }
+    const token = state.autoJoin;
+    if (!token) { if (W) { W.remove(); W = null; } return; }
+    const room = (state.rooms.list || []).find((r) => r.token === token);
+    if (!W) {
+      W = el('div', 'hxwait'); W.setAttribute('role', 'status');
+      const x = el('button', 'hxwait__x', say('Cancelar', 'Cancel')); x.type = 'button'; x.addEventListener('click', () => { if (state.autoJoin) toggleAutoJoin(); });
+      W.append(el('i', 'hxwait__o'), el('span', 'hxwait__t', say('Esperando lugar en', 'Waiting for a spot in')), el('b', 'hxwait__n'), el('span', 'hxwait__c'), x);
+      document.querySelector('#browser .rpanel').append(W);
+    }
+    W.querySelector('.hxwait__n').textContent = room ? room.name : say('la sala', 'the room');
+    W.querySelector('.hxwait__c').textContent = room ? `${room.players}/${room.maxPlayers}` : '';
   }
 
   /* ── Entrar: se llena el renglón (o la barra del link) ─────────────────── */
@@ -151,6 +177,7 @@
     // «Otra pestaña» ya lo mostró mientras la pestaña se abría.
     if (J.hold && J.token && room && J.token === room.token) return true;
     joinEnd();
+    J.last = { room, name };
     const box = el('div', 'hxjoin');
     box.setAttribute('role', 'status');
     const cancel = el('button', 'hxjoin__x', say('Cancelar', 'Cancel')); cancel.type = 'button';
@@ -161,7 +188,7 @@
     line.append(el('b', 'hxjoin__name', name || say('Sala por link', 'Room by link')), el('span', 'hxjoin__step'), cancel, pasos);
     box.append(scene(), line);
     box.classList.add('hxjoin--mid');
-    const src = room && [...document.querySelectorAll('.rrow')].find((r) => r.dataset.token === room.token);
+    const src = room && [...document.querySelectorAll('#roomList [data-token]')].find((r) => r.dataset.token === room.token);
     const veil = el('div', 'hxveil');
     document.body.append(veil, box);
     // Sale del renglón (o de la barra del link) y crece hasta el medio.
@@ -176,6 +203,8 @@
     setStep(0);
     return true;
   }
+  /** Sigue el cartel donde quedó (después del captcha o de reintentar). */
+  function joinAgain() { const l = J.last || {}; joinStart(l.room || null, l.name || state.joinedRoomName || state.gameRoomName || say('Tu sala', 'Your room')); }
   function joinEnd() {
     clearTimeout(J.timer); clearTimeout(J.wait);
     if (J.box) J.box.remove();
@@ -223,7 +252,7 @@
     const w = win({ art: `<g class="hxsign"><path d="M150 -30V34M250 -30V34" stroke="#FAF7FF" stroke-width="4"/><rect x="122" y="32" width="156" height="50" rx="10" fill="#FAF7FF"/><circle cx="150" cy="41" r="3.5" fill="#6B34DB"/><circle cx="250" cy="41" r="3.5" fill="#6B34DB"/><text x="200" y="69" text-anchor="middle" font-weight="900" font-size="28" letter-spacing="1" fill="#5A28C4">${say('LLENA', 'FULL')}</text></g>`,
       title: say('No hay lugar', 'No room left'), label: say('Sala llena', 'Room is full') });
     const p = el('p', 'hxwin__p'); p.append(el('b', '', room.name), document.createTextNode(say(` tiene ${room.players} de ${room.maxPlayers}. Si esperás, entrás solo apenas haya un lugar.`, ` has ${room.players} of ${room.maxPlayers}. Wait and you will join as soon as a spot opens.`)));
-    w.body.append(p, w.foot([say('Ver otras salas', 'Other rooms'), w.close], [say('Esperar lugar', 'Wait for a spot'), () => { w.close(); if (!state.autoJoin) { state.selected = room.token; toggleAutoJoin(); } }]));
+    w.body.append(p, w.foot([say('Ver otras salas', 'Other rooms'), w.close], [say('Auto-entrar', 'Auto-join'), () => { w.close(); if (!autoJoinOn(room.token)) autoJoinRoom(room.token); }]));
     return true;
   }
 
@@ -338,14 +367,14 @@
     const h = el('h1', 'hxtitle', say('Salas', 'Rooms'));
     modes.prepend(h);
     const bar = document.querySelector('.rtoolbar');
-    const f = btn('hxfilter', say('Filtros y vista', 'Filters and view'), ICO.filtro, 18);
+    const f = btn('hxfilter', say('Filtros', 'Filters'), ICO.filtro, 18);
     f.setAttribute('aria-expanded', 'false');
     const c = btn('hxnew', say('Crear sala', 'Create room'), ICO.mas, 17); c.append(el('span', '', say('Crear sala', 'Create room')));
     c.addEventListener('click', () => document.getElementById('actCreate').click());
     const pop = el('div', 'hxpop'); pop.hidden = true;
     // Los mismos controles de siempre, guardados en un panel chico: menos cosas a la vista y ninguna perdida.
     // Con otra interfaz vuelven a su lugar (ver `layout`).
-    H.head = [[el('b', '', say('Mostrar', 'Show'))], ['#hideLocked'], ['#hideFull'], [el('b', '', say('Ordenar por', 'Sort by'))], ['#roomSort'], [el('b', '', say('Vista', 'View'))], ['.roommodes__view'], ['#roomsSummary']]
+    H.head = [[el('b', '', say('Mostrar', 'Show'))], ['#hideLocked'], ['#hideFull'], [el('b', '', say('Ordenar por', 'Sort by'))], ['#roomSort'], ['#roomsSummary']]
       .map(([q]) => (typeof q === 'string' ? document.querySelector(q) : q));
     H.pop = pop;
     H.home = H.head.map((n) => (n.parentNode ? [n.parentNode, n.nextElementSibling] : null));
@@ -354,6 +383,7 @@
     document.addEventListener('mousedown', (e) => { if (!pop.hidden && !e.target.closest('.hxpop,.hxfilter,.gselect,[class*="glasssel"]')) shut(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { shut(); e.stopPropagation(); } }, true);
     bar.append(f, c, pop);
+    window.HXSalas.menu(bar, f);
   }
 
   /* ── Páginas: el título al lado de las partes ──────────────────────────── */
@@ -711,12 +741,27 @@
     head.insertAdjacentHTML('afterbegin', '<svg class="hxart" viewBox="0 0 400 106" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="hxdraw" fill="none" stroke="#faf7ff" stroke-width="3.500"><rect pathLength="1" x="112" y="16" width="176" height="74" rx="3"/><path pathLength="1" d="M200 16v74"/><circle pathLength="1" cx="200" cy="53" r="17"/><path pathLength="1" d="M112 38h-11v30h11M288 38h11v30h-11"/></g><circle class="hxpop1" cx="200" cy="53" r="6.500" fill="#fff" stroke="#1a0b3d" stroke-width="2.500"/></svg>');
   }
 
+  /* La tapa violeta con dibujo, también en las ventanas que venían sin nada. */
+  const TOPS = {
+    askModal: '<g transform="translate(200 56)"><g class="hxpen"><path d="M-8 20 34-30a8 8 0 0 1 12 10L4 30-14 34Z" fill="#faf7ff"/><path d="M-8 20 4 30-14 34Z" fill="#141218"/></g><path class="hxdraw1" pathLength="1" d="M-96 36c22-14 34 10 52 0s18-6 30-2" fill="none" stroke="#e6d8ff" stroke-width="4" stroke-linecap="round"/></g>',
+    themeModal: ['#e56e56', '#f2c14e', '#59c98a', '#5689e5', '#cdb0ff'].map((c, i) => `<circle class="hxdot" style="--i:${i}" cx="${112 + i * 44}" cy="54" r="19" fill="${c}" stroke="#12091f" stroke-width="4"/>`).join('')
+  };
+  function buildTops() {
+    for (const id in TOPS) {
+      const head = document.querySelector(`#${id} .modal__head`);
+      if (!head || head.querySelector('.hxart')) continue;
+      head.parentElement.classList.add('has-top');
+      head.insertAdjacentHTML('afterbegin', `<svg class="hxart" viewBox="0 0 400 106" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${TOPS[id]}</svg>`);
+    }
+  }
+
   const H = { was: null };
   /** Pasa los controles al panel de filtros (Haxtral) o los devuelve a su barra (clásica). */
   function layout() {
     const is = on();
     if (!H.head || H.was === is) return;
     H.was = is;
+    if (!is && window.HXSalas.has(roomViewName())) document.documentElement.dataset.roomview = 'list';
     if (is) H.pop.append(...H.head);
     else for (let i = H.head.length - 1; i >= 0; i--) { const h = H.home[i]; if (h) h[0].insertBefore(H.head[i], h[1] && h[1].parentNode === h[0] ? h[1] : null); else H.head[i].remove(); }
     if (roomParts) paintRoomWindow(true);
@@ -763,7 +808,7 @@
     buildHost(); tips(document.getElementById('panel')); slides(document.getElementById('panel'));
     const ps = document.querySelector('#rail .railitem[data-view="play"] svg');
     if (ps) ps.replaceChildren(svg(ICO.salas).firstChild);
-    buildStart(); buildHead(); buildMusic(); buildCreate(); layout(); paintMusic();
+    buildStart(); buildHead(); buildMusic(); buildCreate(); buildTops(); layout(); paintMusic();
     const again = () => paintMusic();
     window.addEventListener('tl:track', again); window.addEventListener('tl:musicstate', again);
     document.addEventListener('visibilitychange', schedule);
@@ -771,8 +816,8 @@
     list.addEventListener('click', (e) => {
       const go = e.target.closest('[data-go]'); if (!go) return;
       e.stopImmediatePropagation(); e.preventDefault();
-      const token = go.closest('.rrow').dataset.token;
-      if (go.dataset.go === 'wait') { state.selected = token; toggleAutoJoin(); return; }
+      const token = go.closest('[data-token]').dataset.token;
+      if (go.dataset.go === 'wait') { autoJoinRoom(token); return; }
       if (go.dataset.go === 'tab') { if (state.tabs.length >= MAX_GAME_TABS) return void toast(t('tabs.max', { n: MAX_GAME_TABS }), 'err'); newGameTab(); {
         const r = (state.rooms.list || []).find((x) => x.token === token);
         if (r && state.stage !== 'game' && String(state.config.general.nickname || '').trim()) { joinStart(r, r.name); whenTab(() => { if (J.hold) doJoin(token); }); } else whenTab(() => joinRoom(token));
@@ -784,5 +829,5 @@
   }
   document.addEventListener('DOMContentLoaded', init);
 
-  window.HX = { profile, panelTitle, side, sideSearch, goSec, sideCounts: counts, pvKind, paintSide, hostSize, hostCount, on, layout, el, btn, svg, win, say, startShown, startLeave, keyAccepted, putWaves, row, select, joinStart, joinEnd, joinView, reveal, fullRoom, paintMusic, schedule, get holding() { return J.hold; } };
+  window.HX = { profile, panelTitle, side, sideSearch, goSec, sideCounts: counts, pvKind, paintSide, hostSize, hostCount, on, layout, el, btn, svg, win, say, startShown, startLeave, keyAccepted, putWaves, row, select, roomButtons, waiting, joinStart, joinAgain, joinEnd, joinView, reveal, fullRoom, paintMusic, schedule, get holding() { return J.hold; } };
 })();

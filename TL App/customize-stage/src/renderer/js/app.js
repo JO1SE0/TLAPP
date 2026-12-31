@@ -2318,6 +2318,10 @@ function curtainForRoom(room, fallbackName) {
 
 /** La parte visible de `setStage`: qué capa se ve. Aparte porque al entrar espera a la barra que se llena. */
 function paintStage(kind) {
+  /* Lo que el juego muestra antes de estar en la sala (captcha, contraseña, cortes, esperas)
+     va encima de la lista: el juego es transparente ahí y Salas se queda atrás. */
+  const over = kind === 'game' && !['room', 'game', 'replay'].includes(state.gameView);
+  if (over) { document.documentElement.dataset.over = state.gameView || 'loading'; kind = 'browser'; } else delete document.documentElement.dataset.over;
   $('#app').dataset.stage = kind;
   // El fondo ambiental se apaga cuando hay cancha detrás, no cuando estás en la
   // pestaña Salas: con los paneles encima son cosas distintas.
@@ -2325,6 +2329,7 @@ function paintStage(kind) {
   if (kind === 'game') { /* la cortina la pone HX.reveal */ }
   else requestAnimationFrame(placeRailInd);
   window.HX.schedule();
+  window.HXSalas.wake(kind !== 'game');
 }
 
 /** El juego se muestra sólo dentro de una sala; si no, mandamos nuestra lista. */
@@ -2767,7 +2772,7 @@ function roomListParts() {
     let lastWidth = 0;
     new ResizeObserver(() => {
       const h = container.clientHeight;
-      const w = roomCardsOn() ? container.clientWidth : 0;
+      const w = roomCardsOn() || window.HXSalas.has(roomViewName()) ? container.clientWidth : 0;
       if (h === lastHeight && w === lastWidth) return;
       lastHeight = h;
       lastWidth = w;
@@ -2792,6 +2797,8 @@ function paintRoomWindow(force = false) {
   }
 
   const alt = roomViewName();
+  if (window.HXSalas.has(alt)) { paintedFrom = paintedTo = -1; top.style.height = bottom.style.height = '0px'; rows.style.gridTemplateColumns = ''; return window.HXSalas.paint(alt, container, rows, roomView, force); }
+  window.HXSalas.leave();
   if (alt === 'map') { top.style.height = '0px'; bottom.style.height = '0px'; paintedFrom = paintedTo = -1; return paintRoomMap(container, rows); }
   if (alt === 'board') { top.style.height = '0px'; bottom.style.height = '0px'; paintedFrom = paintedTo = -1; return paintRoomBoard(container, rows); }
 
@@ -2830,6 +2837,7 @@ function paintRoomWindow(force = false) {
 /** Mensaje en lugar de la lista (error, sin resultados, todavía cargando). */
 function showRoomsMessage(node) {
   const { top, rows, bottom } = roomListParts();
+  window.HXSalas.leave();
   roomView = [];
   paintedFrom = paintedTo = -1;
   top.style.height = '0px';
@@ -2966,7 +2974,7 @@ function applyRoomMode(name) {
   renderRoomsFromTop();
 }
 
-const ROOM_VIEWS = ['list', 'cards', 'bars', 'board', 'map'];
+const ROOM_VIEWS = ['list', 'vista', 'fichas', 'radar', 'carteles', 'cards', 'bars', 'board', 'map'];
 function setRoomView(view) {
   const next = ROOM_VIEWS.includes(view) ? view : 'list';
   document.documentElement.dataset.roomview = next;
@@ -3499,6 +3507,7 @@ function selectRoom(token) {
   $$('.rrow').forEach((row) => row.classList.toggle('is-selected', row.dataset.token === token));
   window.HX.select(token);
   if (roomViewName() === 'map') drawRoomMap();
+  window.HXSalas.select(token);
   syncJoinButton();
 }
 
@@ -3510,6 +3519,7 @@ function syncJoinButton() {
   const pick = isEn() ? 'Pick a room in the list first' : 'Primero elegí una sala de la lista';
   $('#actJoin').title = state.selected ? '' : pick;
   $('#actAutoJoin').title = $('#actAutoJoin').disabled ? pick : '';
+  window.HX.waiting();
 }
 
 /** Antes de entrar siempre se confirma el apodo en la pantalla de inicio. */
@@ -3594,6 +3604,17 @@ async function doJoin(tokenOrLink) {
 }
 
 /* ── Auto-entrar ────────────────────────────────────────── */
+/** ¿Se está esperando lugar en esta sala? */
+const autoJoinOn = (token) => !!token && (state.autoJoin === token || autoJoinArmed === token);
+/** El botón «Auto-entrar» de una sala: prende en ésa, o la apaga si ya estaba. */
+function autoJoinRoom(token) {
+  if (autoJoinOn(token)) { toggleAutoJoin(); return; }
+  if (!String(state.config.general.nickname || '').trim()) { joinRoom(token); return; }
+  // Esperando en otra, se cambia a ésta sin pasos de más.
+  autoJoinArmed = null; clearTimeout(autoJoinWatch); state.autoJoin = null; stopAutoJoinPoll();
+  selectRoom(token);
+  toggleAutoJoin();
+}
 function toggleAutoJoin() {
   if (state.autoJoin || autoJoinArmed) {
     autoJoinArmed = null;
@@ -11206,7 +11227,10 @@ function onGameView(kind) {
   state.gameView = kind;
   const joining = window.HX.holding && !GAME_STAGES[kind];
   if (!joining) setStage(GAME_STAGES[kind] || 'browser');
+  // Resuelto el captcha se vuelve a conectar: sigue el mismo cartel de antes, encima de Salas.
+  if (kind === 'connecting' && state.stage === 'game' && !window.HX.holding) window.HX.joinAgain();
   window.HX.joinView(kind);
+  if (state.stage === 'game' && !window.HX.holding) paintStage('game');
   // Saliendo de un replay (con «Salir» del menú o con el de la barra) se vuelve
   // a la lista de replays, que es de donde se vino, y no a la lista de salas.
   if (wasReplay && kind !== 'replay' && !GAME_STAGES[kind]) setView('replays');

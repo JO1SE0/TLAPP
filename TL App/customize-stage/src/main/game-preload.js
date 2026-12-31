@@ -628,6 +628,7 @@ function applyCleanMode(enabled) {
     .container { width: 100vw !important; height: 100vh !important; position: relative !important; overflow: hidden !important; background: #000 !important; }
     .gameframe { width: 100% !important; height: 100% !important; border: 0 !important; }
     body { overflow: hidden !important; background: #000 !important; margin: 0 !important; }
+    html.tvm-over, html.tvm-over body, html.tvm-over .container { background: transparent !important; }
   `;
 }
 
@@ -2087,6 +2088,11 @@ function watchViews(doc) {
 
   const check = () => {
     const kind = currentView(doc);
+    // Fuera de la sala el juego es transparente: sus carteles flotan sobre la lista de Salas.
+    // Adentro vuelve a ser opaco, que es lo más liviano para la cancha.
+    const over = !(kind === 'game' || kind === 'room' || kind === 'replay');
+    for (const d of [doc, document]) if (d.documentElement.classList.contains('tvm-over') !== over) d.documentElement.classList.toggle('tvm-over', over);
+    if (!over) safe(winUi.roomStage, doc);
     if (kind !== state.view) {
       state.view = kind;
       refreshFrameBudget();
@@ -5487,6 +5493,7 @@ function watchRoomPanel(doc) {
       // corre en el proceso del juego mientras se está jugando.
       safe(paintPeers, doc);
       safe(paintRowAvatars, doc);
+      safe(winUi.roomStage, doc);
     }
     roomPollTimer = setTimeout(tick, 1000);
   };

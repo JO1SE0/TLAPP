@@ -58,7 +58,7 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
       joinRoom('zz9'); await w(500); const mid = !!document.querySelector('.hxjoin--mid'), name = document.querySelector('.hxjoin__name').textContent;
       document.querySelector('.hxjoin__x').click(); await w(60);
       const cancel = state.stage === 'browser' && !document.querySelector('.hxjoin,.hxveil') && document.documentElement.dataset.stage === 'browser';
-      joinRoom('t0'); await w(120); handleViewEvent('disconnected'); await w(80); const cut = document.documentElement.dataset.stage === 'game' && !document.querySelector('.hxjoin,.hxcurtain');
+      joinRoom('t0'); await w(120); handleViewEvent('disconnected'); await w(80); const cut = document.documentElement.dataset.over === 'disconnected' && getComputedStyle(document.getElementById('browser')).display !== 'none' && !document.querySelector('.hxjoin,.hxcurtain');
       onGameView('roomlist'); await w(50);
       joinRoom('t4'); await w(60); const full = !!document.querySelector('.hxwin') && state.stage === 'browser';
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(30);
@@ -207,7 +207,7 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       for (const k of ['loading', 'dialog', 'loading', 'roomlist', 'dialog', 'connecting']) { handleViewEvent(k); await w(60); pasos.push(tapado()); }
       state.themed = true; await w(900); pasos.push(tapado()); o.entrar = pasos.join();
       esc(); await w(60); o.escEntrar = !HX.holding && state.stage === 'browser' && !document.querySelector('.hxjoin,.hxveil');
-      joinRoom('t0'); await w(100); handleViewEvent('dialog'); await w(850); o.captcha = rd.stage === 'game' && !document.querySelector('.hxjoin'); onGameView('roomlist'); await w(60);
+      joinRoom('t0'); await w(100); handleViewEvent('dialog'); await w(850); o.captcha = rd.over === 'dialog' && rd.stage === 'browser' && !document.querySelector('.hxjoin'); onGameView('roomlist'); await w(60);
       HX.select('t0'); state.selected = 't0'; await w(50); const b = document.querySelector('.rrow[data-token="t0"] [data-go="tab"]'); if (b) b.click(); await w(20); o.pestana = !!b && tapado();
       cancelConnecting(); await w(80);
       const cierra = [];
@@ -297,6 +297,33 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
     await p.close();
   }
 
+  // Las vistas con canchas, auto-entrar en todas y lo del juego encima de Salas
+  {
+    const { p } = await open({ width: 1366, height: 800 });
+    const v = await p.evaluate(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
+      const sp = document.querySelector('#splash'); if (sp) sp.remove(); document.querySelector('#startForm').requestSubmit(); await w(1500);
+      o.primera = roomViewName() === 'list';
+      const base = state.rooms.list[0];
+      state.rooms.list = Array.from({ length: 1000 }, (_, i) => ({ ...base, token: 'z' + i, name: 'Sala ' + i, players: i % 12, maxPlayers: 11, distance: i * 7, password: false }));
+      for (const k of ['vista', 'fichas', 'radar', 'carteles']) {
+        setRoomView(k); renderRooms(); selectRoom('z3'); await w(250);
+        const n = document.querySelectorAll('#roomList .hs').length;
+        o[k] = n > 3 && n < 120 && !!document.querySelector('#roomList [data-go="join"]') && !!document.querySelector('#roomList [data-go="wait"]');
+      }
+      selectRoom('z11'); autoJoinRoom('z11'); o.espera = state.autoJoin === 'z11' && !!document.querySelector('.hxwait');
+      document.querySelector('.hxwait__x').click(); o.corta = !state.autoJoin && !document.querySelector('.hxwait');
+      setRoomView('list'); renderRooms(); await w(60); o.vuelve = !document.querySelector('.hsx') && document.querySelectorAll('.rrow').length > 5; o.llena = !!document.querySelector('.rrow.is-full [data-go="wait"]');
+      joinRoom('z3'); await w(80); handleViewEvent('dialog'); await w(800); handleViewEvent('connecting'); await w(80); o.sigue = !!document.querySelector('.hxjoin');
+      handleViewEvent('game'); await w(1300); o.sala = document.documentElement.dataset.stage === 'game' && !('over' in document.documentElement.dataset);
+      return o;
+    });
+    check('salas: la lista de siempre primero, y las cuatro vistas nuevas con mil salas', v.primera && v.vista && v.fichas && v.radar && v.carteles && v.vuelve, JSON.stringify(v));
+    check('auto-entrar: a la vista en todas, y se corta de un toque', v.espera && v.corta && v.llena, JSON.stringify(v));
+    check('captcha: encima de Salas, y después sigue conectando', v.sigue && v.sala, JSON.stringify(v));
+    await p.close();
+  }
+
   // Las ventanas del juego
   {
     const win = loadMain('windows-ui.js'), themes = loadMain('themes.js');
@@ -318,6 +345,15 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       return { log, arts, title: document.querySelector('h1').textContent };
     }, fs.readFileSync(path.join(SRC, 'main', 'windows-ui.js'), 'utf8'));
     check('sacar a un jugador: Banear y Kickear hacen lo suyo', k.log[0] === 'Sí:Inactivo' && k.log[1] === 'No:Inactivo' && k.arts === 1 && k.title === 'Sacar a Gonza', JSON.stringify(k));
+    const l = await p.evaluate((src) => {
+      const m = {}; new Function('module', src)(m);
+      document.body.innerHTML = '<div class="game-view"><div class="top-section"><div class="room-view"><div class="container"><div class="controls"><button data-hook="start-btn"></button><button data-hook="stop-btn" hidden></button></div></div></div></div></div>';
+      const g = document.querySelector('.game-view'), stop = document.querySelector('[data-hook=stop-btn]'), run = () => m.exports.roomStage(document);
+      run(); run(); const a = g.classList.contains('hxg-lobby') && document.querySelectorAll('.hxg-stage').length === 1;
+      stop.hidden = false; run(); const b = !g.classList.contains('hxg-lobby') && !!document.querySelector('.container.hxg-live');
+      stop.hidden = true; run(); document.querySelector('.room-view').remove(); run(); return { a, b, c: !g.classList.contains('hxg-lobby') };
+    }, fs.readFileSync(path.join(SRC, 'main', 'windows-ui.js'), 'utf8'));
+    check('menú de la sala: el logo sólo mientras no hay partido', l.a && l.b && l.c, JSON.stringify(l));
     check('ventanas del juego sin errores', errs.length === 0, errs.join(' | '));
     await p.close();
   }
