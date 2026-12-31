@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>Haxtral</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Una app de Windows para jugar HaxBall con tu cancha, tu ficha y sin tope de FPS.">
+<meta name="description" content="Una app de Windows para jugar HaxBall con tu cancha, tu pelota y el menor delay posible, sin tope de FPS.">
 <meta property="og:title" content="Haxtral">
-<meta property="og:description" content="Una app de Windows para jugar HaxBall con tu cancha, tu ficha y sin tope de FPS.">
+<meta property="og:description" content="Una app de Windows para jugar HaxBall con tu cancha, tu pelota y el menor delay posible, sin tope de FPS.">
 <meta property="og:image" content="https://jo1se0.github.io/TLAPP/compartir.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#12101a">
@@ -70,12 +70,19 @@ p{text-wrap:pretty}a{color:inherit}button,input{font:inherit;color:inherit}
 .pes [aria-selected=true]::after,.lista [aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:11px;background:var(--v);-webkit-mask:var(--rayita) 0 0/100% 100% no-repeat;mask:var(--rayita) 0 0/100% 100% no-repeat}
 .pes button:focus-visible{outline-offset:-3px}
 .acc{display:flex;flex-wrap:wrap;gap:0 26px}.acc button{min-height:48px;padding:0;border:0;background:none;cursor:pointer;font-weight:650;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}.acc button:hover{color:var(--v)}
-.op{display:flex;gap:16px;overflow-x:auto;padding:16px 4px 10px;scrollbar-width:thin;scrollbar-color:var(--b) transparent;min-height:164px}
-.op button{flex:none;width:136px;border:0;background:none;padding:0;cursor:pointer;font-size:16px;line-height:1.25;font-weight:550;text-align:left}
-.op button canvas{width:136px;height:94px;margin-bottom:9px;-webkit-mask:linear-gradient(#000,#000) 0 0/100% calc(100% - 15px) no-repeat,var(--aba) 0 100%/100% 16px no-repeat;mask:linear-gradient(#000,#000) 0 0/100% calc(100% - 15px) no-repeat,var(--aba) 0 100%/100% 16px no-repeat;transition:transform .2s}
-.op button:hover canvas{transform:translateY(-4px)}.op button[aria-pressed=true]{color:var(--v);font-weight:750}
-.op label{flex:1 1 200px;font-weight:600;padding-top:14px}
-.op .palanca{align-self:center;width:auto;min-height:54px;padding:0 26px;border-radius:27px;box-shadow:inset 0 0 0 2px var(--n);font-size:18px;font-weight:700}.op .palanca[aria-pressed=true]{background:var(--v);color:var(--sv);box-shadow:none}
+.pes button small{font-size:14px;font-weight:600;letter-spacing:0;font-stretch:100%;margin-left:6px;vertical-align:.45em;opacity:.8}
+.op{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:148px;gap:18px 14px;overflow-x:auto;padding:18px 4px 12px;scrollbar-width:none;overscroll-behavior-x:contain;min-height:316px;align-content:start}.op::-webkit-scrollbar{display:none}
+.op button{border:0;background:none;padding:0;cursor:pointer;font-size:16px;line-height:1.2;font-weight:550;text-align:left}
+.op button .mu{width:148px}.op button[aria-pressed=true]{color:var(--v);font-weight:750}
+.mu{display:block;width:100%;aspect-ratio:192/132;background-size:1000% 100%;margin-bottom:8px;transition:transform .2s}
+.op button:hover .mu,.todas button:hover .mu{transform:translateY(-5px) scale(1.03)}
+.mu-cancha,.mu-luz,.mu-clima,.mu-palos{-webkit-mask:linear-gradient(#000,#000) 0 0/100% calc(100% - 15px) no-repeat,var(--aba) 0 100%/100% 16px no-repeat;mask:linear-gradient(#000,#000) 0 0/100% calc(100% - 15px) no-repeat,var(--aba) 0 100%/100% 16px no-repeat}
+.mu-cancha{background-image:url(motor/m-cancha.webp);background-size:1000% 300%}.mu-luz{background-image:url(motor/m-luz.webp);background-size:1000% 300%}.mu-clima{background-image:url(motor/m-clima.webp)}.mu-palos{background-image:url(motor/m-palos.webp)}.mu-aro{background-image:url(motor/m-aro.webp)}.mu-ficha{background-image:url(motor/m-ficha.webp);background-size:1000% 400%}.mu-pelota{background-image:url(motor/m-pelota.webp);background-size:1000% 600%}
+.op [aria-pressed=true] .mu-pelota,.op [aria-pressed=true] .mu-ficha,.op [aria-pressed=true] .mu-aro{background-color:color-mix(in srgb,var(--v) 20%,transparent);border-radius:46% 54% 50% 50%/58% 50% 50% 42%}
+.op.medidas{min-height:0;display:flex;flex-wrap:wrap;gap:16px 30px;align-items:flex-end}
+.op label{flex:1 1 220px;font-weight:600}
+.op .palanca{min-height:54px;padding:0 26px;border-radius:27px;box-shadow:inset 0 0 0 2px var(--n);font-size:18px;font-weight:700}.op .palanca[aria-pressed=true]{background:var(--v);color:var(--sv);box-shadow:none}
+.flechas{display:flex;justify-content:flex-end;gap:10px;min-height:52px}.flechas button,.rotulo button{width:52px;height:52px;border:0;border-radius:50%;background:var(--n);color:var(--p);cursor:pointer;display:grid;place-items:center;transition:background-color .15s,opacity .15s}.flechas button[hidden]{display:none}.flechas button:disabled{opacity:.25;cursor:default}.flechas button:not(:disabled):hover,.rotulo button:hover{background:var(--v);color:var(--sv)}.flechas svg,.rotulo svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .nota{font-size:16px;opacity:.78;padding-bottom:clamp(10px,3vw,50px);max-width:70ch}
 input[type=range]{appearance:none;display:block;width:100%;height:48px;margin:0;background:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--v) var(--x,50%),color-mix(in srgb,currentColor 24%,transparent) var(--x,50%))}
@@ -109,12 +116,27 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
 .foto{position:relative;overflow:hidden;background:var(--n);aspect-ratio:1360/850;border-radius:18px 0 0 18px}
 .foto img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}.foto img.va{opacity:1}
 
-/* cuadros */
+/* las pelotas */
+.pelotas{padding-top:clamp(90px,11vw,180px)}
+.pista{position:relative;margin-top:clamp(10px,2vw,30px)}
+#estelas{width:100%;height:clamp(300px,34vw,500px);cursor:none;touch-action:pan-y}
+.rotulo{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;position:absolute;left:0;right:0;bottom:10px;pointer-events:none}.rotulo b{font-size:clamp(30px,5vw,78px);line-height:1}.rotulo span{display:flex;gap:10px;pointer-events:auto}.rotulo button{background:var(--p);color:var(--n)}
+.todas{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:20px clamp(18px,4vw,60px);-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}.todas::-webkit-scrollbar{display:none}
+.todas button{flex:none;width:116px;padding:0;border:0;background:none;cursor:pointer;opacity:.75;transition:opacity .15s;outline-offset:-4px}.todas button:hover,.todas button[aria-pressed=true]{opacity:1}.todas .mu{margin:0}.todas [aria-pressed=true] .mu{transform:scale(1.18)}
+
+/* rendimiento */
 .cuadros{padding-block:clamp(30px,4vw,60px) clamp(10px,2vw,30px)}
-#arco{width:100%;height:clamp(240px,31vw,460px);margin-top:20px}
-.fpsv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px clamp(30px,5vw,80px);align-items:center;margin-top:10px}
-#nfps{font-size:clamp(84px,14vw,220px);line-height:.86;min-width:2.35em;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
-.fpsv span{font-weight:600}
+#arco{width:100%;height:clamp(220px,27vw,400px);margin-top:20px}
+.nums{display:flex;flex-wrap:wrap;gap:10px clamp(30px,5vw,80px)}.nums span{font-weight:600;max-width:15em}.nums output{display:block;font-size:clamp(64px,9.6vw,150px);line-height:.9;letter-spacing:-.06em;font-variant-numeric:tabular-nums;min-width:1.95em;margin-bottom:8px}.nums span+span output{color:var(--v);min-width:2.3em}
+.fpsv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px clamp(40px,6vw,100px);align-items:center;margin-top:14px}
+.perf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px clamp(40px,7vw,120px);margin-top:clamp(70px,9vw,140px);align-items:start}.perf .sub{margin-top:14px}
+#perfiles{margin-top:26px;display:grid;gap:4px}#perfiles button{position:relative;display:block;text-align:left;border:0;background:none;padding:12px 0 18px;cursor:pointer;opacity:.6;transition:opacity .15s}#perfiles button:hover,#perfiles [aria-pressed=true]{opacity:1}
+#perfiles b{display:block;width:fit-content;position:relative;font-stretch:125%;font-weight:800;font-size:clamp(28px,3.5vw,52px);line-height:1.1;letter-spacing:-.04em;padding-bottom:10px}#perfiles [aria-pressed=true] b::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:13px;background:var(--v);-webkit-mask:var(--rayita) 0 0/100% 100% no-repeat;mask:var(--rayita) 0 0/100% 100% no-repeat}
+#mio{min-height:3.2em;margin-top:14px;font-weight:600;color:var(--v)}
+#ajustes button{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 20px;width:100%;padding:13px 0;border:0;background:none;text-align:left;cursor:pointer}#ajustes button+button{border-top:1px solid color-mix(in srgb,var(--n) 16%,transparent)}
+#ajustes i{grid-row:1/3;align-self:center;width:58px;height:32px;border-radius:16px;background:color-mix(in srgb,var(--n) 24%,var(--p));position:relative;transition:background-color .2s}#ajustes i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--p);transition:transform .22s cubic-bezier(.3,1.5,.5,1)}#ajustes [aria-checked=true] i{background:var(--v)}#ajustes [aria-checked=true] i::after{transform:translateX(26px)}
+#ajustes b{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.25}#ajustes span{font-size:16px;opacity:.8;line-height:1.35}
+.trae{padding-bottom:clamp(50px,6vw,100px);padding-top:clamp(30px,5vw,80px)}.trae ul{list-style:none;margin:clamp(26px,4vw,54px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(24px,4vw,60px)}.trae li{opacity:.92}.trae b{display:block;font-stretch:122%;font-weight:800;font-size:clamp(20px,1.9vw,28px);letter-spacing:-.035em;line-height:1.12;margin-bottom:6px}
 
 /* teclas */
 .teclas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:46px clamp(40px,7vw,120px);align-items:center;padding-block:clamp(40px,5vw,90px) clamp(70px,9vw,150px)}
@@ -150,46 +172,52 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
 
 
 @media(max-width:900px){
-.cab a.sec{display:none}.cabeza,.ficha,.vitrina,.teclas,.instalar,.fin .txt{grid-template-columns:minmax(0,1fr)}
+.cab a.sec{display:none}.cabeza,.ficha,.vitrina,.teclas,.instalar,.perf,.fpsv,.fin .txt{grid-template-columns:minmax(0,1fr)}
 .arriba{grid-template-columns:minmax(0,1fr);align-content:center;gap:22px}#hlogo{width:min(52vw,250px);margin-left:-4px}
 .pie-h span{margin-left:0;width:100%}.arriba{padding-bottom:9vw}.colores{justify-content:flex-start}
 .vitrina{margin-right:0}.foto{border-radius:12px}.lista{flex-direction:row;overflow-x:auto;gap:24px;max-width:100%;scrollbar-width:none}.lista button{flex:none}
 #grande{max-height:460px}.escena{height:clamp(300px,64vw,520px)}}
-@media(max-width:560px){body{font-size:17px}.fpsv{grid-template-columns:minmax(0,1fr)}.mas{grid-template-columns:minmax(0,1fr)}.mas>div:nth-child(n){margin-top:0}.mas canvas{height:220px}
-.teclado{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr)) 2px minmax(0,1.2fr)}.op button,.op button canvas{width:112px}.op button canvas{height:78px}.pie-h .bajar{width:100%}.instalar .bajar{width:100%}}
+@media(max-width:560px){body{font-size:17px}.trae ul{grid-template-columns:minmax(0,1fr);gap:24px}.op{grid-auto-columns:122px;min-height:270px}.op button .mu{width:122px}.todas button{width:92px}.mas{grid-template-columns:minmax(0,1fr)}.mas>div:nth-child(n){margin-top:0}.mas canvas{height:220px}
+.teclado{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr)) 2px minmax(0,1.2fr)}.pie-h .bajar{width:100%}.instalar .bajar{width:100%}}
 </style>
 </head>
 <body>
 <div id="grano" aria-hidden="true"></div>
 <header class="hola noche">
   <canvas id="portada" aria-hidden="true"></canvas>
-  <nav class="w cab" aria-label="Partes de la página"><a href="#" aria-label="Haxtral, inicio" style="margin-right:auto"><img src="marca.webp" width="42" height="42" alt=""></a><a class="sec" href="#jugar">Probar</a><a class="sec" href="#ficha">Tu ficha</a><a class="sec" href="#temas">La app</a><a href="#instalar">Instalar</a></nav>
-  <div class="w arriba"><div id="hlogo" aria-hidden="true"></div><div><h1>HaxBall con tu cancha, tu ficha y sin tope de FPS</h1><p>Haxtral es una app para Windows. Entrás a las salas de siempre, con la misma gente. Hecha por Miclo.</p></div></div>
+  <nav class="w cab" aria-label="Partes de la página"><a href="#" aria-label="Haxtral, inicio" style="margin-right:auto"><img src="marca.webp" width="42" height="42" alt=""></a><a class="sec" href="#jugar">Probar</a><a class="sec" href="#pelotas">Pelotas</a><a class="sec" href="#ficha">Tu ficha</a><a class="sec" href="#rinde">Rendimiento</a><a class="sec" href="#temas">La app</a><a href="#instalar">Instalar</a></nav>
+  <div class="w arriba"><div id="hlogo" aria-hidden="true"></div><div><h1>HaxBall con tu cancha, tu pelota y el menor delay posible</h1><p>Haxtral es una app para Windows, sin tope de FPS. Entrás a las salas de siempre, con la misma gente. Hecha por Miclo.</p></div></div>
   <div class="w"><div id="gig" role="img" aria-label="Haxtral"></div>
     <div class="pie-h papel" style="background:none"><a class="bajar" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/Haxtral-Setup.exe">Descargar para Windows</a><a class="otra" href="#jugar">Probar la cancha</a><span>Windows 10 y 11</span></div></div>
 </header>
 
 <main>
 <section class="papel jugar" id="jugar" aria-label="Partido de prueba">
-  <div class="w cabeza"><h2>Esta cancha se juega</h2><p class="sub">Movete con el mouse y pateá con clic. También van las flechas y la X. Abajo le cambiás todo.</p></div>
+  <div class="w cabeza"><h2>Esta cancha se juega</h2><p class="sub">Movete con el mouse y pateá con clic. También van las flechas y la X. Abajo está lo mismo que trae la app: tocá y se cambia en el momento.</p></div>
   <canvas class="pase a-noche" aria-hidden="true"></canvas>
   <div class="escena"><div id="tanteo" class="anc"><span id="goles" aria-live="polite">0 a 0</span></div><canvas id="cancha" tabindex="0" role="application" aria-label="Cancha jugable. Flechas para moverte, X o espacio para patear."></canvas></div>
   <div class="w mesa">
     <div class="fila"><div class="pes" role="tablist" aria-label="Qué querés cambiar" id="pes"></div><div class="acc" id="acc"></div></div>
     <div class="op" id="op" role="tabpanel"></div>
+    <div class="flechas"><button type="button" id="izq" aria-label="Ver anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" id="der" aria-label="Ver más"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button></div>
   </div>
-  <div class="w"><p class="nota">Es una muestra hecha para la página. La app tiene muchas más canchas, fichas, sonidos y festejos.</p></div>
+  <div class="w"><p class="nota">Son los mismos dibujos de la app. Allá además elegís sonidos, festejos de gol, nombres, chat y tu propia imagen de cancha.</p></div>
 </section>
 <canvas class="pase a-noche" aria-hidden="true"></canvas>
 
 <section class="noche antes">
   <div class="w cabeza"><h2>De esto, a esto</h2><p class="sub">La misma jugada. De un lado, como viene HaxBall. Del otro, con lo que elegiste recién. Arrastrá la onda.</p></div>
   <canvas id="compara" tabindex="0" role="slider" aria-label="Comparar cómo viene HaxBall y cómo lo ves vos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="46"></canvas>
+  <div class="pelotas" id="pelotas">
+    <div class="w cabeza"><h2>54 pelotas, 54 estelas</h2><p class="sub">Movete por acá y mirá lo que deja cada una. Las de fuego, rayo o agua también se mueven por dentro.</p></div>
+    <div class="pista"><canvas id="estelas" aria-hidden="true"></canvas><div class="w rotulo"><b class="anc" id="cual" aria-live="polite">Bola de fuego</b><span><button type="button" id="ant" aria-label="Pelota anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" id="sig" aria-label="Pelota siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button></span></div></div>
+    <div class="todas" id="todas" role="group" aria-label="Todas las pelotas"></div>
+  </div>
   <div class="w ficha" id="ficha">
     <canvas id="grande" role="img" aria-label="Tu ficha de cerca"></canvas>
     <div>
       <h2>Armá tu ficha</h2>
-      <p class="sub">El nombre y el avatar los ven todos. El diseño y el aro los ves sólo vos. Lo que elijas ya está puesto en la cancha de arriba.</p>
+      <p class="sub">El nombre y el avatar los ven todos. El diseño y el aro los ves sólo vos. Son 35 diseños y seis aros: están arriba, en la mesa.</p>
       <div class="campos">
         <label for="nick">Tu nombre<input id="nick" maxlength="14" value="vos" spellcheck="false" autocomplete="off"></label>
         <label for="cara">Avatar<input id="cara" maxlength="2" value="10" spellcheck="false" autocomplete="off"></label>
@@ -206,10 +234,11 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
     <div class="cabeza"><h2>Por dentro es así</h2><div class="colores"><span>Elegí un tema: cambia la app y esta página.</span><div id="tt" role="group" aria-label="Tema"></div></div></div>
     <div class="vitrina"><div id="vv" class="lista" role="group" aria-label="Pantalla de la app"></div><div class="foto" id="foto"></div></div>
   </div>
-  <div class="cuadros">
-    <div class="w cabeza"><h2>Más cuadros, menos huecos</h2><p class="sub">En cámara lenta: cada marca es un cuadro que dibuja el juego. El navegador va, como mucho, al ritmo de tu monitor. La app corre a todo lo que dé tu PC.</p></div>
+  <div class="cuadros" id="rinde">
+    <div class="w cabeza"><h2>Apretás y ya salió</h2><p class="sub">Haxtral está hecha para que pase lo menos posible entre tu dedo y la pantalla: dibuja cada cuadro apenas está listo, sin esperar al monitor, y Windows la atiende primero.</p></div>
     <canvas id="arco" role="img" aria-label="Recorrido de la pelota dibujado cuadro por cuadro"></canvas>
-    <div class="w fpsv"><output class="anc" id="nfps" for="fps">60</output><div><span>Cuadros por segundo</span><input type="range" id="fps" min="20" max="240" step="5" value="60" aria-label="Cuadros por segundo"></div></div>
+    <div class="w fpsv"><div class="nums"><span><output class="anc" id="nfps" for="fps">60</output>FPS</span><span><output class="anc" id="nms" for="fps">16,7</output>milésimas entre cuadro y cuadro</span></div><div><input type="range" id="fps" min="20" max="480" step="5" value="60" aria-label="Cuadros por segundo"><p class="sub">El navegador va, como mucho, al ritmo de tu monitor. La app corre a todo lo que dé tu PC, o al límite que le pongas. Mientras más cuadros, antes ves lo que hiciste.</p></div></div>
+    <div class="w perf"><div><h3>Tres perfiles, y todo ajustable</h3><p class="sub">Elegís uno y listo. Después podés tocar cada cosa por separado. Probalo acá: son los de la app.</p><div id="perfiles" role="group" aria-label="Perfil"></div><p id="mio" aria-live="polite"></p></div><div id="ajustes" role="group" aria-label="Ajustes del perfil"></div></div>
   </div>
 </section>
 <canvas class="pase a-noche" aria-hidden="true"></canvas>
@@ -231,6 +260,9 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
     <div><canvas data-e="replay" aria-hidden="true"></canvas><h3>Tus replays</h3><p>Con la misma cancha y los mismos colores.</p></div>
     <div><canvas data-e="rapido" aria-hidden="true"></canvas><h3>Teclas al toque</h3><p>Perfiles armados para que responda lo antes posible.</p></div>
   </div>
+  <div class="w trae"><h2>También trae</h2><ul>
+    <li><b>Varias salas a la vez</b>Cada una en su pestaña.</li><li><b>Auto-entrar</b>Se mete sola cuando se libera un lugar.</li><li><b>Hosteá tu sala</b>Con tus propios scripts.</li><li><b>Vista 3D</b>La cancha inclinada, si te gusta.</li><li><b>Modo clásico</b>Para verla como la conocés.</li><li><b>Tu perfil</b>Con tus partidos y tus goles.</li>
+  </ul></div>
 </section>
 <canvas class="pase" aria-hidden="true"></canvas>
 
@@ -250,6 +282,6 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
   <div class="w txt"><p>Hecha por Miclo. No es una app oficial: HaxBall es de Mario Carbajal (basro).</p>
   <p>Para cuidar las claves, cada vez que entrás se guarda qué PC es, el país y una parte de la IP. Lo ve sólo el admin y se borra a los 21 días.</p></div>
 </footer>
-<script src="onda.js"></script><script src="cancha.js"></script>
+<script src="onda.js"></script><script>window.module={exports:{}}</script><script src="motor/ball-models.js"></script><script src="motor/ball-3d.js"></script><script src="motor/disc-art.js"></script><script src="motor/ball-trails.js"></script><script src="motor/look.js"></script><script>window.HXLook=window.module.exports;delete window.module</script><script src="motor/motor.js"></script><script src="cancha.js"></script>
 </body>
 </html>

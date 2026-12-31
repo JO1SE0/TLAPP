@@ -294,12 +294,20 @@ const MODELS = {
     const s = Math.sin(3 * Math.atan2(p[1], p[0]) + 5 * th);
     return s > 0 ? [216, 32, 50] : [250, 250, 250];
   },
-  pumpkin(p, deco) {
-    const lon = Math.atan2(p[0], p[2]);
-    const rib = Math.abs(Math.cos(5 * lon));
-    let c = mixc(C('#b9520f'), C('#f08a1c'), 0.35 + 0.65 * rib);
-    if (-p[1] > 0.93) c = mixc(C('#3d5a1e'), C('#6b4a22'), fbm(p, 9, 2, 3));
-    return withDecal(c, deco && decal(deco, p, ...FRONT, 0.68, 0.62));
+  pumpkin(p) {
+    const lon = Math.atan2(p[0], p[2]), rib = Math.abs(Math.cos(5 * lon));
+    let c = mixc(C('#9c3f08'), C('#ff8f1c'), 0.25 + 0.75 * Math.pow(rib, 0.6));
+    c = mixc(c, C('#ffb04a'), smooth(0.55, 0.8, fbm(p, 6, 3, 12)) * 0.35);
+    if (-p[1] > 0.9) c = mixc(C('#3d5a1e'), C('#6b4a22'), fbm(p, 9, 2, 3));
+    if (p[2] <= 0) return c;
+    // La cara calada: dos ojos, la nariz y una boca con dientes; adentro, la vela.
+    const x = Math.abs(p[0]), y = p[1], tri = (cx, top, bot, w) => Math.min(y - top, bot - y, w * (y - top) / (bot - top) - Math.abs(x - cx));
+    const curve = 0.2 + 0.42 * (0.42 - x * x), tooth = Math.sin(p[0] * 15) > 0.25 ? 0.075 : 0;
+    const mouth = x < 0.62 ? Math.min(y - (curve - 0.13 + (x < 0.45 ? tooth : 0)), curve + 0.12 * (1 - x) - y, 0.62 - x) : -1;
+    const d = Math.max(tri(0.32, -0.42, -0.1, 0.19), tri(0, -0.04, 0.09, 0.08), mouth);
+    if (d <= -0.035) return c;
+    if (d <= 0.012) return C('#3a1604');
+    return mixc(C('#ff9a14'), C('#fff0a0'), smooth(0.02, 0.1, d));
   },
   melon(p) {
     const lon = Math.atan2(p[0], p[2]);
@@ -522,7 +530,7 @@ const MODELS = {
   }
 };
 // Estilos cuyo modelo usa la miniatura como calcomanía.
-const DECALS = new Set(['eight', 'smile', 'heart', 'star', 'pumpkin', 'peso', 'argentina']);
+const DECALS = new Set(['eight', 'smile', 'heart', 'star', 'peso', 'argentina']);
 
 /* Gira un punto para que la cara del icosaedro más de frente quede justo en +z
    (se usa al revés: se gira el punto que se consulta). */

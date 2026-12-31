@@ -13544,6 +13544,7 @@ function installCanvasHooks(doc) {
         ownDraw++;
         try {
           lookfx.ballOverlay(this, visual.ballStyle, pend.x, pend.y, pend.r, origStroke, visual.ballColor, ballFx3dOn ? ballFx3d : null);
+          if (visual.ballAura) lookfx.ballInside(this, visual.ballStyle, pend.x, pend.y, pend.r, performance.now());
         } finally {
           ownDraw--;
         }
@@ -13599,7 +13600,7 @@ function installCanvasHooks(doc) {
         ownDraw++;
         try {
           if (discFx) lookfx.discOverlay(this, dStyle, pend.x, pend.y, pend.r, origStroke);
-          else lookfx.ballOverlay(this, visual.ballStyle, pend.x, pend.y, pend.r, origStroke, visual.ballColor, ballFx3dOn ? ballFx3d : null);
+          else { lookfx.ballOverlay(this, visual.ballStyle, pend.x, pend.y, pend.r, origStroke, visual.ballColor, ballFx3dOn ? ballFx3d : null); if (visual.ballAura) lookfx.ballInside(this, visual.ballStyle, pend.x, pend.y, pend.r, performance.now()); }
         } finally {
           ownDraw--;
         }

@@ -969,6 +969,9 @@ const ballTextures = new Map();
  */
 let ballModels = null;
 try { ballModels = typeof require === 'function' ? require('./ball-models') : (typeof window !== 'undefined' && window.TL_BALL_MODELS) || null; } catch (e) { ballModels = null; }
+/* Las estelas de cada pelota (main/ball-trails.js). */
+let ballTrails = null;
+try { ballTrails = typeof require === 'function' ? require('./ball-trails') : (typeof window !== 'undefined' && window.TL_BALL_TRAILS) || null; } catch (e) { ballTrails = null; }
 const ballModelPending = new Set();
 function ballModelTexture(doc, style, tint) {
   if (!ballModels || !doc || !ballModels.has(style)) return null;
@@ -1093,6 +1096,27 @@ function ballAura(ctx, style, x, y, r, ms, power, still) {
   ctx.globalAlpha = al;
 }
 
+/*
+ * Lo que se mueve ADENTRO de la pelota (assets/fx/dentro*.webp): 32 cuadros de 96 px ya
+ * dibujados. Se pega encima del dibujo y debajo del borde; son dos `drawImage` por cuadro.
+ */
+const IN_S = 96;
+const INSIDE = {
+  fire: 1.5, lava: 5, sun: 4, galaxy: 7, void: 3.2, plasma: 2.4, thunder: 3, aurora: 5, toxic: 3.6, holo: 4, water: 3.4, ice: 3.6, quartz: 4.5, gold: 4, neon: 2.2, orb: 5,
+  circuit: 2.8, earth: 9, neptune: 7, gasgiant: 8, saturn: 5, disco: 3.4, star: 3
+};
+function ballInside(ctx, style, x, y, r, ms) {
+  const loop = INSIDE[style];
+  if (!loop || !(r > 0)) return;
+  const img = fxSheet(ctx.canvas.ownerDocument, `dentro${style}`);
+  if (!img) return;
+  const p = ((ms / 1000 / loop) % 1) * FX_N, a = p | 0, b = (a + 1) % FX_N, al = ctx.globalAlpha;
+  ctx.drawImage(img, (a % FX_COLS) * IN_S, (a / FX_COLS | 0) * IN_S, IN_S, IN_S, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = al * (p - a);
+  ctx.drawImage(img, (b % FX_COLS) * IN_S, (b / FX_COLS | 0) * IN_S, IN_S, IN_S, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = al;
+}
+
 /* ── La estela de la pelota ── */
 const BT_N = 96;
 const bt = { x: new Float32Array(BT_N), y: new Float32Array(BT_N), at: new Float64Array(BT_N), d: new Float64Array(BT_N), head: 0, count: 0 };
@@ -1103,6 +1127,9 @@ const RIBBON = {
   soccer: '#ffffff', vintage: '#c98a5a', tennis: '#d8f23c', basket: '#f08a3c', basketball: '#f08a3c', volley: '#ffd83c', volleyball: '#ffd83c', baseball: '#fff4e6', bowling: '#6a7bff', golf: '#ffffff', rugby: '#b9764a', beach: '#ff7a8a', pool: '#f2f2f2', eight: '#c8c8d2', puck: '#c8c8d2',
   moon: '#e6e6ee', io: '#f2e27a', asteroid: '#b8b0a8', orange: '#ff9a2a', grapefruit: '#ff8a5a', pomegranate: '#e0324a', coconut: '#c89a78', apple: '#f0503c', lychee: '#ff8aa0', melon: '#9be06a', pumpkin: '#ff8a1e', donut: '#ff8ad0', peso: '#ffe08a'
 };
+// Estas tres siguen con la bocanada de siempre; el resto tiene su forma en ball-trails.js.
+const PUFF_TRAIL = { fire: 1, lava: 1, sun: 1 };
+const trailPath = { x: tx, y: ty, a: ta, d: td, n: 0 };
 const hasBallTrail = (style) => !!style && style !== 'default';
 function resetBallTrail() { bt.head = bt.count = 0; }
 function noteBallTrail(x, y, now) {
@@ -1131,7 +1158,7 @@ function drawBallTrail(ctx, style, x, y, r, now, tint, len, power) {
     if (td[n - 1] - bt.d[k] < 0.01) continue;
     tx[n] = bt.x[k]; ty[n] = bt.y[k]; ta[n] = age; td[n] = bt.d[k]; n++;
   }
-  paintBallTrail(ctx, style, r, n, tint, power === undefined ? 1 : power, x, y);
+  paintBallTrail(ctx, style, r, n, tint, power === undefined ? 1 : power, x, y, now);
 }
 /** La misma estela sobre un camino inventado (la vista previa, con la pelota quieta en pantalla). */
 function demoBallTrail(ctx, style, x, y, r, ms, tint, len, power) {
@@ -1140,14 +1167,19 @@ function demoBallTrail(ctx, style, x, y, r, ms, tint, len, power) {
     const age = i / 39, s = v * life * age;
     tx[i] = x - s; ty[i] = y + Math.sin(s / (r * 4.4)) * r * 0.55; ta[i] = age; td[i] = v * ms - s + 1e4 * r;
   }
-  paintBallTrail(ctx, style, r, 40, tint, power === undefined ? 1 : power, x, y);
+  paintBallTrail(ctx, style, r, 40, tint, power === undefined ? 1 : power, x, y, ms);
 }
-function paintBallTrail(ctx, style, r, n, tint, power, x, y) {
+function paintBallTrail(ctx, style, r, n, tint, power, x, y, ms) {
   if (n < 2) return;
   const long = td[0] - td[n - 1];
   // Despacio no hay estela: aparece de a poco con la velocidad.
   const fast = Math.min(1, Math.max(0, (long - r * 1.4) / (r * 3.2)));
   if (fast <= 0) return;
+  if (ballTrails && !PUFF_TRAIL[style] && ballTrails.has(style)) {
+    trailPath.n = n;
+    ballTrails.paint(ctx, style, trailPath, r, ms, power * fast, FX[style] ? '' : tint);
+    return;
+  }
   const al = ctx.globalAlpha, img = FX[style] ? fxSheet(ctx.canvas.ownerDocument, style) : null;
   if (!FX[style]) {
     const color = tint || RIBBON[style] || '#ffffff', e = n - 1;
@@ -3170,6 +3202,7 @@ module.exports = {
   discOverlay,
   ballOverlay,
   ballAura,
+  ballInside,
   hasAura,
   setFxSource,
   hasBallTrail,

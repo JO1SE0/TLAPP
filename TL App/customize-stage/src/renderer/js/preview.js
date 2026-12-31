@@ -29,6 +29,7 @@
     ctx.fillStyle = '#ffffff'; ctx.fill();
     const fx = still ? null : ballFx(P);
     if (style !== 'default' || tint || fx) L.ballOverlay(ctx, style, x, y, r, null, tint, fx);
+    if (V.ballAura !== false) L.ballInside(ctx, style, x, y, r, SPIN.t);
     ctx.lineWidth = line; ctx.strokeStyle = outline; ctx.stroke();
   }
   function keepBall(ctx, o) {
