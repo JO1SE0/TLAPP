@@ -428,7 +428,7 @@ function showNoticeIfReady() {
   const n = state.access && state.access.notice;
   if (!n || state.access.state === 'locked' || n.id === noticeSeen()) return;
   if (document.getElementById('welcome') || $('#startScreen') && !$('#startScreen').hidden && $('#startScreen').offsetParent) return;
-  if (state.stage === 'game' || $('#notice') || $('#intro') || $('.cap')) return;
+  if (state.stage === 'game' || $('#notice') || $('#intro') || $('.adm')) return;
   const en = isEn();
   const box = document.createElement('div');
   box.id = 'notice';
@@ -529,7 +529,7 @@ function showNewsIfReady() {
   const n = window.TL_NEWS;
   if (!n || n.id === newsSeen()) return;
   if (state.access && state.access.state === 'locked') return;
-  if (document.getElementById('welcome') || $('#notice') || $('#news') || $('#intro') || $('.cap') || state.stage === 'game') return;
+  if (document.getElementById('welcome') || $('#notice') || $('#news') || $('#intro') || $('.adm') || state.stage === 'game') return;
   if ($('#startScreen') && !$('#startScreen').hidden && $('#startScreen').offsetParent) return;
   const en = isEn();
   const lang = en ? 'en' : 'es';
@@ -589,7 +589,7 @@ function introSeen() {
 function showIntroIfReady() {
   if (introSeen()) return;
   if (!state.access || state.access.state !== 'ok') return;
-  if (document.getElementById('welcome') || $('#notice') || $('#news') || $('#intro') || $('.cap') || state.stage === 'game') return;
+  if (document.getElementById('welcome') || $('#notice') || $('#news') || $('#intro') || $('.adm') || state.stage === 'game') return;
   if ($('#startScreen') && !$('#startScreen').hidden && $('#startScreen').offsetParent) return;
   const box = document.createElement('div');
   box.id = 'intro';
@@ -2407,7 +2407,7 @@ nav.addEventListener('click', (e) => {
 function soloWindow(keep) {
   const pair = keep === 'friends' || keep === 'profile';
   if (keep !== 'panel' && state.view !== 'play') closePanel();
-  if (keep !== 'admin' && window.TLCaptain && $('.cap')) window.TLCaptain.close();
+  if (keep !== 'admin' && window.TLCaptain && $('.adm')) window.TLCaptain.close();
   if (!pair && state.friendsOpen) setFriendsOpen(false);
   if (!pair && state.profileOpen) closeProfile();
   if (keep !== 'create' && !$('#createModal').hidden) closeCreateModal();
@@ -3900,7 +3900,7 @@ async function refreshCaptainDot() {
   if (state.stage === 'game' || document.hidden) return;
   try {
     const p = await tvm.admin.pending();
-    btn.classList.toggle('has-alert', window.TLCaptain.pendingCount(p) > 0 && !$('.cap'));
+    btn.classList.toggle('has-alert', window.TLCaptain.pendingCount(p) > 0 && !$('.adm'));
   } catch (e) { /* sin conexión: no se cambia */ }
 }
 setInterval(refreshCaptainDot, 60000);

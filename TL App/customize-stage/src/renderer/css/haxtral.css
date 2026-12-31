@@ -727,7 +727,6 @@ html:not(#_#_#_) .panel .page .sec .sec__title::before, html:not(#_#_#_) .panel 
 @media (max-width: 1340px) { html:not(#_#_#_) .pnav__search { margin-right: 36px; } }
 html:not(#_#_#_) .panel :is(.page[data-page="aspecto"], .page[data-page="ajustes"]) .sec__body > :not(.row):not(.rows):not(.subhead):not(.sec__sub):not(.sec__subdesc):not(.pcard):not(.is-hxoff) { margin: 0; padding: 14px 18px; box-sizing: border-box; border: 0; border-radius: 0; background: none; box-shadow: 0 -1px 0 rgb(255 255 255 / 6%); }
 html:not(#_#_#_) .panel :is(.page[data-page="aspecto"], .page[data-page="ajustes"]) .row__ctl .row__val { min-width: 54px; white-space: nowrap; }
-html:not(#_#_#_) .panel :is(.page[data-page="aspecto"], .page[data-page="ajustes"]) .sec__body :is(.balls__group, .ballgal__h, small.cap) { text-transform: none; letter-spacing: 0; }
 html:not(#_#_#_) #hostForm { align-items: start; }
 @media (min-width: 1440px) { html:not(#_#_#_) .panel .club__hero, html:not(#_#_#_) .page[data-page="replays"] .pagehead { padding-right: 0; } }
 html:not(#_#_#_) .panel[data-nav="on"] .panel__close { top: 35px; }

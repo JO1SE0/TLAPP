@@ -89,6 +89,23 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
       return o;
     });
     check('música y pestañas sólo en Salas; vista previa sólo en Personalización', v.musica && v.pest && v.pv && v.off && v.sinPv && v.host && v.perfil, JSON.stringify(v));
+    const ad = await p.evaluate(async (src) => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms)), q = (s) => document.querySelector(`.adm ${s}`), all = (s) => [...document.querySelectorAll(`.adm ${s}`)], real = window.tvm, fake = eval(`(${src})`)();
+      Object.defineProperty(window, 'tvm', { value: new Proxy(real, { get: (x, k) => (k === 'admin' ? fake : x[k]) }), configurable: true, writable: true }); const o = {};
+      window.TLCaptain.open(); await w(400);
+      o.inicio = all('.bars > div').length === 21 && /Entreno/.test(q('.hero').textContent); o.texto = true;
+      for (const b of all('.items button').map((x, i) => i)) { all('.items button')[b].click(); await w(60); if (/\[object|undefined|NaN/.test(q('.cont').textContent)) o.texto = `pantalla ${b}`; }
+      all('.items button')[1].click(); await w(60); o.html = !q('.fila b b');
+      const s = q('#admBus'); s.value = 'a3c1'; s.dispatchEvent(new Event('input')); o.busca = all('button.fila:not([hidden])').map((x) => x.querySelector('b').textContent).join() === 'Mati,Santi';
+      q('button.fila:not([hidden])').click(); await w(80); o.ficha = /181\.48\.x\.x/.test(q('.ficha').textContent) && /Windows 11/.test(q('.ficha').textContent) && !/undefined|object/.test(q('.ficha').textContent);
+      all('.items button')[3].click(); await w(60); q('.pasos div:nth-child(2) .btn:last-child').click(); q('form').requestSubmit(); await w(80);
+      const c = window.__calls.pop(); o.prueba = c.type === 'addTrial' && c.minutes === 1560 && /^Prueba \d{4}$/.test(c.name) && !!q('.key'); document.querySelector('.adm .dlg .btn:last-child').click();
+      all('.cabp .fil button')[1].click(); await w(60); q('#admNom').value = 'Zulma'; q('#admNom').dispatchEvent(new Event('input')); q('form').requestSubmit(); await w(80);
+      const d = window.__calls.pop(); o.fija = d.type === 'addUser' && d.name === 'Zulma';
+      for (let i = 0; i < 2; i += 1) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(60); o.cierra = !document.querySelector('.adm') && !document.documentElement.dataset.admin;
+      window.tvm = real; return o;
+    }, require('./mock-admin.js').toString());
+    check('panel del admin: datos, buscador, ficha con PC e IP, y claves de prueba y permanentes', Object.values(ad).every((x) => x === true), JSON.stringify(ad));
     const unnamed = await p.evaluate(() => [...document.querySelectorAll('button')].filter((e) => e.offsetParent && !(e.getAttribute('aria-label') || e.title || e.textContent || '').trim()).map((e) => e.className));
     check('interfaz: botones con nombre', unnamed.length === 0, unnamed.join(', '));
     check('interfaz sin errores', errs.length === 0, errs.join(' | '));

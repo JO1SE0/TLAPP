@@ -361,6 +361,44 @@ async function readDay(url, k) {
   return out;
 }
 
+/*
+ * Todo lo que juntó cada persona en los últimos días, para el panel: un pedido por persona. Un día
+ * ya firmado y comprobado no se vuelve a comprobar, y el resultado sirve por 3 minutos. Los números
+ * se fuerzan a número y los textos se recortan: vienen de otras PCs.
+ */
+const statDays = new Map();
+let statCache = { at: 0, value: null };
+function cleanDay(k, d) {
+  const num = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0), u = {}, e = {};
+  for (const [f, n] of Object.entries(d.u || {}).slice(0, MAX_USES)) u[clip(f, 40)] = num(n);
+  for (const [c, x] of Object.entries(d.e || {}).slice(0, MAX_ERRS)) if (x && typeof x === 'object') e[clip(c, 12)] = { g: CATS[x.g] ? x.g : 'bug', t: clip(x.t, 140), w: clip(x.w, 140), c: num(x.c), l: num(x.l), v: clip(x.v, 20) };
+  return { k, v: clip(d.v, 20), fs: num(d.fs), fn: num(d.fn), fmin: num(d.fmin), min: num(d.min), ses: num(d.ses), gpu: clip(d.gpu, 60), u, e };
+}
+async function readStats() {
+  if (statCache.value && Date.now() - statCache.at < 180000) return statCache.value;
+  const m = me();
+  if (!m) return { people: {} };
+  const limit = dayKey(Date.now() - KEEP_DAYS * 86400000), people = {}, live = new Set();
+  await Promise.all(access().getRoster().map(async (u) => {
+    const pid = identity.pidOf(u.pub), days = [];
+    const raw = await presence.call(`${m.url}/tel/${pid}.json`, 'GET').catch(() => null);
+    for (const [k, rec] of Object.entries(raw || {})) {
+      if (k < limit || !rec || typeof rec.p !== 'string' || typeof rec.s !== 'string') continue;
+      const id = `${pid}|${k}|${rec.s}`; live.add(id);
+      if (!statDays.has(id)) {
+        let day = null;
+        try { if (identity.verify(u.pub, `tel|${rec.p}`, rec.s)) day = cleanDay(k, JSON.parse(rec.p)); } catch { /* dañado */ }
+        statDays.set(id, day);
+      }
+      if (statDays.get(id)) days.push(statDays.get(id));
+    }
+    people[u.name] = days.sort((a, b) => (a.k < b.k ? -1 : 1));
+  }));
+  for (const id of statDays.keys()) if (!live.has(id)) statDays.delete(id);
+  statCache = { at: Date.now(), value: { people } };
+  return statCache.value;
+}
+
 /** El parte del día, a las 23:55. Si la app estuvo cerrada a esa hora, sale el de ayer al abrirla. */
 async function dailySummary() {
   const m = me();
@@ -437,4 +475,4 @@ function keyEvent(kind, name, extra) {
   else if (kind === 'wrong') post('claves', `❌ Una PC probó claves incorrectas (${extra} intentos).`);
 }
 
-module.exports = { init, ready, shutdown, error, use, fps, setView, flush, post, keyEvent, cleanHooks, testHooks, CHANNELS, HOOK_RE, dayKey, codeOf };
+module.exports = { init, readStats, ready, shutdown, error, use, fps, setView, flush, post, keyEvent, cleanHooks, testHooks, CHANNELS, HOOK_RE, dayKey, codeOf };

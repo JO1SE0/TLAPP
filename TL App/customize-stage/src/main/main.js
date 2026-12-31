@@ -3367,6 +3367,10 @@ handle('admin:person', async (_e, name) => {
   return admin.readPerson(name);
 });
 handle('admin:security', async () => admin.readSecurity(await updater.official().catch(() => ({}))));
+handle('admin:stats', async () => {
+  if (!access.isCaptain()) throw new Error('Sólo el admin puede hacer esto.');
+  return diag.readStats();
+});
 handle('admin:rules', (_e, closed) => admin.rulesText(closed === true));
 handle('admin:clear-attempts', async () => { await admin.clearAttempts(); return true; });
 // Para el punto rojo del botón: lo que está pendiente, sin abrir el panel.

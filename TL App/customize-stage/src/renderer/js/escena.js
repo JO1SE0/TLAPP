@@ -15,7 +15,11 @@
     ajustes: ['ondas', [.62, 1.25], .82, 0], rendimiento: ['ondas', [.62, 1.25], .82, 0], cuenta: ['ondas', [.62, 1.25], .82, 0],
     hostear: ['gotas', 0, .95, 0], replays: ['horizonte', 0, .9, 1], informes: ['horizonte', 0, .9, 0]
   };
-  const TITLE = [['.hxtitle', 'vidrio'], ['.hxmh h1', 'ondas'], ['.app[data-view="aspecto"] .hxptitle', 'cromo'], ['.app:not([data-view="aspecto"]) .hxptitle', 'blur'],
+  /* El panel del admin: un fondo y un efecto por pantalla. */
+  const ADM = { inicio: 'horizonte', usuarios: 'cortinas', rendimiento: 'ondas', claves: 'gotas', avisos: 'horizonte', seguridad: 'cortinas', historial: 'ondas' };
+  const AFX = { inicio: 'cromo', usuarios: 'vidrio', rendimiento: 'estela', claves: 'persiana', avisos: 'ola', seguridad: 'blur', historial: 'ondas' };
+  const TITLE = [...Object.keys(AFX).map((k) => [`.adm[data-tab="${k}"] .adm__t`, AFX[k], { keep: false }]), ['.adm .num', 'cromo', { shine: true, keep: false }], ['.adm__n', 'cromo', { shine: true, keep: false }],
+    ['.hxtitle', 'vidrio'], ['.hxmh h1', 'ondas'], ['.app[data-view="aspecto"] .hxptitle', 'cromo'], ['.app:not([data-view="aspecto"]) .hxptitle', 'blur'],
     ['.page[data-page="hostear"] .club__title', 'estela'], ['.page[data-page="replays"] .pagehead h1', 'persiana'], ['.page[data-page="informes"] .club__title', 'ola'],
     ['.hxsg__t', 'halo'], ['.hxgo', 'halo'], ['.hxjoin__title', 'vidrio'], ['#profileName', 'cromo', { shine: true, fit: 26 }], ['.hxj__d', 'cromonegro', { sweep: false }], ['.hxnums b', 'ola', { sweep: false, keep: false }]];
   let bg = null, themed = '', intro = false, away = false;
@@ -61,11 +65,13 @@
     if (st) { sign($('#startForm')); sign(document.querySelector('.gate:not(.notice) .gate__card')); }
     const pm = $('#profileModal'), prof = !!pm && !pm.hidden && D.stage !== 'game';
     if (prof) D.profile = '1'; else delete D.profile;
+    const ab = $('.adm'), adm = !!ab && D.stage !== 'game'; if (adm) D.admin = '1'; else delete D.admin;
     A.C.rich = st || prof || intro; A.rest(D.stage === 'game' && !st);
-    const show = st || prof || (D.stage !== 'game' && (on() || v !== 'play') && !(user && !D.joining));
+    const show = st || prof || adm || (D.stage !== 'game' && (on() || v !== 'play') && !(user && !D.joining));
     let [scene, oc, dim, stars] = SCENE[prof ? 'perfil' : st ? 'start' : v] || SCENE.play;
+    if (adm && !prof) { scene = ADM[ab.dataset.tab] || 'horizonte'; oc = [.92, .1]; dim = .85; stars = 0; }
     // El fondo que eligió en su perfil: ahí siempre, y en el resto si lo pidió.
-    const [own, all] = (D.scene || '').split('|'); if (own && (prof || (all && !st))) { scene = own; if (prof || own === 'ondas') oc = prof ? [.22, .5] : [.9, .12]; }
+    const [own, all] = (D.scene || '').split('|'); if (own && (prof || (all && !st && !adm))) { scene = own; if (prof || own === 'ondas') oc = prof ? [.22, .5] : [.9, .12]; }
     A.setStill(D.animations === 'off' || D.aurabg === 'off');
     if (!intro) bg.set({ off: !show, scene, oc: oc || [.5, .5], dim, stars: !!stars && (!user || prof), io: [.5, 9, 1, 0] });
     if (show || st) for (const [q, fx, o] of TITLE) for (const n of document.querySelectorAll(q)) if (n.offsetWidth) A.text(n, fx, o);

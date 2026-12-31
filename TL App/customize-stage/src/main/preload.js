@@ -204,6 +204,8 @@ contextBridge.exposeInMainWorld('tvm', {
     person: (name) => call('admin:person', name),
     clearAttempts: () => call('admin:clear-attempts'),
     security: () => call('admin:security'),
+    /** FPS, uso y errores de cada uno, hasta 21 días. */
+    stats: () => call('admin:stats'),
     rules: (closed) => call('admin:rules', closed === true),
     pending: () => call('admin:pending'),
     /** El admin me sacó: `cb({ mode: 'room' | 'app', why })`. */
