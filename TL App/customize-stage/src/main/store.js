@@ -524,18 +524,18 @@ const DEFAULTS = {
     /** Cuánto clima (0.2–1). */
     pitchWeatherAmount: 0.6,
     /** Marcador de piso en cada mitad: `none` · `white` · `team`. */
-    pitchScore: 'team',
+    pitchScore: 'white',
     /** Opacidad del marcador de piso. */
     pitchScoreOpacity: 0.16,
-    /** Estilo del cartel: `ring` · `solid` · `outline` · `neon` · `badge` · `3d`. */
-    pitchScoreStyle: 'ring',
+    /** Estilo del cartel: `cancha` (el número grande y tenue) · `ring` · `solid` · `outline` · `neon` · `badge` · `3d`. */
+    pitchScoreStyle: 'cancha',
     /** Tipografía: `default` · `impact` · `mono` · `serif` · `round` · `outfit`. */
     pitchScoreFont: 'default',
     /** Tamaño (0.5–1.6) y distancia al medio (0.25–0.8 de media cancha). */
     pitchScoreSize: 1,
     pitchScorePos: 0.5,
     /** `kickoff` (sólo en el saque) o `always` (queda tenue durante el juego). */
-    pitchScoreMode: 'kickoff',
+    pitchScoreMode: 'always',
     /** Entrada: `rise` · `zoom` · `slide` · `drop`. */
     pitchScoreAnim: 'rise',
     /** Anillo y rayitas al convertir. */
@@ -984,10 +984,16 @@ function migrate(stored) {
     next.appearance = { ...next.appearance, layout: 'haxtral', theme: 'haxtral', sparks: false, roomRows: 'normal' };
   }
 
+  // v38: el marcador en el piso pasa a ser el número grande y tenue, siempre a la vista. Quien
+  // había elegido otro estilo o lo tenía apagado se queda como estaba.
+  if (!(next.version >= 38) && next.visual && (!next.visual.pitchScoreStyle || next.visual.pitchScoreStyle === 'ring')) {
+    next.visual = { ...next.visual, pitchScoreStyle: 'cancha', pitchScoreMode: 'always', ...(next.visual.pitchScore === 'team' ? { pitchScore: 'white' } : {}) };
+  }
+
   // El cartel y el resumen al terminar el partido se sacaron.
   if (next.pitch) { delete next.pitch.matchSummary; delete next.pitch.matchFull; }
 
-  next.version = 37;
+  next.version = 38;
   return next;
 }
 

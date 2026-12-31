@@ -10,18 +10,18 @@
   const $ = (q) => document.querySelector(q);
   const say = (es, e) => (typeof isEn === 'function' && isEn() ? e : es);
   /* pantalla: fondo, desde dónde salen las ondas, cuánta luz y si lleva estrellas */
+  /*
+   * El efecto fuerte es de los momentos: la entrada, conectando, el perfil y el gol. Donde se lee y se
+   * elige, el mismo fondo va apagado, sin estrellas, y los títulos son letra clara (ver aura.css).
+   */
   const SCENE = {
-    perfil: ['horizonte', 0, 1, 1], start: ['telas', 0, 1, 1], play: ['cortinas', 0, 1, 1], musica: ['ondas', [.17, .42], .82, 0], aspecto: ['ondas', [.9, .12], .82, 0],
-    ajustes: ['ondas', [.62, 1.25], .82, 0], rendimiento: ['ondas', [.62, 1.25], .82, 0], cuenta: ['ondas', [.62, 1.25], .82, 0],
-    hostear: ['gotas', 0, .95, 0], replays: ['horizonte', 0, .9, 1], informes: ['horizonte', 0, .9, 0]
+    perfil: ['horizonte', 0, .8, 1], start: ['telas', 0, 1, 1], join: ['cortinas', 0, .9, 1], play: ['cortinas', 0, .46], musica: ['ondas', [.17, .42], .5], aspecto: ['ondas', [.9, .12], .42],
+    ajustes: ['ondas', [.62, 1.25], .42], rendimiento: ['ondas', [.62, 1.25], .42], cuenta: ['ondas', [.62, 1.25], .42],
+    hostear: ['gotas', 0, .46], replays: ['horizonte', 0, .46], informes: ['horizonte', 0, .46]
   };
-  /* El panel del admin: un fondo y un efecto por pantalla. */
+  /* El panel del admin: un fondo por pantalla. */
   const ADM = { inicio: 'horizonte', usuarios: 'cortinas', rendimiento: 'ondas', claves: 'gotas', avisos: 'horizonte', seguridad: 'cortinas', historial: 'ondas' };
-  const AFX = { inicio: 'cromo', usuarios: 'vidrio', rendimiento: 'estela', claves: 'persiana', avisos: 'ola', seguridad: 'blur', historial: 'ondas' };
-  const TITLE = [...Object.keys(AFX).map((k) => [`.adm[data-tab="${k}"] .adm__t`, AFX[k], { keep: false }]), ['.adm .num', 'cromo', { shine: true, keep: false }], ['.adm__n', 'cromo', { shine: true, keep: false }],
-    ['.hxtitle', 'vidrio'], ['.hxmh h1', 'ondas'], ['.app[data-view="aspecto"] .hxptitle', 'cromo'], ['.app:not([data-view="aspecto"]) .hxptitle', 'blur'],
-    ['.page[data-page="hostear"] .club__title', 'estela'], ['.page[data-page="replays"] .pagehead h1', 'persiana'], ['.page[data-page="informes"] .club__title', 'ola'],
-    ['.hxsg__t', 'halo'], ['.hxgo', 'halo'], ['.hxjoin__title', 'vidrio'], ['#profileName', 'cromo', { shine: true, fit: 26 }], ['.hxj__d', 'cromonegro', { sweep: false }], ['.hxnums b', 'ola', { sweep: false, keep: false }]];
+  const TITLE = [['.hxsg__t', 'halo'], ['.hxgo', 'halo'], ['.hxjoin__title', 'vidrio'], ['#profileName', 'cromo', { shine: true, fit: 26 }], ['.hxj__d', 'cromonegro', { sweep: false }]];
   let bg = null, themed = '', intro = false, away = false;
 
   const front = () => { const s = $('#startScreen'); return !!(s && !s.hidden) || !!document.querySelector('.gate:not(.notice):not([hidden])'); };
@@ -36,14 +36,14 @@
     A.theme({ accent: hex, home: D.theme === 'haxtral', light });
     const T = A.tone, put = (o) => { for (const k in o) root.style.setProperty(`--au-${k}`, o[k]); };
     put({
-      cta: `radial-gradient(70% 130% at 22% 0%, ${T('#fff3e6')}, transparent 70%), linear-gradient(100deg, ${T('#f3c9f2')}, ${T('#a98bff')} 62%, ${T('#7d8bff')})`, ctax: T('#160a30'),
-      fill: `linear-gradient(90deg, ${T('#ff9ad5')}, ${T('#a98bff')})`, a: T('#cdb0ff'), b: T('#ff9ad5'), ball: T('#12091f')
+      cta: `linear-gradient(100deg, ${T('#e3c4f6')}, ${T('#ab90ff')} 58%, ${T('#8f8cff')})`, ctax: T('#160a30'),
+      on: T('#a98bff', light ? .24 : .3), fill: `linear-gradient(90deg, ${T('#8f7cf0')}, ${T('#b79fff')})`, a: T('#cdb0ff'), b: T('#ff9ad5'), ball: T('#12091f')
     });
     if (light) root.style.removeProperty('--hx-v'); else root.style.setProperty('--hx-v', T('#0c051c').replace(/[^\d,]/g, '').replace(/,/g, ' '));
     put(light ? {
-      gl: 'linear-gradient(180deg, rgb(255 255 255 / 86%), rgb(255 255 255 / 92%))', line: 'rgb(20 10 38 / 9%)', in: 'rgb(20 10 38 / 7%)', in2: 'rgb(20 10 38 / 13%)', rail: 'rgb(255 255 255 / 72%)', base: '#f4f2f9', row: 'linear-gradient(90deg, rgb(20 10 38 / 12%), rgb(20 10 38 / 5%))', veil: 'rgb(244 242 249 / 80%)', solid: '#ffffff'
+      gl: 'linear-gradient(180deg, rgb(255 255 255 / 86%), rgb(255 255 255 / 92%))', line: 'rgb(20 10 38 / 9%)', in: 'rgb(20 10 38 / 7%)', in2: 'rgb(20 10 38 / 13%)', rail: 'rgb(255 255 255 / 72%)', base: '#f4f2f9', row: 'linear-gradient(90deg, rgb(20 10 38 / 12%), rgb(20 10 38 / 5%))', veil: 'rgb(244 242 249 / 80%)', solid: '#ffffff', art: T('#7a5fd0'), art0: T('#4b3a8a')
     } : {
-      gl: `linear-gradient(180deg, ${T('#1a1232', .86)}, ${T('#0c0819', .93)})`, line: T('#e2ceff', .13), in: 'rgb(255 255 255 / 9%)', in2: 'rgb(255 255 255 / 17%)', rail: `linear-gradient(180deg, ${T('#1a1232', .62)}, ${T('#0c0819', .74)})`, base: T('#05030c'), row: `linear-gradient(90deg, ${T('#a98bff', .36)}, ${T('#f3c9f2', .13)})`, veil: T('#080414', .72), solid: T('#181029')
+      gl: `linear-gradient(180deg, ${T('#1a1232', .86)}, ${T('#0c0819', .93)})`, line: T('#e2ceff', .13), in: 'rgb(255 255 255 / 9%)', in2: 'rgb(255 255 255 / 17%)', rail: `linear-gradient(180deg, ${T('#1a1232', .62)}, ${T('#0c0819', .74)})`, base: T('#05030c'), row: `linear-gradient(90deg, ${T('#a98bff', .36)}, ${T('#f3c9f2', .13)})`, veil: T('#080414', .72), solid: T('#181029'), art: T('#3a2670'), art0: T('#181029')
     });
   }
 
@@ -66,10 +66,11 @@
     const pm = $('#profileModal'), prof = !!pm && !pm.hidden && D.stage !== 'game';
     if (prof) D.profile = '1'; else delete D.profile;
     const ab = $('.adm'), adm = !!ab && D.stage !== 'game'; if (adm) D.admin = '1'; else delete D.admin;
-    A.C.rich = st || prof || intro; A.rest(D.stage === 'game' && !st);
+    A.C.rich = st || prof || intro; A.C.calm = !(A.C.rich || D.joining); A.rest(D.stage === 'game' && !st);
     const show = st || prof || adm || (D.stage !== 'game' && (on() || v !== 'play') && !(user && !D.joining));
-    let [scene, oc, dim, stars] = SCENE[prof ? 'perfil' : st ? 'start' : v] || SCENE.play;
-    if (adm && !prof) { scene = ADM[ab.dataset.tab] || 'horizonte'; oc = [.92, .1]; dim = .85; stars = 0; }
+    let [scene, oc, dim, stars] = SCENE[prof ? 'perfil' : st ? 'start' : D.joining ? 'join' : v] || SCENE.play;
+    if (adm && !prof) { scene = ADM[ab.dataset.tab] || 'horizonte'; oc = [.92, .1]; dim = .42; stars = 0; }
+    if (st || prof || intro || D.joining) delete D.calm; else D.calm = '1';
     // El fondo que eligió en su perfil: ahí siempre, y en el resto si lo pidió.
     const [own, all] = (D.scene || '').split('|'); if (own && (prof || (all && !st && !adm))) { scene = own; if (prof || own === 'ondas') oc = prof ? [.22, .5] : [.9, .12]; }
     A.setStill(D.animations === 'off' || D.aurabg === 'off');

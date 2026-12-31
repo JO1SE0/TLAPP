@@ -12,7 +12,7 @@
 .aubg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--au-base, #05030c); }
 .aubg canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .aubg__g { position: absolute; inset: 0; }
-html[data-scheme="light"] .aubg__g { opacity: .45; }
+html[data-scheme="light"] .aubg__g { opacity: .45; } html[data-calm] .aubg__g { opacity: .4; }
 .aubg__s { display: none; position: absolute; inset: 0; } .aubg.is-stars .aubg__s { display: block; } html[data-scheme="light"] .aubg__s { display: none !important; }
 .aubg__s i { position: absolute; background: #fff3fb; will-change: transform, opacity; clip-path: polygon(50% 0, 53.5% 41%, 59% 46.5%, 100% 50%, 59% 53.5%, 53.5% 59%, 50% 100%, 46.5% 59%, 41% 53.5%, 0 50%, 41% 46.5%, 46.5% 41%); }
 #app { position: relative; z-index: 1; }
@@ -53,10 +53,10 @@ html[data-animations="off"]:not(#_#_#_) #app { transition: none; }
 
 /* ══ Barra, menú y música ══ */
 html[data-layout="haxtral"]:not(#_#_#_) .topbar :is(.linkbar, .toplast, .topchip) { background: rgb(var(--hx-v) / 58%); }
-html[data-layout="haxtral"]:not(#_#_#_) .topbar .gametab.is-active { background: var(--au-cta); color: var(--au-ctax); }
+html[data-layout="haxtral"]:not(#_#_#_) .topbar .gametab.is-active { background: var(--au-on); color: var(--hx-tx); }
 html[data-layout="haxtral"]:not(#_#_#_) .app:not([data-stage="game"]):not([data-view="zz"]) .rail { border-radius: 20px; background: var(--au-gl); box-shadow: var(--au-sh); }
 html[data-layout="haxtral"]:not(#_#_#_) .rail .railitem { border-radius: 13px; }
-html[data-layout="haxtral"]:not(#_#_#_) .app:not([data-stage="game"]):not([data-view="zz"]) .rail .railitem.is-active { background: var(--au-cta) !important; color: var(--au-ctax); }
+html[data-layout="haxtral"]:not(#_#_#_) .app:not([data-stage="game"]):not([data-view="zz"]) .rail .railitem.is-active { background: var(--au-on) !important; color: var(--hx-tx); }
 html[data-layout="haxtral"]:not(#_#_#_) .hxmus { left: 12px; right: 12px; bottom: 12px; height: calc(var(--hx-mus) - 8px); border-radius: 20px; background: var(--au-gl); box-shadow: var(--au-sh); }
 html[data-layout="haxtral"]:not(#_#_#_) { --hx-mus: 76px; }
 html[data-layout="haxtral"]:not(#_#_#_) .app[data-view="play"]:not([data-stage="game"]):not([data-view="zz"]) .rail { bottom: calc(var(--hx-mus) + 14px); }
@@ -85,7 +85,7 @@ html[data-layout="haxtral"]:not(#_#_#_) .rrow__btn { border-radius: 11px; } html
 html[data-layout="haxtral"]:not(#_#_#_) .rrow__btn--go { background: var(--au-cta); color: var(--au-ctax); font: 800 13px/1 var(--unb); letter-spacing: -.02em; } html[data-layout="haxtral"]:not(#_#_#_) .rrow__btn--go:hover { filter: brightness(1.08); }
 html[data-layout="haxtral"]:not(#_#_#_) .rrow__fav.is-on { color: var(--au-a) !important; }
 html[data-layout="haxtral"]:not(#_#_#_) .hxpop { border-radius: 18px; background: var(--au-solid); box-shadow: var(--au-sh), 0 18px 44px rgb(2 0 12 / 55%); }
-html[data-layout="haxtral"]:not(#_#_#_) .hxpop :is(.filterchip, .sortselect, .roomviewbtn) { background-color: var(--au-in); border-radius: 11px; } html[data-layout="haxtral"]:not(#_#_#_) .hxpop .roomviewbtn.is-on { background: var(--au-cta); color: var(--au-ctax); }
+html[data-layout="haxtral"]:not(#_#_#_) .hxpop :is(.filterchip, .sortselect, .roomviewbtn) { background-color: var(--au-in); border-radius: 11px; } html[data-layout="haxtral"]:not(#_#_#_) .hxpop .roomviewbtn.is-on { background: var(--au-on); color: var(--hx-tx); }
 html[data-layout="haxtral"]:not(#_#_#_) .hsb--go { background: var(--au-cta); color: var(--au-ctax); font: 800 14px/1 var(--unb); letter-spacing: -.02em; }
 @media (max-width: 1120px) { html[data-layout="haxtral"]:not(#_#_#_) .hxtitle { font-size: 34px; } }
 
@@ -121,7 +121,7 @@ html:not(#_#_#_) .hxptitle { grid-column: 1 / -1; justify-self: start; font: 800
 html:not(#_#_#_) .app[data-view="aspecto"] .hxptitle { font-family: var(--dela); font-weight: 400; letter-spacing: -.02em; }
 html:not(#_#_#_) .panel[data-nav="on"] .pnav__list { grid-row: 2 / 4; } html:not(#_#_#_) .hxcat { grid-row: 2; align-self: start; margin-top: 4px; } html:not(#_#_#_) .panel[data-nav="on"] .panel__pages { grid-row: 3; } html:not(#_#_#_) #pv { grid-row: 2 / 4; }
 html:not(#_#_#_) .panel[data-nav="on"] .panel__close { top: 24px; }
-html:not(#_#_#_) .hxcat__ic { background: var(--au-cta); color: var(--au-ctax); } html:not(#_#_#_) .hxg__b.is-on .hxg__ic { background: var(--au-cta); }
+html:not(#_#_#_) .hxcat__ic { background: var(--au-on); color: var(--au-a); } html:not(#_#_#_) .hxg__b.is-on .hxg__ic { background: var(--au-on); color: var(--au-a); }
 html:not(#_#_#_) :is(.pnav__search, .panel__close, .mus__close) { background: rgb(var(--hx-v) / 60%); }
 @media (max-width: 1240px) { html:not(#_#_#_) .hxptitle { font-size: 38px; } }
 
@@ -212,7 +212,7 @@ html:not(#_#_#_#_) .profile #profileLookEdit { display: none; } .hxed { display:
 html:not(#_#_#_#_) .is-edit .hxed { grid-column: 1 / -1; display: flex; flex-direction: column; height: 262px; margin-top: 16px; }
 html:not(#_#_#_#_) .hxed__tabs { display: flex; gap: 4px; align-self: flex-start; padding: 4px; margin-bottom: 16px; border-radius: 15px; background: rgb(var(--hx-v) / 62%); }
 html:not(#_#_#_#_) :is(.hxed__tabs, .hxed__seg) button { height: 34px; padding: 0 16px; border: 0; border-radius: 11px; background: none; color: var(--hx-t2); font: 700 14px/1 inherit; font-family: inherit; }
-html:not(#_#_#_#_) :is(.hxed__tabs, .hxed__seg) button:hover { color: var(--hx-tx); } html:not(#_#_#_#_) .hxed__tabs button[aria-selected="true"], html:not(#_#_#_#_) .hxed__seg button.is-on { background: var(--au-cta); color: var(--au-ctax); }
+html:not(#_#_#_#_) :is(.hxed__tabs, .hxed__seg) button:hover { color: var(--hx-tx); } html:not(#_#_#_#_) .hxed__tabs button[aria-selected="true"], html:not(#_#_#_#_) .hxed__seg button.is-on { background: var(--au-on); color: var(--hx-tx); }
 html:not(#_#_#_#_) .hxed__p { min-height: 0; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; } html:not(#_#_#_#_) .hxed__p[hidden] { display: none; }
 html:not(#_#_#_#_) .hxed #profileGradients { display: grid; grid-template-columns: repeat(8, 52px); gap: 9px; margin: 0; } html:not(#_#_#_#_) .hxed .gradients__item { width: 52px; height: 40px; border: 0; border-radius: 12px; }
 html:not(#_#_#_#_) .hxed :is(.gradients__item, .hxed__sc > :first-child, .hxed__dot i) { box-shadow: 0 0 0 0 transparent; transition: box-shadow .15s, transform .15s var(--hx-out); } html:not(#_#_#_#_) .hxed .gradients__item.is-on, html:not(#_#_#_#_) .hxed :is(.hxed__sc, .hxed__dot).is-on > :first-child { box-shadow: 0 0 0 2px var(--au-base), 0 0 0 4px var(--hx-tx); }
@@ -239,3 +239,20 @@ html:not(#_#_#_#_) :is(.crop__eyebrow, .crop__label) { font-size: 13px; font-wei
 html:not(#_#_#_#_) .crop__actions { display: flex; flex-wrap: nowrap; gap: 8px; } html:not(#_#_#_#_) .crop__actions .btn { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; }
 /* Ventana chica: el título de Música no se mete en la lista de al lado. */
 @media (max-width: 1180px) { html:not(#_#_#_#_) .hxmh h1 { font-size: 32px; } html:not(#_#_#_#_) .hxmh { gap: 10px; } html:not(#_#_#_#_) .hxmh button { padding: 0 9px; font-size: 13px; } }
+
+/* ── Calma: los títulos de trabajo son letra clara con un degradado quieto; se leen de una ── */
+html:not([data-scheme="light"]):not(#_#_#_#_#_) :is(.hxtitle, .hxptitle, .hxmh h1, .club__title, .pagehead h1, .adm__t) { background: linear-gradient(180deg, #fff 38%, var(--au-a)) no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
+/* Lo elegido se marca con un velo del color, no con otro botón brillante: el degradado queda para la acción principal. */
+html:not(#_#_#_#_) :is(.panel .chip.is-active, .hxsizes button[aria-pressed="true"], .hsb.is-on, .rrow__btn.is-on, #pv .pv__cmp.is-on, .hxq__b.is-on) { background: var(--au-on) !important; color: var(--hx-tx) !important; }
+html:not(#_#_#_#_) .panel .chips > .chip:is(.is-active, .is-on)::before, html:not(#_#_#_#_) .page[data-page="musica"] :is(.seg, .mus__srcsw) > button.is-on::before { background: var(--au-on); }
+html:not(#_#_#_#_) :is(.panel .chips > .chip:is(.is-active, .is-on), .page[data-page="musica"] :is(.seg, .mus__srcsw) > button.is-on) { color: var(--hx-tx) !important; }
+/* Con una o dos líneas de texto, la muestra de cada tema queda a la misma altura. */
+html:not(#_#_#_#_) .themecard { align-content: start; justify-content: flex-start; vertical-align: top; }
+/* En los temas claros el ícono de cada parte va en el color fuerte: el lavanda no se veía. */
+html[data-scheme="light"]:not(#_#_#_#_) :is(.hxcat__ic, .hxg__b.is-on .hxg__ic) { color: var(--accent); }
+/* Las franjas de las ventanas: el dibujo sobre un tono apagado que se funde con la ventana, no un bloque violeta. */
+html:not(#_#_#_#_) :is(.hxwin__art, .hxart) { background: linear-gradient(180deg, var(--au-art), var(--au-art0)); }
+html:not(#_#_#_#_) .hxwin.is-red .hxwin__art { background: linear-gradient(180deg, #5a2338, var(--au-art0)); }
+html:not(#_#_#_#_) :is(.modal__card h2, .hxwin__card h2) { font: 800 19px/1.25 var(--unb); letter-spacing: -.04em; }
+/* El cartelito de zoom y giro va siempre sobre fondo oscuro: con un tema claro el texto quedaba tapado. */
+html:not(#_#_#_#_) .crop__hud, html:not(#_#_#_#_) .crop__hud span { color: #fff; } html:not(#_#_#_#_) .crop__hud { background: rgb(12 8 25 / 82%); }

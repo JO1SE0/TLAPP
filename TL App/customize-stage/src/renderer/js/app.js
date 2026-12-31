@@ -11559,14 +11559,14 @@ const LOOK_SECTIONS = {
     // Prendido o apagado con un interruptor: antes se apagaba eligiendo «Como viene» en la lista y no se entendía.
     { key: 'pitchScore', type: 'onoff', on: 'team', off: 'none', label: 'look.pitchScore', desc: 'look.pitchScoreHelp' },
     { key: 'pitchScore', type: 'select', label: 'look.psColor', options: [['team', 'look.ps.team'], ['white', 'look.ps.white']], showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
-    { key: 'pitchScoreStyle', type: 'select', label: 'look.psStyle', options: [['ring', 'look.pss.ring'], ['solid', 'look.pss.solid'], ['outline', 'look.pss.outline'], ['neon', 'look.pss.neon'], ['badge', 'look.pss.badge'], ['3d', 'look.pss.3d']], showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
+    { key: 'pitchScoreStyle', type: 'select', label: 'look.psStyle', options: [['cancha', 'look.pss.cancha'], ['ring', 'look.pss.ring'], ['solid', 'look.pss.solid'], ['outline', 'look.pss.outline'], ['neon', 'look.pss.neon'], ['badge', 'look.pss.badge'], ['3d', 'look.pss.3d']], showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
     { key: 'pitchScoreFont', type: 'select', label: 'look.psFont', options: [['default', 'look.font.default'], ['impact', 'look.font.impact'], ['outfit', 'look.psf.black'], ['round', 'look.font.round'], ['mono', 'look.font.mono'], ['serif', 'look.font.serif']], showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
     { key: 'pitchScoreSize', type: 'range', label: 'look.psSize', min: 0.5, max: 1.6, step: 0.05, showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
     { key: 'pitchScorePos', type: 'range', label: 'look.psPos', desc: 'look.psPosHelp', min: 0.25, max: 0.8, step: 0.01, showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
     { key: 'pitchScoreOpacity', type: 'range', label: 'look.pitchScoreOpacity', min: 0.06, max: 0.7, step: 0.01, showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
     { key: 'pitchScoreMode', type: 'select', label: 'look.psMode', desc: 'look.psModeHelp', options: [['kickoff', 'look.psm.kickoff'], ['always', 'look.psm.always']], showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
-    { key: 'pitchScoreAnim', type: 'select', label: 'look.psAnim', options: [['rise', 'look.psa.rise'], ['zoom', 'look.psa.zoom'], ['slide', 'look.psa.slide'], ['drop', 'look.psa.drop']], showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
-    { key: 'pitchScoreBurst', type: 'switch', label: 'look.psBurst', desc: 'look.psBurstHelp', showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
+    { key: 'pitchScoreAnim', type: 'select', label: 'look.psAnim', options: [['rise', 'look.psa.rise'], ['zoom', 'look.psa.zoom'], ['slide', 'look.psa.slide'], ['drop', 'look.psa.drop']], showIf: (v) => v.pitchScore && v.pitchScore !== 'none' && v.pitchScoreStyle && v.pitchScoreStyle !== 'cancha' },
+    { key: 'pitchScoreBurst', type: 'switch', label: 'look.psBurst', desc: 'look.psBurstHelp', showIf: (v) => v.pitchScore && v.pitchScore !== 'none' && v.pitchScoreStyle && v.pitchScoreStyle !== 'cancha' },
     { key: 'pitchScoreColorR', type: 'color', label: 'look.psColorR', desc: 'look.psColorHelp', showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
     { key: 'pitchScoreColorB', type: 'color', label: 'look.psColorB', showIf: (v) => v.pitchScore && v.pitchScore !== 'none' },
     { type: 'reset', key: '_scoreReset', label: 'look.resetScore', keys: ['pitchScore', 'pitchScoreOpacity', 'pitchScoreStyle', 'pitchScoreFont', 'pitchScoreSize', 'pitchScorePos', 'pitchScoreMode', 'pitchScoreAnim', 'pitchScoreBurst', 'pitchScoreColorR', 'pitchScoreColorB'] }
@@ -11641,7 +11641,7 @@ const LOOK_SECTIONS = {
 };
 
 const LOOK_DEFAULTS = {
-  texture: 'none', pitchLight: 'none', pitchBright: 1, pitchContrast: 1, ownRingColor: '', ownRingAlpha: 0.3, ownRingRadius: 25, ownRingSoft: 0, pitchWeather: 'none', pitchWeatherAmount: 0.6, pitchScore: 'team', pitchScoreOpacity: 0.16, pitchScoreStyle: 'ring', pitchScoreFont: 'default', pitchScoreSize: 1, pitchScorePos: 0.5, pitchScoreMode: 'kickoff', pitchScoreAnim: 'rise', pitchScoreBurst: true, pitchScoreColorR: '', pitchScoreColorB: '', softShadows: false, crest: false, crestOpacity: 0.18, crestSize: 0.45, lineColor: '', postColor: '', postStyle: 'default',
+  texture: 'none', pitchLight: 'none', pitchBright: 1, pitchContrast: 1, ownRingColor: '', ownRingAlpha: 0.3, ownRingRadius: 25, ownRingSoft: 0, pitchWeather: 'none', pitchWeatherAmount: 0.6, pitchScore: 'white', pitchScoreOpacity: 0.16, pitchScoreStyle: 'cancha', pitchScoreFont: 'default', pitchScoreSize: 1, pitchScorePos: 0.5, pitchScoreMode: 'always', pitchScoreAnim: 'rise', pitchScoreBurst: true, pitchScoreColorR: '', pitchScoreColorB: '', softShadows: false, crest: false, crestOpacity: 0.18, crestSize: 0.45, lineColor: '', postColor: '', postStyle: 'default',
   discStyle: 'default', ballStyle: 'default', ballAura: true, ballTrail: true, ballTrailLen: 1, ballFx: 1, ballColor: '', lineGlow: false, discOutline: '', ballOutline: '', ringStyle: 'default', ringColor: '',
   selfTrail: false, selfTrailColor: '', teamColors: 'room', teamRed: '#e0b04a', teamBlue: '#9aa3b5', teamKeepKits: false, nameScale: 1, nameColor: '', nameOutline: false, nameFont: 'default',
   chatScale: 1, chatBg: -1, chatFont: 'default', chatOpacity: 1, statsOpacity: 1, statsStyle: 'default', menuBg: 'none'

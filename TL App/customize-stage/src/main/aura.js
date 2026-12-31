@@ -56,7 +56,7 @@ vec3 scene(float m,vec2 p,float a){float T=t*.028;vec2 c=vec2(p.x-a*.5,p.y-.5);v
  return col+vec3(.7,.5,1.)*rg*.2;}
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R.y;float a=R.x/R.y;vec3 col=mx>.001?scene(mode,p,a):vec3(0.);if(mx<.999)col=mix(scene(m0,p,a),col,mx);
  if(io.y<3.){vec2 q=p-vec2(a*.5,io.x);float d=length(q),an=atan(q.y,q.x),b=s2(vec2(cos(an),sin(an))*1.4+vec2(t*.5,-t*.3)),e=d-io.y-(b-.5)*(.05+io.y*.16);float hl=exp(-abs(e)*(e>0.?mix(11.,4.6,b):mix(20.,9.,b)))*io.w;vec3 H=night(clamp(hl,0.,1.));col=mix(H,max(col*io.z,H),smoothstep(.04,-.3,e));}
- col=clamp(HM*col,0.,1.);if(lt>.5){float X=max(col.r,max(col.g,col.b));col=mix(vec3(.957,.95,.975),col/(X+.001)*.42+.56,smoothstep(.12,.95,X)*.85);}else col*=dim;col+=(h(gl_FragCoord.xy)-.5)*.012;
+ col*=mix(vec3(.74,.6,1.),vec3(1.),smoothstep(.5,.8,dim));col=clamp(HM*col,0.,1.);if(lt>.5){float X=max(col.r,max(col.g,col.b));col=mix(vec3(.957,.95,.975),col/(X+.001)*.42+.56,smoothstep(.12,.95,X)*.85);}else col*=dim;col+=(h(gl_FragCoord.xy)-.5)*.012;
  gl_FragColor=vec4(col,1);}`;
   const TS = `precision highp float;uniform vec2 R;uniform float t,mode,px,amp;uniform vec2 rv;uniform float sn;uniform mat3 HM;uniform float hx;uniform sampler2D M;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -159,9 +159,11 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
    * la mitad, un tercio, y al final quieto. Un tirón suelto no cuenta.
    */
   let late = 0, fr = 0;
+  /* Pantallas de trabajo: el fondo va a media velocidad y con la mitad de los cuadros. Entre uno y otro se mueve lo mismo que antes, así que se ve igual de parejo. */
+  const gap = (t) => Math.max(C.gap, C.calm && C.fast <= t ? 2 : 1);
   function judge(t) {
     if (!last || C.fast > t) return;
-    late = t - last > STEP * C.gap * 1.75 ? late + 1 : Math.max(0, late - .5);
+    late = t - last > STEP * gap(t) * 1.75 ? late + 1 : Math.max(0, late - .5);
     if (late > 90 / C.gap) { late = 0; if (C.gap < 3) C.gap += 1; else C.soft = C.lazy = true; }
   }
   C.gap = 1; C.rich = false;
@@ -171,14 +173,14 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     raf = 0;
     if (!C.force && (doc.hidden || !awake())) { last = 0; return; }
     C.force = false; judge(t);
-    const dt = last ? Math.min(.06, (t - last) / 1000) : .03; last = t; tk = TK(t); fr += 1; C.t += dt;
+    const dt = last ? Math.min(.06, (t - last) / 1000) : .03; last = t; tk = TK(t); fr += 1; C.t += C.calm ? dt * .5 : dt;
     for (const p of parts) p(t, dt);
     next();
   }
   function next() {
     if (raf || timer || !live()) return;
     // Con los FPS destrabados pedir cuadro tras cuadro serían miles por segundo: se espera al reloj.
-    const to = tk + C.gap;
+    const to = tk + gap(now());
     timer = win.setTimeout(() => { timer = 0; raf = win.requestAnimationFrame((x) => step(Math.max(x, to * STEP + .1))); }, Math.max(0, to * STEP - now()));
   }
   /** Algo cambió: se dibuja ya. Quieto o en marcha, da igual. */
@@ -204,7 +206,7 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     init();
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); U = null; });
     cv.addEventListener('webglcontextrestored', () => { init(); size(); });
-    const size = () => { const w = box.offsetWidth, h = box.offsetHeight; if (!w || !h) return; const q = Math.min(1, 560 / w); const W = Math.max(2, Math.round(w * q)), H = Math.max(2, Math.round(h * q)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; if (gl) gl.viewport(0, 0, W, H); } wake(); };
+    const size = () => { const w = box.offsetWidth, h = box.offsetHeight; if (!w || !h) return; const q = Math.min(1, 460 / w); const W = Math.max(2, Math.round(w * q)), H = Math.max(2, Math.round(h * q)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; if (gl) gl.viewport(0, 0, W, H); } wake(); };
     if (win.ResizeObserver) new win.ResizeObserver(size).observe(box);
     const draw = (t, dt) => {
       if (S.off || !U || !box.offsetWidth) return;
@@ -294,7 +296,7 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   }
   const free = (o) => { items.delete(o); if (o.host.anim && !o.host.isConnected) { o.host.anim.cancel(); floats.delete(o.host); } if (o.tex && tg) tg.deleteTexture(o.tex); };
   if (doc.fonts && doc.fonts.addEventListener) doc.fonts.addEventListener('loadingdone', () => { for (const o of items) { if (o.draw) o.tex = null; else if (!o.paths) o.font = ''; } wake(0, true); });
-  parts.add((t) => { for (const o of items) { if (o.idle || (o.sync && !o.sync())) continue; if (!o.host.isConnected) { if (!o.keep) free(o); continue; } if (o.once && o.done && o.k === dpr()) continue; const sh = o.shine && o.shine(t) > -1; if (o.beat && (sh || o.hot)) { o.hot = sh; o.beat(sh ? (o.shine(t) + .15) / 1.35 : 0); } if (o.done && slow(t) && !sh && !(o.sweep && t - o.born < 640) && fr % 2) continue; if (!o.cv.offsetWidth) continue; paint(o, t); } });
+  parts.add((t) => { for (const o of items) { if (o.idle || (o.sync && !o.sync())) continue; if (!o.host.isConnected) { if (!o.keep) free(o); continue; } if (o.once && o.done && o.k === dpr()) continue; const sh = o.shine && o.shine(t) > -1; if (o.beat && (sh || o.hot)) { o.hot = sh; o.beat(sh ? (o.shine(t) + .15) / 1.35 : 0); } if (o.done && slow(t) && !sh && !(o.sweep && t - o.born < 640) && fr % (C.calm ? 3 : 2)) continue; if (!o.cv.offsetWidth) continue; paint(o, t); } });
 
   /* La chapa chica de los menús: brilla cada tanto y ahí pega un latido. No flota sin parar: eso solo obliga a rearmar la pantalla 60 veces por segundo. */
   const chipShine = (t) => { const x = (t / 1000) % 5.2; return x < .95 ? -.15 + 1.35 * x / .95 : -9; };

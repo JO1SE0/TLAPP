@@ -499,6 +499,22 @@ ${src}
     await p.close();
   }
 
+  /* ── El marcador en el piso: dónde sale y dónde no ───────────── */
+  {
+    const code = between(read('main/game-preload.js'), 'const matchGeomCache', '/**\n * Las medidas de la cancha');
+    const geom = new Function('pitchBounds', `${code};return matchGeom`)(() => null);
+    const goal = (x, y = 64) => ({ a: { x, y: -y }, b: { x, y }, t: { id: 1 } });
+    const pts = [-370, 370].flatMap((x) => [-170, 170].map((y) => ({ a: { x, y }, r: 0.5 })));
+    const map = (name, goals) => ({ v: name, g: goals, p: pts });
+    const duel = (n, g) => { const r = geom(map(n, g)); return !!(r && r.duel); };
+    check('marcador en el piso: con un arco de cada lado', duel('Futsal x5', [goal(-370), goal(370)]));
+    check('marcador en el piso: sin arcos, con uno solo o con los dos del mismo lado no sale', !duel('Libre', []) && !duel('Tiros', [goal(370)]) && !duel('Penales', [goal(370), goal(360)]));
+    check('marcador en el piso: un arco sin boca no cuenta', !duel('Raro', [goal(-370, 0), goal(370, 0)]));
+    const tr = geom(map('Entrenamiento x3', [goal(-370), goal(370)]));
+    check('marcador en el piso: reconoce la cancha de entrenar', tr && tr.training && tr.duel);
+    check('marcador en el piso: en las de entrenar espera al primer gol', /geom\.duel && \(!geom\.training \|\| lastScore\.red \+ lastScore\.blue > 0\)/.test(read('main/game-preload.js')));
+  }
+
   /* ── El parche del juego (si hay un bundle a mano) ───────────── */
   const bundle = process.env.HB_BUNDLE;
   if (bundle && fs.existsSync(bundle)) {

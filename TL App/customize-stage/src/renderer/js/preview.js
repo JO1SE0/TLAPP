@@ -430,7 +430,7 @@
     /* ── Clima y marcador en el piso: los mismos dibujos del juego ──── */
     // Una foto quieta: el clima en un instante y el cartel entero (2 a 1).
     const wx = ['rain', 'storm', 'snow', 'fog', 'dust', 'leaves', 'embers', 'fireflies', 'blizzard'].includes(V.pitchWeather) ? V.pitchWeather : '';
-    const scoreTint = ['white', 'team'].includes(V.pitchScore) ? V.pitchScore : (V.pitchScore === undefined ? 'team' : '');
+    const scoreTint = ['white', 'team'].includes(V.pitchScore) ? V.pitchScore : (V.pitchScore === undefined ? 'white' : '');
     if (wx || scoreTint) {
       ctx.save();
       ctx.setTransform(world);
@@ -451,7 +451,7 @@
             still: true, now: 1, red: 2, blue: 1, hasBall: true, ballX: 0, ballY: 0,
             halfW: HALF_W, halfH: HALF_H, tint: scoreTint,
             opacity: num(V.pitchScoreOpacity, 0.06, 0.7, 0.16),
-            style: V.pitchScoreStyle || 'ring', font: V.pitchScoreFont || 'default',
+            style: V.pitchScoreStyle || 'cancha', zoom: 2, line: L.safeColor(V.lineColor) || '', font: V.pitchScoreFont || 'default',
             size: num(V.pitchScoreSize, 0.5, 1.6, 1), pos: num(V.pitchScorePos, 0.25, 0.8, 0.5),
             mode: 'always', anim: V.pitchScoreAnim || 'rise', burst: false,
             colorR: L.safeColor(V.pitchScoreColorR) || '', colorB: L.safeColor(V.pitchScoreColorB) || '',

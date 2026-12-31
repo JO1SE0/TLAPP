@@ -2502,6 +2502,60 @@ const MM_FONTS = {
   outfit: '"Segoe UI Black","Segoe UI","Arial Black",sans-serif'
 };
 
+/*
+ * Los números grandes, sin adornos: uno en cada mitad, del alto de la cancha que toque. Van siempre, así que
+ * no se escriben en cada cuadro: cada número se dibuja una vez en su propio lienzo y después sólo se apoya.
+ */
+const bigNums = new Map();
+let bigFont = '';
+function bigNum(doc, txt, fill, font, px) {
+  if (!bigFont && doc.fonts && doc.fonts.load) { bigFont = 'wait'; const done = () => { bigFont = 'ok'; bigNums.clear(); }; doc.fonts.load('800 40px Unbounded', '0123456789').then(done, done); }
+  const key = `${txt}|${fill}|${font}|${px}`;
+  let s = bigNums.get(key);
+  if (s) return s;
+  if (bigNums.size > 12) bigNums.clear();
+  const cv = doc.createElement('canvas'), f = `800 ${px}px ${font}`;
+  let c = cv.getContext('2d');
+  c.font = f;
+  const m = c.measureText(txt), up = m.actualBoundingBoxAscent || px * 0.72, low = Math.max(0, m.actualBoundingBoxDescent || 0), w = Math.max(1, Math.ceil(m.width));
+  cv.width = w + 4; cv.height = Math.ceil(up + low) + 4;
+  c = cv.getContext('2d');
+  c.font = f; c.fillStyle = fill; c.textBaseline = 'alphabetic'; c.fillText(txt, 2, 2 + up);
+  s = { cv, w: cv.width / px, h: cv.height / px };
+  bigNums.set(key, s);
+  return s;
+}
+function paintBigScore(ctx, o, now) {
+  const doc = ctx.canvas && ctx.canvas.ownerDocument;
+  if (!doc) return;
+  const font = o.font && o.font !== 'default' ? MM_FONTS[o.font] || MM_FONTS.default : `Unbounded,${MM_FONTS.default}`;
+  // El alto del número es media cancha y un poco más; en las angostas manda el ancho de la mitad.
+  const tall = Math.min(o.halfH * 1.12, o.halfW * 0.56) * (o.size > 0 ? o.size : 1), room = o.halfW * 0.56;
+  const px = Math.min(768, Math.max(128, Math.ceil(tall * (o.zoom || 1) / 0.72 / 128) * 128));
+  const side = (red) => {
+    const fill = (red ? o.colorR : o.colorB) || (o.tint === 'team' ? (red ? '#ff6b5e' : '#5fa6ff') : o.line || '#ffffff');
+    return { fill, now: bigNum(doc, String(red ? mm.shR : mm.shB), fill, font, px) };
+  };
+  const R = side(true), B = side(false), one = tall / 0.74;
+  // Los dos del mismo tamaño: si uno llega a dos cifras y no entra, se achican juntos.
+  const em = Math.min(one, room / Math.max(R.now.w, B.now.w));
+  const come = o.mode === 'always' || o.still ? 1 : easeOutCubic(mm.p), mir = o.mirrored ? -1 : 1, pos = (o.pos > 0 ? o.pos : 0.5) + 0.03;
+  ctx.save();
+  try {
+    for (const red of [true, false]) {
+      const s = red ? R : B, bump = red ? mm.bumpR : mm.bumpB, since = bump ? (now - bump) / 1000 : 9, prev = red ? mm.prevR : mm.prevB;
+      const base = Math.min(1, o.opacity * come * (1 + 1.5 * (since < 3 ? Math.exp(-since * 1.7) : 0)));
+      const put = (n, k, a) => { if (a <= 0.003) return; ctx.globalAlpha = a; const w = n.w * em * k, h = n.h * em * k; ctx.drawImage(n.cv, -w / 2, -h / 2, w, h); };
+      ctx.save();
+      ctx.translate((red ? -1 : 1) * o.halfW * pos, 0);
+      ctx.scale(mir, 1);
+      const q = clamp01(since / 0.45);
+      if (q < 1 && prev >= 0 && prev !== (red ? mm.shR : mm.shB)) { put(bigNum(doc, String(prev), s.fill, font, px), 1 - 0.12 * q, base * (1 - q)); put(s.now, 1.22 - 0.22 * easeOutCubic(q), base * q); } else put(s.now, 1, base);
+      ctx.restore();
+    }
+  } finally { ctx.restore(); }
+}
+
 function paintMatchMark(ctx, o) {
   const now = o.now;
   // Vista previa del panel: el cartel quieto y entero, sin la entrada animada.
@@ -2548,6 +2602,8 @@ function paintMatchMark(ctx, o) {
     if (mm.pendB) { mm.shB = o.blue; mm.pendB = false; }
   }
   }
+
+  if (o.style === 'cancha') { paintBigScore(ctx, o, now); return; }
 
   const k = o.size > 0 ? o.size : 1;
   const size = Math.min(o.halfH * 0.62, o.halfW * 0.3) * k;

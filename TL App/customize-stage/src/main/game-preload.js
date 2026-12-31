@@ -9970,7 +9970,10 @@ function matchGeom(stadium) {
       for (const g of goals) if (Math.abs(g.x1 - g.x0) > Math.abs(g.y1 - g.y0)) odd = true;
       if (xs.length && Math.min(...xs) < Math.max(...xs) * 0.85) odd = true;
       if (goals.length >= 2 && !(goals.some((g) => g.x0 < 0) && goals.some((g) => g.x0 > 0))) odd = true;
-      res = { goals: goals.length, halfW, halfH, goalY, goalDepth: goalBack - halfW > 4 ? goalBack - halfW : null, sideY, training, odd };
+      // ¿Hay un arco de verdad de cada lado? (parados, con boca, y a izquierda y derecha)
+      const real = goals.filter((g) => Math.abs(g.y1 - g.y0) > 12 && Math.abs(g.y1 - g.y0) > Math.abs(g.x1 - g.x0));
+      const duel = real.some((g) => g.x0 < 0) && real.some((g) => g.x0 > 0);
+      res = { goals: goals.length, duel, halfW, halfH, goalY, goalDepth: goalBack - halfW > 4 ? goalBack - halfW : null, sideY, training, odd };
     }
   } catch (e) { res = null; }
   matchGeomCache.set(stadium, res);
@@ -10376,9 +10379,9 @@ function paintPitch(ctx, renderer, zoom) {
   // El velo plano va en el cache de la cancha (`skinPitch`): acá sólo lo que se mueve.
   if (wantWeather) lookfx.paintWeather(ctx, visual.weather, visual.weatherAmount, performance.now(), true);
   if (wantScore) {
-    // Sólo con arcos: sin ellos no hay resultado que mostrar.
+    // Sólo donde se hacen goles: un arco de cada lado. En las de entrenar, recién cuando el mapa contó uno.
     const geom = matchGeom(currentStadium);
-    const bounds = geom && geom.goals > 0 ? geom : null;
+    const bounds = geom && geom.duel && (!geom.training || lastScore.red + lastScore.blue > 0) ? geom : null;
     const now = performance.now();
     if (bounds) {
       mmOpts.now = now;
@@ -10388,7 +10391,9 @@ function paintPitch(ctx, renderer, zoom) {
       mmOpts.red = lastScore.red;
       mmOpts.blue = lastScore.blue;
       mmOpts.halfW = bounds.halfW;
-      mmOpts.halfH = bounds.halfH;
+      mmOpts.halfH = bounds.sideY || bounds.halfH;
+      mmOpts.zoom = zoom || 1;
+      mmOpts.line = visual.lineColor || '';
       mmOpts.tint = visual.score;
       mmOpts.opacity = visual.scoreOpacity;
       mmOpts.style = visual.scoreStyle;
@@ -13135,7 +13140,7 @@ function syncCanvasHotFlags() {
   visual.weatherAmount = clampNum(cfg.pitchWeatherAmount, 0.2, 1, 0.6);
   visual.score = ['white', 'team'].includes(cfg.pitchScore) ? cfg.pitchScore : '';
   visual.scoreOpacity = clampNum(cfg.pitchScoreOpacity, 0.06, 0.7, 0.16);
-  visual.scoreStyle = ['ring', 'solid', 'outline', 'neon', 'badge', '3d'].includes(cfg.pitchScoreStyle) ? cfg.pitchScoreStyle : 'ring';
+  visual.scoreStyle = ['ring', 'solid', 'outline', 'neon', 'badge', '3d'].includes(cfg.pitchScoreStyle) ? cfg.pitchScoreStyle : 'cancha';
   visual.scoreFont = ['impact', 'mono', 'serif', 'round', 'outfit'].includes(cfg.pitchScoreFont) ? cfg.pitchScoreFont : 'default';
   visual.scoreSize = clampNum(cfg.pitchScoreSize, 0.5, 1.6, 1);
   visual.scorePos = clampNum(cfg.pitchScorePos, 0.25, 0.8, 0.5);

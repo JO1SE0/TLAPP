@@ -15,7 +15,7 @@ html:not(#_#_#_#_) .adm .pie { margin-top:auto;padding:0 10px;font-size:12px;col
 html:not(#_#_#_#_) .adm .items { display:grid;gap:3px }
 html:not(#_#_#_#_) .adm .items button { display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:13px;color:var(--hx-t2);font-weight:600;text-align:left }
 html:not(#_#_#_#_) .adm .items button:hover { background:rgb(var(--cal) / 8%);color:var(--hx-tx) }
-html:not(#_#_#_#_) .adm .items [aria-current=page] { background:var(--au-cta)!important;color:var(--au-ctax)!important }
+html:not(#_#_#_#_) .adm .items [aria-current=page] { background:var(--au-on)!important;color:var(--hx-tx)!important }
 html:not(#_#_#_#_) .adm .items svg { width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none }
 html:not(#_#_#_#_) .adm .items i { margin-left:auto;min-width:21px;height:21px;padding:0 6px;border-radius:11px;display:grid;place-items:center;background:#ff7f9f;color:#22040e;font:800 12px/1 "DM Sans" }
 html:not(#_#_#_#_) .adm .cont { position:absolute;left:230px;right:0;top:0;bottom:0;overflow-y:auto;padding:26px 28px 40px 18px }
@@ -53,7 +53,7 @@ html:not(#_#_#_#_) .adm .pt.mal { background:var(--mal) }
 html:not(#_#_#_#_) .adm .pt.ok { background:var(--ok) }
 html:not(#_#_#_#_) .adm .bars { display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:18px }
 html:not(#_#_#_#_) .adm .bars div { flex:1;position:relative;height:100%;display:flex;align-items:flex-end }
-html:not(#_#_#_#_) .adm .bars div i { display:block;width:100%;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,var(--au-b),var(--au-a) 45%,transparent 135%);transform-origin:bottom;animation: adm-sube .7s calc(var(--n)*18ms) cubic-bezier(.16,1,.3,1) backwards }
+html:not(#_#_#_#_) .adm .bars div i { display:block;width:100%;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,var(--au-a),transparent 150%);transform-origin:bottom;animation: adm-sube .7s calc(var(--n)*18ms) cubic-bezier(.16,1,.3,1) backwards }
 @keyframes adm-sube { from{transform:scaleY(0)} }
 html:not(#_#_#_#_) .adm .bars div:hover i { filter:brightness(1.25) }
 html:not(#_#_#_#_) .adm .bars div:hover::after, html:not(#_#_#_#_) .adm .bars div:focus::after { content:attr(data-t);position:absolute;bottom:calc(var(--h) + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--au-ctax);font-size:12px;font-weight:700;padding:4px 9px;border-radius:9px;z-index:3 }
@@ -67,7 +67,7 @@ html:not(#_#_#_#_) .adm .apil i { display:block }
 html:not(#_#_#_#_) .adm .fil { display:flex;gap:4px;padding:4px;border-radius:15px;background:rgb(var(--hx-v) / 62%);flex-wrap:wrap }
 html:not(#_#_#_#_) .adm .fil button { height:34px;padding:0 14px;border-radius:11px;color:var(--hx-t2);font-weight:700;font-size:14px }
 html:not(#_#_#_#_) .adm .fil button:not([aria-pressed=true]):hover { color:var(--hx-tx) }
-html:not(#_#_#_#_) .adm .fil [aria-pressed=true] { background:var(--au-cta);color:var(--au-ctax) }
+html:not(#_#_#_#_) .adm .fil [aria-pressed=true] { background:var(--au-on);color:var(--hx-tx) }
 html:not(#_#_#_#_) .adm .bus { height:42px;width:230px;border:0;border-radius:13px;background:rgb(var(--hx-v) / 72%);padding:0 15px }
 html:not(#_#_#_#_) .adm .bus::placeholder, html:not(#_#_#_#_) .adm textarea::placeholder, html:not(#_#_#_#_) .adm input::placeholder { color:var(--hx-dim) }
 html:not(#_#_#_#_) .adm .tab { padding:8px 10px }
@@ -187,6 +187,6 @@ html:not(#_#_#_#_) .adm .btn:disabled { opacity:.45;cursor:default }
 html:not(#_#_#_#_) .adm .tag { height: auto; border: 0; text-transform: none; letter-spacing: 0; font-style: normal; }
 html:not(#_#_#_#_) .adm .fila.fu { grid-template-columns: 38px minmax(150px, 1.2fr) minmax(130px, 1fr) minmax(150px, 1fr) 70px 54px; }
 html:not(#_#_#_#_) .adm button:is(.fila) { border: 0; background: none; color: inherit; font-size: 15px; } html:not(#_#_#_#_) .adm button.fila:hover { background: var(--au-row); }
-html:not(#_#_#_#_) .adm .items button { border: 0; background: none; color: var(--hx-t2); font-size: 15px; } html:not(#_#_#_#_) .adm .fil button { border: 0; background: none; } html:not(#_#_#_#_) .adm .fil [aria-pressed="true"] { background: var(--au-cta); }
+html:not(#_#_#_#_) .adm .items button { border: 0; background: none; color: var(--hx-t2); font-size: 15px; } html:not(#_#_#_#_) .adm .fil button { border: 0; background: none; } html:not(#_#_#_#_) .adm .fil [aria-pressed="true"] { background: var(--au-on); }
 html[data-animations="off"] .adm *, html[data-animations="off"] .adm *::before { animation: none !important; transition: none !important; }
 @media (max-width: 1000px) { html:not(#_#_#_#_) .adm .nav { width: 66px; } html:not(#_#_#_#_) .adm .nav :is(.marca b, .items span, .btn) { display: none; } html:not(#_#_#_#_) .adm .cont { left: 88px; } html:not(#_#_#_#_) .adm :is(.dos, .dos--i) { grid-template-columns: minmax(0, 1fr); } }
