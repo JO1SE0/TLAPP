@@ -20,6 +20,11 @@ const ball3d = require('./ball-3d');
 const lookfx = require('./look');
 const discArt = require('./disc-art');
 lookfx.setBallPhotos(require('./ball-photos'));
+/* Los efectos de la pelota (assets/fx) se leen del disco la primera vez que hacen falta. */
+lookfx.setFxSource((name) => {
+  const file = require('path').join(__dirname, '..', '..', 'assets', 'fx', `${String(name).replace(/[^a-z]/gi, '')}.webp`);
+  return `data:image/webp;base64,${require('fs').readFileSync(file).toString('base64')}`;
+});
 const zoomControl = require('./game-zoom');
 const themes = require('./themes');
 const roomUi = require('./room-ui');
@@ -2297,7 +2302,7 @@ const QM_WEATHER = [['none', 'Sin clima'], ...Object.entries({"rain": "Lluvia", 
 const QM_BALLS = [['default', 'Como viene'], ...Object.entries({"soccer": "Futbolera", "neon": "Neón", "gold": "Dorada", "beach": "Playera", "eight": "Bola 8", "star": "Estrella", "triangles": "Fútbol triángulos", "vintage": "Fútbol de cuero", "tennis": "Tenis", "basket": "Básquet", "volley": "Vóley", "baseball": "Béisbol", "golf": "Golf", "bowling": "Bowling", "earth": "Planeta Tierra", "moon": "Luna", "disco": "Bola de espejos", "orb": "Orbe místico", "pumpkin": "Calabaza", "melon": "Sandía", "eye": "Ojo", "argentina": "Celeste y blanca", "fire": "Bola de fuego", "ice": "Hielo", "yinyang": "Yin yang", "smile": "Carita", "sun": "Sol", "donut": "Dona", "checker": "Cuadros", "candy": "Caramelo", "heart": "Corazón", "saturn": "Planeta", "lava": "Lava", "peso": "Moneda de un peso", "galaxy": "Galaxia", "void": "Vacío", "plasma": "Plasma", "thunder": "Rayo", "aurora": "Aurora", "toxic": "Veneno", "holo": "Holograma", "water": "Agua", "quartz": "Cuarzo", "circuit": "Circuito", "neptune": "Neptuno", "io": "Luna de azufre", "gasgiant": "Gigante gaseoso", "asteroid": "Asteroide", "orange": "Naranja", "grapefruit": "Pomelo", "pomegranate": "Granada", "coconut": "Coco", "apple": "Manzana", "lychee": "Lichi"})];
 const qmDiscs = () => [['default', 'Como viene'], ...Object.entries(DISC_NAMES)];
 const QM_KICKS = [['default', 'El del juego'], ['real1', 'Pelotazo real'], ['real2', 'Golpe seco'], ['real3', 'Patada real'], ['real4', 'Toque rápido'], ['real5', 'Bombazo'], ['real6', 'Zapatazo']];
-const QM_LIGHTS = [['none', 'Sin luz'], ['vignette', 'Viñeta'], ['spot', 'Foco central'], ['corners', 'Luces de esquina'], ['stadium', 'Estadio de noche'], ['sunset', 'Atardecer'], ['night', 'Noche fría'], ['stripes', 'Franjas de césped'], ['cinema', 'Cine']];
+const QM_LIGHTS = [['none', 'Sin luz'], ['vignette', 'Viñeta'], ['spot', 'Foco central'], ['corners', 'Luces de esquina'], ['stadium', 'Estadio de noche'], ['beams', 'Reflectores'], ['dawn', 'Amanecer'], ['golden', 'Hora dorada'], ['sunset', 'Atardecer'], ['rays', 'Rayos de sol'], ['shade', 'Sombra de la tribuna'], ['night', 'Noche fría'], ['moon', 'Luz de luna'], ['gloom', 'Tormenta'], ['neon', 'Neón'], ['disco', 'Boliche'], ['aurora', 'Aurora'], ['inferno', 'Infierno'], ['deep', 'Bajo el agua'], ['stripes', 'Franjas de césped'], ['cinema', 'Cine'], ['broadcast', 'Como en la tele']];
 const QM_BALL_COLORS = [['', 'Como viene'], ['#ecd593', 'Dorado'], ['#e56b6b', 'Rojo'], ['#5689e5', 'Azul'], ['#5ccf7a', 'Verde'], ['#ff9f43', 'Naranja'], ['#b07cff', 'Violeta']];
 const QM_OUTLINES = [['', 'Como viene'], ['#ffffff', 'Blanco'], ['#000000', 'Negro'], ['#ecd593', 'Dorado'], ['#e56b6b', 'Rojo'], ['#5689e5', 'Azul']];
 let qm = null; // { doc, root, panel, open, rows: Map }
@@ -2750,6 +2755,7 @@ function buildQuickMenu() {
   toggle('Camisetas lisas', () => cfg().pitch.plainKits, (v) => quickSet({ pitch: { plainKits: v } }));
 
   head('PELOTA');
+  toggle('Estela de la pelota', () => cfg().visual.ballTrail !== false, (v) => quickSet({ visual: { ballTrail: v } }));
   toggle('Resplandor de la pelota', () => cfg().visual.ballAura !== false, (v) => quickSet({ visual: { ballAura: v } }));
   strip('Estilo', QM_BALLS, () => cfg().visual.ballStyle || 'default', (v) => quickSet({ visual: { ballStyle: v } }), ballThumb);
   slider('Tamaño', 0.6, 1.8, () => cfg().visual.ballSize, (v) => quickSet({ visual: { ballSize: v } }));
@@ -7608,9 +7614,13 @@ function drawBall(ctx, x, y, r, indice) {
     }
   }
   if (visual.shadows && indice === 0 && r > 0 && !flat3d) softShadow(ctx, x, y, r, true);
-  if (indice === 0 && r > 0 && visual.ballAura && !flat3d && !flatGraphicsEnabled && lookfx.hasAura(visual.ballStyle)) {
+  if (indice === 0 && r > 0 && visual.ballStyle !== 'default' && !flat3d && !flatGraphicsEnabled && (visual.ballAura || visual.ballTrail)) {
     ownDraw++;
-    try { lookfx.ballAura(ctx, visual.ballStyle, x, y, r, performance.now()); } catch (e) { visual.ballAura = false; } finally { ownDraw--; }
+    try {
+      const now = performance.now();
+      if (visual.ballTrail) { lookfx.noteBallTrail(x, y, now); lookfx.drawBallTrail(ctx, visual.ballStyle, x, y, r, now, visual.ballColor, visual.ballTrailLen, visual.ballFx); }
+      if (visual.ballAura) lookfx.ballAura(ctx, visual.ballStyle, x, y, r, now, visual.ballFx);
+    } catch (e) { visual.ballAura = visual.ballTrail = false; } finally { ownDraw--; }
   }
   let handled = false;
   try {
@@ -9225,7 +9235,7 @@ function installTracking(view) {
    */
   let skinBroken = false;
   view.__tvmSkin = (ctx, w, h, stadium, floor3d) => {
-    if (!floor3d && stadium !== currentStadium) { currentStadium = stadium; try { lookfx.resetTrail(); lookfx.resetMatchMark(); } catch (e) {} safe(noteMapChange, stadium, view); }
+    if (!floor3d && stadium !== currentStadium) { currentStadium = stadium; try { lookfx.resetTrail(); lookfx.resetBallTrail(); lookfx.resetMatchMark(); } catch (e) {} safe(noteMapChange, stadium, view); }
     if (skinBroken) return;
     ownDraw++;
     try {
@@ -13110,7 +13120,7 @@ function syncCanvasHotFlags() {
   }
   visual.bright = clampNum(cfg.pitchBright, 0.5, 1.5, 1) - 1;
   visual.contrast = clampNum(cfg.pitchContrast, 0.6, 1.6, 1);
-  visual.light = ['vignette', 'spot', 'corners', 'stadium', 'sunset', 'night', 'stripes', 'cinema'].includes(cfg.pitchLight) ? cfg.pitchLight : '';
+  visual.light = lookfx.LIGHTS.includes(cfg.pitchLight) ? cfg.pitchLight : '';
   visual.ownRingColor = lookfx.safeColor(cfg.ownRingColor);
   visual.ownRingAlpha = clampNum(cfg.ownRingAlpha, 0.02, 1, 0.3);
   visual.ownRingRadius = clampNum(cfg.ownRingRadius, 16, 80, 25);
@@ -13136,6 +13146,9 @@ function syncCanvasHotFlags() {
   const ballStyle = cfg.ballStyle === 'panels' ? 'soccer' : cfg.ballStyle;
   visual.ballStyle = BALL_STYLES.includes(ballStyle) ? ballStyle : 'default';
   visual.ballAura = cfg.ballAura !== false;
+  visual.ballTrail = cfg.ballTrail !== false;
+  visual.ballTrailLen = clampNum(cfg.ballTrailLen, 0.4, 1.8, 1);
+  visual.ballFx = clampNum(cfg.ballFx, 0.3, 1, 1);
   visual.ringStyle = ['double', 'dashed', 'crown', 'glow', 'dots', 'arrow'].includes(cfg.ringStyle) ? cfg.ringStyle : 'default';
   visual.ringColor = lookfx.safeColor(cfg.ringColor);
   visual.selfTrail = !!cfg.selfTrail;

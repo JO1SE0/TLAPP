@@ -2804,8 +2804,8 @@ const QUICK_KEYS = {
   visual: {
     discSize: [0.6, 1.6], teamColors: ['room', 'mine'], ballSize: [0.6, 1.8], softShadows: 'bool', discOutline: 'color',
     discStyle: 'id', ballStyle: 'id', texture: 'id', pitchWeather: 'id',
-    ballColor: 'color', ballOutline: 'color', ballAura: 'bool', crest: 'bool',
-    pitchLight: ['none', 'vignette', 'spot', 'corners', 'stadium', 'sunset', 'night', 'stripes', 'cinema'],
+    ballColor: 'color', ballOutline: 'color', ballAura: 'bool', ballTrail: 'bool', ballTrailLen: [0.4, 1.8], ballFx: [0.3, 1], crest: 'bool',
+    pitchLight: ['none', 'vignette', 'spot', 'corners', 'stadium', 'beams', 'dawn', 'golden', 'sunset', 'rays', 'shade', 'night', 'moon', 'gloom', 'neon', 'disco', 'aurora', 'inferno', 'deep', 'stripes', 'cinema', 'broadcast'],
     pitchBright: [0.5, 1.5], pitchContrast: [0.6, 1.6],
     pitchLine: [0.3, 4], discLine: [0.3, 4], ballLine: [0.3, 4]
   },

@@ -488,6 +488,11 @@ const DEFAULTS = {
     ballStyle: 'default',
     /** Resplandor alrededor de las pelotas con efecto (galaxia, fuego…). */
     ballAura: true,
+    /** Estela de la pelota, según el diseño elegido. Con la pelota común no hay. */
+    ballTrail: true,
+    /** Largo de la estela y fuerza de los efectos (1 = como vienen). */
+    ballTrailLen: 1,
+    ballFx: 1,
     /** Color de la pelota (se multiplica sobre su relleno). Vacío = como viene. */
     ballColor: '',
     /** Brillo de neón en las líneas de la cancha. */

@@ -12,59 +12,64 @@
   /* ── La pelota que gira ──────────────────────────────────────────────
    * Al dibujar una vista se guarda el pedacito de cancha que hay debajo de la pelota.
    * Después, para moverla, se repone ese pedacito y se dibuja sólo la pelota: la cancha
-   * no se vuelve a pintar. Corre a 30 por segundo, sólo con la página a la vista.
+   * no se vuelve a pintar. Corre sólo con la página a la vista.
    */
   const B3 = window.TL_BALL_3D || null;
-  const SPIN = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: 0, on: new Set(), hot: null, raf: 0, last: 0 };
+  L.setFxSource((name) => `../../assets/fx/${name}.webp`);
+  const SPIN = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: 0, on: new Set(), hot: null, raf: 0, last: 0, wet: 0 };
   const ballFx = (P) => (P.ball3d && B3 ? { spin: 0, shade: B3.shade, sphere: B3.sphere, surface: B3.surface, state: { m: SPIN.m, a: 0, b: 0 } } : P.ball3d ? { spin: 0.6, shade: shade3d } : null);
-  /** Dibuja la pelota (con su resplandor) y, si se mueve, deja guardado cómo repetirla. */
-  function ball(ctx, o) {
-    const { style, x, y, r, tint, P, V, line, outline } = o;
-    const aura = V.ballAura !== false && L.hasAura && L.hasAura(style);
-    if (aura) L.ballAura(ctx, style, x, y, r, SPIN.t);
+  /** ¿Se ve estela? Sólo en las vistas grandes: en las miniaturas no entra. */
+  const trails = (o) => !o.tile && !o.off && o.V.ballTrail !== false && L.hasBallTrail(o.style);
+  /** Dibuja la pelota con sus efectos. `live`: en movimiento; si no, el cuadro quieto (y sin armar la esfera). */
+  function ball(ctx, o, live) {
+    const { style, x, y, r, tint, P, V, line, outline } = o, pw = num(V.ballFx, 0.3, 1, 1), still = !!o.tile && !live;
+    if (trails(o)) L.demoBallTrail(ctx, style, x, y, r, SPIN.t, tint, num(V.ballTrailLen, 0.4, 1.8, 1), pw);
+    if (V.ballAura !== false && L.hasAura(style)) L.ballAura(ctx, style, x, y, r, SPIN.t, pw, still);
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
     ctx.fillStyle = '#ffffff'; ctx.fill();
-    const fx = ballFx(P);
+    const fx = still ? null : ballFx(P);
     if (style !== 'default' || tint || fx) L.ballOverlay(ctx, style, x, y, r, null, tint, fx);
     ctx.lineWidth = line; ctx.strokeStyle = outline; ctx.stroke();
   }
   function keepBall(ctx, o) {
-    const c = ctx.canvas, moves = (o.P.ball3d && B3) || (o.V.ballAura !== false && L.hasAura && L.hasAura(o.style));
+    { const t = ctx.getTransform(), cx = o.x * t.a + t.e, cy = o.y * t.d + t.f; o.off = cx < 0 || cy < 0 || cx > ctx.canvas.width || cy > ctx.canvas.height; }
+    const c = ctx.canvas, moves = (o.P.ball3d && B3) || (o.V.ballAura !== false && L.hasAura(o.style)) || trails(o);
     SPIN.on.delete(c); c._ball = null;
     if (moves) {
-      const t = ctx.getTransform(), k = Math.hypot(t.a, t.b), R = Math.ceil(o.r * k * 2.45), cx = o.x * t.a + t.e, cy = o.y * t.d + t.f;
-      const x = Math.max(0, Math.floor(cx - R)), y = Math.max(0, Math.floor(cy - R)), w = Math.min(c.width, Math.ceil(cx + R)) - x, h = Math.min(c.height, Math.ceil(cy + R)) - y;
+      const t = ctx.getTransform(), k = Math.hypot(t.a, t.b), R = Math.ceil(o.r * k * 2.6), T = trails(o) ? Math.ceil(o.r * k * 13) : R, cx = o.x * t.a + t.e, cy = o.y * t.d + t.f;
+      const x = Math.max(0, Math.floor(cx - T)), y = Math.max(0, Math.floor(cy - R)), w = Math.min(c.width, Math.ceil(cx + R)) - x, h = Math.min(c.height, Math.ceil(cy + R)) - y;
       if (w > 2 && h > 2) {
-        const bg = document.createElement('canvas'); bg.width = w; bg.height = h; bg.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h);
+        const bg = c._bg || (c._bg = document.createElement('canvas')); if (bg.width !== w) bg.width = w; if (bg.height !== h) bg.height = h; const g = bg.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(c, x, y, w, h, 0, 0, w, h);
         c._ball = { o, t, bg, x, y };
         if (!o.tile) SPIN.on.add(c);
       }
     }
-    ball(ctx, o);
+    ball(ctx, o, false);
     if (c._ball) wake();
   }
   function again(c) {
     const b = c._ball; if (!b) return;
     const ctx = c.getContext('2d');
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(b.bg, b.x, b.y);
     ctx.beginPath(); ctx.rect(b.x, b.y, b.bg.width, b.bg.height); ctx.clip();
-    ctx.setTransform(b.t); ball(ctx, b.o); ctx.restore();
+    ctx.drawImage(b.bg, b.x, b.y);
+    ctx.setTransform(b.t); ball(ctx, b.o, true); ctx.restore();
   }
   function wake() { if (!SPIN.raf) SPIN.raf = requestAnimationFrame(turn); }
   function turn(now) {
     SPIN.raf = 0;
     const rd = document.documentElement.dataset;
     if (rd.animations === 'off' || rd.stage === 'game' || document.hidden) { SPIN.last = 0; if (rd.stage !== 'game' && rd.animations !== 'off' && SPIN.on.size) setTimeout(wake, 1000); return; }
-    const list = [...SPIN.on].filter((c) => { if (!c.isConnected) { SPIN.on.delete(c); return false; } return c._ball && c.offsetParent; });
+    const list = [...SPIN.on].filter((c) => { if (!c.isConnected) { SPIN.on.delete(c); return false; } return (c._ball || c._redo) && c.offsetParent; });
     const chosen = document.querySelector('.lookgal__item.is-on canvas');
     for (const c of [chosen, SPIN.hot]) if (c && c._ball && c.isConnected && c.offsetParent && !list.includes(c)) list.push(c);
     if (!list.length) { SPIN.last = 0; return; }
     SPIN.raf = requestAnimationFrame(turn);
-    if (now - SPIN.last < 32) return;
-    const dt = SPIN.last ? Math.min(60, now - SPIN.last) : 32; SPIN.last = now; SPIN.t += dt;
-    if (B3) B3.roll(SPIN.m, dt * 0.0011, dt * 0.00035);
-    for (const c of list) again(c);
+    const dt = SPIN.last ? Math.min(50, now - SPIN.last) : 16; SPIN.last = now; SPIN.t += dt;
+    if (B3) B3.roll(SPIN.m, dt * 0.0024, dt * 0.0006);
+    // Con clima se mueve toda la cancha: se redibuja entera, a 30 por segundo.
+    const wet = now - SPIN.wet > 31; if (wet) SPIN.wet = now;
+    for (const c of list) if (!c._redo) again(c); else if (wet) c._redo();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   try { delete window.module; } catch (e) { window.module = undefined; }
@@ -437,7 +442,9 @@
           const amount = num(V.pitchWeatherAmount, 0.2, 1, 0.6);
           const veil = L.weatherVeil(wx, amount);
           if (veil) { ctx.fillStyle = veil; ctx.fillRect(-HALF_W, -HALF_H, 2 * HALF_W, 2 * HALF_H); }
-          L.paintWeather(ctx, wx, amount, 4000, true);
+          // Cada recuadro tiene sus propias gotas: compartidas, quedaban amontonadas donde mira el más chico.
+          const old = L.swapWeather(canvas._wx || (canvas._wx = L.newWeather()));
+          try { L.paintWeather(ctx, wx, amount, 4000 + SPIN.t, true); } finally { L.swapWeather(old); }
         }
         if (scoreTint && L.paintMatchMark) {
           L.paintMatchMark(ctx, {
@@ -544,6 +551,9 @@
     const br = 10 * ballSize;
     if (V.softShadows) shadow(-122, 26, br);
     keepBall(ctx, { style: ballStyle, x: -122, y: 26, r: br, tint: L.safeColor(V.ballColor), P, V, line: 2 * ballLine, outline: ballOutline });
+    // Con clima, este recuadro sigue vivo (salvo las miniaturas, que son una foto).
+    canvas._redo = wx && !canvas.closest('button') ? () => draw(canvas, cfg, opts) : null;
+    if (canvas._redo) { SPIN.on.add(canvas); wake(); }
 
     // Nombres.
     const scale = num(V.nameScale, 0.6, 2, 1);
@@ -595,6 +605,25 @@
       if (kind === 'ballStyle') {
         const br = L.hasAura && L.hasAura(value) && V.ballAura !== false ? r * 0.86 : r;
         keepBall(ctx, { style: value, x, y, r: br, tint: L.safeColor(V.ballColor), P, V, line: Math.max(1, r * 0.1), outline: L.safeColor(V.ballOutline) || '#000000', tile: true });
+      } else if (kind === 'pitchLight' || kind === 'pitchWeather') {
+        // Una canchita entera con la luz o el clima de verdad: los mismos dibujos del juego.
+        const hw = 150, hh = 82, k = W / 340, world = new DOMMatrix([k, 0, 0, k, W / 2, H / 2]);
+        ctx.setTransform(world);
+        ctx.fillStyle = '#718c5a'; ctx.fillRect(-200, -140, 400, 280);
+        ctx.fillStyle = 'rgba(0,0,0,0.06)'; for (let i = -3; i < 3; i += 2) ctx.fillRect(i * 50, -hh, 50, 2 * hh);
+        ctx.strokeStyle = '#c7e6bd'; ctx.lineWidth = 3.4; ctx.strokeRect(-hw, -hh, 2 * hw, 2 * hh);
+        ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, hh); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 32, 0, TAU); ctx.stroke();
+        if (value !== 'none') {
+          if (kind === 'pitchLight') L.paintLight(ctx, W, H, world, { halfW: hw, halfH: hh }, value);
+          else {
+            const veil = L.weatherVeil(value, 1);
+            if (veil) { ctx.fillStyle = veil; ctx.fillRect(-200, -140, 400, 280); }
+            const old = L.swapWeather(L.newWeather());
+            try { L.paintWeather(ctx, value, 0.7, 4000, true); } finally { L.swapWeather(old); }
+          }
+        }
+        ctx.setTransform(world); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        for (const [dx, dy, c] of [[-74, 14, '#e56e56'], [74, -14, '#5689e5']]) { ctx.beginPath(); ctx.arc(dx, dy, 13, 0, TAU); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke(); }
       } else if (kind === 'discStyle' || kind === 'ringStyle') {
         const rr = r * 0.8;
         // El grosor de un «píxel de pantalla» de la cancha, a esta escala.

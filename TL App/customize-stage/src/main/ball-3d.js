@@ -11,7 +11,8 @@ function motion(ctx, x, y, radius, now) {
   }
   s.a = (s.a + (x - s.x) / radius) % (Math.PI * 2);
   s.b = (s.b - (y - s.y) / radius) % (Math.PI * 2);
-  roll(s.m, (x - s.x) / radius, -(y - s.y) / radius);
+  // Un poco más de giro que el real: a la velocidad del juego se lee mejor.
+  roll(s.m, 1.3 * (x - s.x) / radius, -1.3 * (y - s.y) / radius);
   s.x = x; s.y = y; s.at = now;
   return s;
 }
@@ -59,12 +60,28 @@ function textureOf(doc, source, size) {
   return { size, data };
 }
 
-// Un solo lienzo de trabajo, reusado: nada se crea por cuadro.
-let work = null;
-let workImage = null;
-// Orientación y dibujo con los que se pintó por última vez el lienzo de trabajo.
-let lastM = null;
-let lastTex = null;
+/*
+ * Los lienzos de trabajo: uno por tamaño (la vista previa muestra varias a la vez y con uno solo
+ * se rehacía en cada dibujo, que era lo que la trababa). Cada uno guarda, ya resuelto, qué punto
+ * de la esfera hay en cada píxel: eso no cambia nunca y era la mitad del trabajo.
+ */
+const pool = new Map();
+function workOf(doc, D) {
+  let w = pool.get(D);
+  if (w) return w;
+  if (pool.size > 7) pool.delete(pool.keys().next().value);
+  const cv = doc.createElement('canvas');
+  cv.width = cv.height = D;
+  const g = cv.getContext('2d'), img = g.createImageData(D, D), at = [], us = [], vs = [], ws = [];
+  for (let py = 0, o = 0; py < D; py++) for (let px = 0; px < D; px++, o++) {
+    const u = ((px + 0.5) / D) * 2 - 1, v = ((py + 0.5) / D) * 2 - 1, d = u * u + v * v;
+    if (d > 1) continue;
+    at.push(o); us.push(u); vs.push(v); ws.push(Math.sqrt(1 - d));
+  }
+  w = { cv, g, img, out: new Uint32Array(img.data.buffer), at: Uint32Array.from(at), u: Float32Array.from(us), v: Float32Array.from(vs), w: Float32Array.from(ws), m: null, tex: null };
+  pool.set(D, w);
+  return w;
+}
 // Giro mínimo (en la matriz) que justifica recalcular la esfera: ~0,25°, o sea menos de
 // una décima de píxel en el borde de una pelota de tamaño normal. No se nota.
 const REDRAW_EPS = 0.004;
@@ -86,12 +103,7 @@ function sphere(ctx, x, y, r, s, tex) {
   // La escala real, aunque la cancha esté girada (vista vertical: ahí `a` vale 0).
   const sc = (t && Math.hypot(t.a, t.b)) || 1;
   const D = Math.max(8, Math.min(144, Math.round(2 * r * sc)));
-  if (!work || work.width !== D) {
-    work = doc.createElement('canvas');
-    work.width = work.height = D;
-    workImage = work.getContext('2d').createImageData(D, D);
-    lastM = null;
-  }
+  const W = workOf(doc, D), work = W.cv, workImage = W.img, lastM = W.m;
   const m = s.m;
   /*
    * Con FPS altos la pelota se redibuja cientos de veces por segundo y entre un
@@ -99,7 +111,7 @@ function sphere(ctx, x, y, r, s, tex) {
    * `REDRAW_EPS`, se vuelve a estampar el mismo lienzo y no se recorren los
    * píxeles otra vez: es la parte cara.
    */
-  let same = lastM && lastTex === tex;
+  let same = lastM && W.tex === tex;
   if (same) {
     for (let i = 0; i < 9; i++) if (Math.abs(m[i] - lastM[i]) > REDRAW_EPS) { same = false; break; }
   }
@@ -107,10 +119,10 @@ function sphere(ctx, x, y, r, s, tex) {
     ctx.drawImage(work, x - r, y - r, r * 2, r * 2);
     return;
   }
-  lastM = m.slice();
-  lastTex = tex;
+  W.m = m.slice();
+  W.tex = tex;
   const out = workImage.data;
-  if (tex.cube) { sphereCube(out, D, m, tex); work.getContext('2d').putImageData(workImage, 0, 0); ctx.drawImage(work, x - r, y - r, r * 2, r * 2); return; }
+  if (tex.cube) { sphereCube(W, m, tex); W.g.putImageData(workImage, 0, 0); ctx.drawImage(work, x - r, y - r, r * 2, r * 2); return; }
   const T = tex.size, src = tex.data;
   const m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5], m6 = m[6], m7 = m[7], m8 = m[8];
   let o = 0;
@@ -145,7 +157,7 @@ function sphere(ctx, x, y, r, s, tex) {
       }
     }
   }
-  work.getContext('2d').putImageData(workImage, 0, 0);
+  W.g.putImageData(workImage, 0, 0);
   ctx.drawImage(work, x - r, y - r, r * 2, r * 2);
 }
 
@@ -155,33 +167,25 @@ function sphere(ctx, x, y, r, s, tex) {
  * Ni costuras ni estiramientos: el dibujo existe en toda la esfera.
  * Ejes del cubo: ver `texelDir` en ball-models.js (la inversa exacta).
  */
-function sphereCube(out, D, m, tex) {
-  const n = tex.n, src = tex.data, nn = n * n, h = n / 2;
+function sphereCube(W, m, tex) {
+  const n = tex.n, nn = n * n, h = n / 2, max = n - 1, N = W.at.length, at = W.at, U = W.u, V = W.v, Z = W.w, out = W.out;
+  let src = tex.packed;
+  if (!src) {
+    // Un número por punto en vez de tres bytes: se lee y se escribe de una.
+    const d = tex.data;
+    src = tex.packed = new Uint32Array(d.length / 3);
+    for (let i = 0, k = 0; i < src.length; i++, k += 3) src[i] = (255 << 24) | (d[k + 2] << 16) | (d[k + 1] << 8) | d[k];
+  }
   const m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5], m6 = m[6], m7 = m[7], m8 = m[8];
-  let o = 0;
-  for (let py = 0; py < D; py++) {
-    const v = ((py + 0.5) / D) * 2 - 1;
-    for (let px = 0; px < D; px++, o += 4) {
-      const u = ((px + 0.5) / D) * 2 - 1;
-      const d = u * u + v * v;
-      if (d > 1) { out[o + 3] = 0; continue; }
-      const w = Math.sqrt(1 - d);
-      const qx = m0 * u + m3 * v + m6 * w;
-      const qy = m1 * u + m4 * v + m7 * w;
-      const qz = m2 * u + m5 * v + m8 * w;
-      const ax = qx < 0 ? -qx : qx, ay = qy < 0 ? -qy : qy, az = qz < 0 ? -qz : qz;
-      let face, s, t;
-      if (ax >= ay && ax >= az) {
-        if (qx > 0) { face = 0; s = -qz / ax; } else { face = 1; s = qz / ax; }
-        t = -qy / ax;
-      } else if (ay >= az) {
-        if (qy > 0) { face = 2; s = qx / ay; t = qz / ay; } else { face = 3; s = qx / ay; t = -qz / ay; }
-      } else if (qz > 0) { face = 4; s = qx / az; t = -qy / az; } else { face = 5; s = -qx / az; t = -qy / az; }
-      let i = ((s + 1) * h) | 0, j = ((t + 1) * h) | 0;
-      if (i >= n) i = n - 1; if (j >= n) j = n - 1;
-      const k = (face * nn + j * n + i) * 3;
-      out[o] = src[k]; out[o + 1] = src[k + 1]; out[o + 2] = src[k + 2]; out[o + 3] = 255;
-    }
+  for (let q = 0; q < N; q++) {
+    const u = U[q], v = V[q], w = Z[q];
+    const qx = m0 * u + m3 * v + m6 * w, qy = m1 * u + m4 * v + m7 * w, qz = m2 * u + m5 * v + m8 * w;
+    const ax = qx < 0 ? -qx : qx, ay = qy < 0 ? -qy : qy, az = qz < 0 ? -qz : qz;
+    let face, s, t;
+    if (ax >= ay && ax >= az) { if (qx > 0) { face = 0; s = -qz / ax; } else { face = 1; s = qz / ax; } t = -qy / ax; } else if (ay >= az) { if (qy > 0) { face = 2; s = qx / ay; t = qz / ay; } else { face = 3; s = qx / ay; t = -qz / ay; } } else if (qz > 0) { face = 4; s = qx / az; t = -qy / az; } else { face = 5; s = -qx / az; t = -qy / az; }
+    let i = ((s + 1) * h) | 0, j = ((t + 1) * h) | 0;
+    if (i > max) i = max; if (j > max) j = max;
+    out[at[q]] = src[face * nn + j * n + i];
   }
 }
 
@@ -210,13 +214,19 @@ function surface(ctx, x, y, r, s) {
     ctx.stroke(line);
   }
 }
+let shadeSheet = null;
 function shade(ctx, x, y, r) {
-  const light = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.05, x, y, r);
-  light.addColorStop(0, 'rgba(255,255,255,0.5)');
-  light.addColorStop(0.45, 'rgba(255,255,255,0.04)');
-  light.addColorStop(1, 'rgba(0,0,0,0.55)');
-  ctx.fillStyle = light;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  // La misma luz siempre: se dibuja una vez y se estampa.
+  if (!shadeSheet || shadeSheet.ownerDocument !== ctx.canvas.ownerDocument) {
+    const S = 128, c = ctx.canvas.ownerDocument.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), h = S / 2, light = g.createRadialGradient(h - h * 0.35, h - h * 0.4, h * 0.05, h, h, h);
+    light.addColorStop(0, 'rgba(255,255,255,0.5)');
+    light.addColorStop(0.45, 'rgba(255,255,255,0.04)');
+    light.addColorStop(1, 'rgba(0,0,0,0.55)');
+    g.fillStyle = light; g.fillRect(0, 0, S, S);
+    shadeSheet = c;
+  }
+  ctx.drawImage(shadeSheet, x - r, y - r, r * 2, r * 2);
 }
 const api = { motion, roll, surface, shade, sphere, textureOf };
 if (typeof module === 'object' && module.exports && typeof require === 'function') module.exports = api; else root.TL_BALL_3D = api;

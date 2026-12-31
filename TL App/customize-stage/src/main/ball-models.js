@@ -19,7 +19,7 @@
  */
 
 (function (root) {
-const N = 96; // texels por lado de cada cara del cubo
+const N = 128; // texels por lado de cada cara del cubo
 
 /* ── Vectores y ruido ───────────────────────────────────────────── */
 const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -157,6 +157,12 @@ function decal(src, p, center, right, down, alpha, srcFrac) {
 const FRONT = [[0, 0, 1], [1, 0, 0], [0, 1, 0]];
 const BACK = [[0, 0, -1], [-1, 0, 0], [0, 1, 0]];
 function withDecal(base, d) { return d ? mixc(base, d.c, d.a) : base; }
+
+/** Corre el punto con ruido: da formas que fluyen en vez de manchas redondas. */
+function warp(p, f, k, seed) {
+  const q = [p[0] + (fbm(p, f, 3, seed) - 0.5) * 2 * k, p[1] + (fbm(p, f, 3, seed + 1) - 0.5) * 2 * k, p[2] + (fbm(p, f, 3, seed + 2) - 0.5) * 2 * k], l = Math.hypot(q[0], q[1], q[2]) || 1;
+  return [q[0] / l, q[1] / l, q[2] / l];
+}
 
 /** Lee el mapa de un planeta (longitud × latitud) en el punto `p`. */
 function planet(p, map) {
@@ -302,33 +308,49 @@ const MODELS = {
     return s > 0.25 ? mixc(C('#0f4d16'), C('#123d12'), fbm(p, 8, 2, 1)) : mixc(C('#3c9a2c'), C('#58b83a'), fbm(p, 7, 2, 2));
   },
   sun(p) {
-    const g = fbm(p, 7, 4, 3);
-    return mixc(C('#e86a10'), C('#ffd24a'), smooth(0.3, 0.75, g));
+    // Granos que hierven, filamentos claros y un par de manchas.
+    const q = warp(p, 2.2, 0.35, 3), g = fbm(q, 9, 4, 3), f = 1 - Math.abs(fbm(q, 4, 4, 11) - 0.5) * 2;
+    let c = mixc(C('#c8480a'), C('#ff9a1a'), smooth(0.3, 0.62, g));
+    c = mixc(c, C('#ffe27a'), smooth(0.86, 0.985, f) * 0.95);
+    c = mixc(c, C('#fff9dc'), smooth(0.62, 0.8, g) * 0.75);
+    return mixc(c, C('#7a2404'), smooth(0.7, 0.78, fbm(p, 2.6, 3, 44)) * 0.7);
   },
   fire(p) {
-    const t = fbm([p[0] * 1.2, p[1] * 0.6 + fbm(p, 3, 2, 7), p[2] * 1.2], 3.5, 4, 2);
-    const k = clamp01((t - 0.25) * 2);
-    return k < 0.5 ? mixc(C('#6e0d05'), C('#ef4a12'), k * 2) : mixc(C('#ef4a12'), C('#ffe07a'), (k - 0.5) * 2);
+    // Lenguas que se retuercen: el calor se deforma dos veces antes de darle color.
+    const q = warp(warp(p, 1.8, 0.55, 7), 3.6, 0.22, 19), t = clamp01((fbm(q, 3.1, 5, 2) - 0.27) * 2.25), v = 1 - Math.abs(fbm(q, 5.2, 3, 33) - 0.5) * 2;
+    let c = t < 0.35 ? mixc(C('#3a0603'), C('#a81a06'), t / 0.35) : t < 0.65 ? mixc(C('#a81a06'), C('#f45a10'), (t - 0.35) / 0.3) : mixc(C('#f45a10'), C('#ffb52a'), (t - 0.65) / 0.35);
+    c = mixc(c, C('#ffe48a'), smooth(0.9, 0.99, v) * smooth(0.3, 0.7, t));
+    return mixc(c, C('#fffbe2'), smooth(0.86, 1, t));
   },
   lava(p) {
-    const cells = ptsOf('lava', () => randomPoints(34, 9));
-    const n = nearest2(p, cells);
-    const crack = n.d1 - n.d2;
-    if (crack < 0.03) return mixc(C('#ffd34a'), C('#ff6a12'), crack / 0.03);
-    if (crack < 0.05) return mixc(C('#ff6a12'), C('#2a120c'), (crack - 0.03) / 0.02);
-    return mixc(C('#1a0d0a'), C('#3a1c12'), fbm(p, 6, 2, 1));
+    // Placas de roca con los bordes quebrados y la lava viva en las grietas, más ancha donde junta calor.
+    const q = warp(p, 3.2, 0.2, 5), n = nearest2(q, ptsOf('lava', () => randomPoints(26, 9))), hot = fbm(p, 2.1, 3, 14);
+    const crack = (n.d1 - n.d2) / (0.5 + hot * 1.5), fine = 1 - Math.abs(fbm(q, 7, 3, 27) - 0.5) * 2;
+    const rock = fbm(p, 9, 4, 1), rim = smooth(0.085, 0.025, crack);
+    let c = mixc(C('#120a0c'), C('#4a3230'), smooth(0.3, 0.75, rock));
+    c = mixc(c, C('#7a1a08'), rim * 0.75);
+    c = mixc(c, C('#e0480c'), smooth(0.955, 0.995, fine) * smooth(0.42, 0.6, hot) * 0.9);
+    c = mixc(c, C('#f2500c'), smooth(0.034, 0.018, crack));
+    c = mixc(c, C('#ffb02a'), smooth(0.018, 0.008, crack));
+    return mixc(c, C('#fff3b0'), smooth(0.007, 0.002, crack));
   },
   ice(p) {
-    const cells = ptsOf('ice', () => randomPoints(22, 3));
-    const n = nearest2(p, cells);
-    const base = mixc(C('#9fd8f2'), C('#d9f3fc'), fbm(p, 4, 3, 5));
-    if (n.d1 - n.d2 < 0.012) return mixc(C('#5aa6cf'), base, (n.d1 - n.d2) / 0.012);
-    return base;
+    // Bloque de hielo: facetas con distinta luz, fracturas blancas y aire atrapado adentro.
+    const n = nearest2(warp(p, 2.4, 0.12, 8), ptsOf('ice', () => randomPoints(24, 3))), k = hash3(n.i, 4, 7), deep = fbm(p, 2.6, 4, 5);
+    let c = mixc(C('#2f8fc8'), C('#c6efff'), clamp01(k * 0.55 + deep * 0.7 - 0.1));
+    c = mixc(c, C('#ffffff'), smooth(0.93, 0.99, 1 - Math.abs(fbm(warp(p, 3, 0.2, 2), 4.5, 3, 9) - 0.5) * 2) * 0.55);
+    c = mixc(c, C('#f4fdff'), smooth(0.02, 0.003, n.d1 - n.d2));
+    const s = nearest2(p, ptsOf('iceair', () => randomPoints(60, 12)));
+    return s.d1 > 0.9985 ? mixc(c, [255, 255, 255], 0.8) : c;
   },
   gold(p) {
-    // Metal liso: vetas largas y suaves en diagonal, sin manchas.
-    const sheen = 0.5 + 0.5 * Math.sin((p[0] - p[1]) * 2.2 + p[2] * 0.8);
-    return mixc(C('#c79c48'), C('#f3da8a'), sheen * 0.85 + 0.1);
+    // Oro cincelado: gajos con filete grabado, vetas de pulido y reflejos.
+    const n = nearest2(p, ptsOf('gold', () => { const o = [], f = (1 + Math.sqrt(5)) / 2, l = Math.hypot(1, f); for (const u of [-1, 1]) for (const v of [-f, f]) o.push([0, u / l, v / l], [u / l, v / l, 0], [v / l, 0, u / l]); return o; })), e = n.d1 - n.d2;
+    const m = fbm([p[0] * 0.6, p[1] * 3.2, p[2] * 0.6], 3.4, 4, 6), sh = 0.5 + 0.5 * Math.sin((p[0] * 0.8 + p[1] * 1.1 + p[2] * 0.4) * 5 + m * 4);
+    let c = mixc(C('#a86a0c'), C('#ffdf78'), clamp01(0.25 + m * 0.5 + sh * 0.35));
+    c = mixc(c, C('#fffbe0'), smooth(0.86, 1, sh) * 0.7);
+    if (e < 0.05) c = mixc(C('#5e3604'), c, smooth(0.008, 0.03, e));
+    return mixc(c, C('#fff0b4'), smooth(0.03, 0.045, e) * smooth(0.075, 0.055, e) * 0.85);
   },
   neon(p) {
     let c = mixc(C('#04121f'), C('#0b3446'), fbm(p, 3, 2, 3));

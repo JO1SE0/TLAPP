@@ -11532,7 +11532,7 @@ const FONT_OPTIONS = [
 const LOOK_SECTIONS = {
   lookPitch: [
     { key: 'texture', type: 'select', label: 'look.texture', options: [['none', 'look.opt.none'], ['potrero', 'look.tex.potrero'], ['playa', 'look.tex.playa'], ['sand', 'look.tex.sand'], ['wood', 'look.tex.wood'], ['night', 'look.tex.night'], ['concrete', 'look.tex.concrete'], ['felpa', 'look.tex.felpa'], ['velvet', 'look.tex.velvet'], ['cielo', 'look.tex.cielo'], ['sunsetClouds', 'look.tex.sunsetClouds'], ['sunsetClear', 'look.tex.sunsetClear'], ['nightMoon', 'look.tex.nightMoon'], ['milkyWay', 'look.tex.milkyWay'], ['stars', 'look.tex.stars'], ['holo', 'look.tex.holo'], ['chrome', 'look.tex.chrome'], ['turf', 'look.tex.turf'], ['clay', 'look.tex.clay'], ['mud', 'look.tex.mud'], ['snow', 'look.tex.snow'], ['iceRink', 'look.tex.iceRink'], ['marble', 'look.tex.marble'], ['lavaField', 'look.tex.lavaField'], ['seabed', 'look.tex.seabed'], ['violet', 'look.tex.violet'], ['retro', 'look.tex.retro'], ['chess', 'look.tex.chess'], ['autumn', 'look.tex.autumn'], ['futsalBlue', 'look.tex.futsalBlue']] },
-    { key: 'pitchLight', type: 'select', label: 'look.pitchLight', desc: 'look.pitchLightHelp', options: [['none', 'look.opt.none'], ['vignette', 'look.light.vignette'], ['spot', 'look.light.spot'], ['corners', 'look.light.corners'], ['stadium', 'look.light.stadium'], ['sunset', 'look.light.sunset'], ['night', 'look.light.night'], ['stripes', 'look.light.stripes'], ['cinema', 'look.light.cinema']] },
+    { key: 'pitchLight', type: 'select', label: 'look.pitchLight', desc: 'look.pitchLightHelp', options: [['none', 'look.opt.none'], ['vignette', 'look.light.vignette'], ['spot', 'look.light.spot'], ['corners', 'look.light.corners'], ['stadium', 'look.light.stadium'], ['beams', 'look.light.beams'], ['dawn', 'look.light.dawn'], ['golden', 'look.light.golden'], ['sunset', 'look.light.sunset'], ['rays', 'look.light.rays'], ['shade', 'look.light.shade'], ['night', 'look.light.night'], ['moon', 'look.light.moon'], ['gloom', 'look.light.gloom'], ['neon', 'look.light.neon'], ['disco', 'look.light.disco'], ['aurora', 'look.light.aurora'], ['inferno', 'look.light.inferno'], ['deep', 'look.light.deep'], ['stripes', 'look.light.stripes'], ['cinema', 'look.light.cinema'], ['broadcast', 'look.light.broadcast']] },
     { key: 'pitchBright', type: 'range', label: 'look.pitchBright', min: 0.5, max: 1.5, step: 0.05 },
     { key: 'pitchContrast', type: 'range', label: 'look.pitchContrast', min: 0.6, max: 1.6, step: 0.05 },
     { key: 'lineColor', type: 'color', label: 'look.lineColor', desc: 'look.lineColorHelp' },
@@ -11603,7 +11603,10 @@ const LOOK_SECTIONS = {
         ['Frutas y cosas', 'Fruit and things', ['orange', 'grapefruit', 'pomegranate', 'coconut', 'apple', 'lychee', 'melon', 'pumpkin', 'donut', 'disco', 'peso']],
         ['Dibujadas', 'Drawn', ['triangles', 'eight', 'beach', 'argentina', 'checker', 'yinyang', 'smile', 'heart', 'candy', 'eye']]
       ] },
-    { key: 'ballAura', type: 'switch', label: 'look.ballAura', desc: 'look.ballAuraHelp' },
+    { key: 'ballTrail', type: 'switch', label: 'look.ballTrail', desc: 'look.ballTrailHelp', showIf: (v) => v.ballStyle && v.ballStyle !== 'default' },
+    { key: 'ballTrailLen', type: 'range', label: 'look.ballTrailLen', min: 0.4, max: 1.8, step: 0.1, showIf: (v) => v.ballStyle && v.ballStyle !== 'default' && v.ballTrail !== false },
+    { key: 'ballAura', type: 'switch', label: 'look.ballAura', desc: 'look.ballAuraHelp', showIf: (v) => window.TLPreview.look.hasAura(v.ballStyle) },
+    { key: 'ballFx', type: 'range', label: 'look.ballFx', min: 0.3, max: 1, step: 0.05, showIf: (v) => v.ballStyle && v.ballStyle !== 'default' && (v.ballTrail !== false || v.ballAura !== false) },
     { key: 'ballColor', type: 'color', label: 'look.ballColor' },
     { key: 'ballOutline', type: 'color', label: 'look.ballOutline' }
   ],
@@ -11632,7 +11635,7 @@ const LOOK_SECTIONS = {
 
 const LOOK_DEFAULTS = {
   texture: 'none', pitchLight: 'none', pitchBright: 1, pitchContrast: 1, ownRingColor: '', ownRingAlpha: 0.3, ownRingRadius: 25, ownRingSoft: 0, pitchWeather: 'none', pitchWeatherAmount: 0.6, pitchScore: 'team', pitchScoreOpacity: 0.16, pitchScoreStyle: 'ring', pitchScoreFont: 'default', pitchScoreSize: 1, pitchScorePos: 0.5, pitchScoreMode: 'kickoff', pitchScoreAnim: 'rise', pitchScoreBurst: true, pitchScoreColorR: '', pitchScoreColorB: '', softShadows: false, crest: false, crestOpacity: 0.18, crestSize: 0.45, lineColor: '', postColor: '', postStyle: 'default',
-  discStyle: 'default', ballStyle: 'default', ballAura: true, ballColor: '', lineGlow: false, discOutline: '', ballOutline: '', ringStyle: 'default', ringColor: '',
+  discStyle: 'default', ballStyle: 'default', ballAura: true, ballTrail: true, ballTrailLen: 1, ballFx: 1, ballColor: '', lineGlow: false, discOutline: '', ballOutline: '', ringStyle: 'default', ringColor: '',
   selfTrail: false, selfTrailColor: '', teamColors: 'room', teamRed: '#e0b04a', teamBlue: '#9aa3b5', teamKeepKits: false, nameScale: 1, nameColor: '', nameOutline: false, nameFont: 'default',
   chatScale: 1, chatBg: -1, chatFont: 'default', chatOpacity: 1, statsOpacity: 1, statsStyle: 'default', menuBg: 'none'
 };
@@ -11650,7 +11653,7 @@ function lookValue(key) {
  * cancha entera. Las miniaturas se dibujan de a unas pocas por cuadro para que
  * abrir la solapa no trabe el panel.
  */
-const LOOK_GALLERY = { ballStyle: 'swatch', discStyle: 'swatch', ringStyle: 'swatch' };
+const LOOK_GALLERY = { ballStyle: 'swatch', discStyle: 'swatch', ringStyle: 'swatch', pitchLight: 'swatch', pitchWeather: 'swatch' };
 /*
  * El acabado de la cancha (textura y luz) ya se ve arriba en la vista previa
  * grande: acá sólo van las opciones, como píldoras con un puntito del color o la
@@ -11659,10 +11662,6 @@ const LOOK_GALLERY = { ballStyle: 'swatch', discStyle: 'swatch', ringStyle: 'swa
 const LOOK_CHIPS = {
   texture: {
     none: '#5f7a4c', potrero: 'linear-gradient(135deg,#8a9d4c,#7b6a3e)', playa: 'linear-gradient(135deg,#f0dca8,#d9bd80)', sand: 'repeating-linear-gradient(0deg,#f3dfaa 0 2px,#e3c98c 2px 4px)', wood: 'linear-gradient(135deg,#c79556,#9a6a35)', night: 'linear-gradient(135deg,#2c5a43,#142a20)', concrete: 'linear-gradient(135deg,#a2a5ab,#74777d)', felpa: 'linear-gradient(135deg,#6aa64a,#4c8c3e)', velvet: 'radial-gradient(circle at 40% 35%,#5fae6a,#2f7a3c)', cielo: 'radial-gradient(circle at 35% 40%,#fff 0 18%,#8fc6f0 40%)', sunsetClouds: 'linear-gradient(160deg,#ffb36a,#e78aa8 60%,#8a5a9a)', sunsetClear: 'linear-gradient(180deg,#5a4aa0,#f4a06a)', nightMoon: 'radial-gradient(circle at 70% 30%,#e8eeff 0 12%,#2a3870 30%,#0c1230)', milkyWay: 'linear-gradient(135deg,#0a0e24 30%,#8a86a8 50%,#0a0e24 70%)', stars: 'radial-gradient(circle at 30% 30%,#fff 0 6%,transparent 8%),radial-gradient(circle at 70% 65%,#c49aff 0 10%,transparent 30%),#0b0e26', holo: 'linear-gradient(135deg,#ffd6f0,#d6f0ff,#e8ffd6,#ffe8c8)', chrome: 'linear-gradient(180deg,#e6ebf2,#7a8494 50%,#dfe5ee)', turf: 'repeating-linear-gradient(90deg,#36964d 0 5px,#2b8040 5px 10px)', clay: 'linear-gradient(135deg,#cf6b3c,#a4481f)', mud: 'linear-gradient(135deg,#7a5a38,#4d3a24 60%,#6f8450)', snow: 'linear-gradient(135deg,#fff,#cfdfee)', iceRink: 'linear-gradient(115deg,#d5ecf8 45%,#fff 50%,#a9cfe6 56%)', marble: 'linear-gradient(125deg,#f2f0f4 40%,#a8a2b4 48%,#f0eef2 56%)', lavaField: 'radial-gradient(circle at 40% 60%,#ffd35a 0 10%,#f2541b 26%,#2a1210 52%)', seabed: 'radial-gradient(circle at 60% 30%,#c4f7ff 0 8%,#1c8fb8 34%,#0a5578)', violet: 'linear-gradient(100deg,#7a3c4a,#33274f 40%,#31467f)', retro: 'repeating-linear-gradient(0deg,#ff3fa4 0 1px,transparent 1px 6px),repeating-linear-gradient(90deg,#25c8ff 0 1px,#140a34 1px 6px)', chess: 'conic-gradient(#74503a 25%,#e7d9bd 0 50%,#74503a 0 75%,#e7d9bd 0)', autumn: 'radial-gradient(circle at 30% 35%,#d9702a 0 16%,transparent 18%),radial-gradient(circle at 68% 66%,#c2401f 0 16%,transparent 18%),#7c8a3c', futsalBlue: 'linear-gradient(135deg,#2f74c6,#1a4f92)'
-  },
-  pitchLight: {
-    none: '#5f7a4c', vignette: 'radial-gradient(circle,#8fb36e 25%,#1c2a16 100%)', spot: 'radial-gradient(circle,#f4ffd0 0,#6f8f4f 55%,#2a3a20 100%)',
-    corners: 'radial-gradient(circle at 0 0,#10180c 0 28%,transparent 40%),radial-gradient(circle at 100% 100%,#10180c 0 28%,transparent 40%),#7da35a'
   }
 };
 
