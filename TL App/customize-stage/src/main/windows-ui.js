@@ -414,9 +414,11 @@ function decorate(doc, o = {}) {
 const engines = new WeakMap();
 function engine(doc) {
   let e = engines.get(doc);
-  if (!e) { e = { lobby: false }; e.a = aura(doc, () => e.lobby); engines.set(doc, e); }
+  if (!e) { e = { lobby: false, back: false }; e.a = aura(doc, () => e.lobby && !e.back); engines.set(doc, e); }
   return e;
 }
+/** Con la pestaña atrás de otra no se dibuja: esa placa es de la sala que se está jugando. */
+function background(doc, on) { const e = engines.get(doc); if (!e || e.back === on) return; e.back = on; if (e.logo && e.logo.anim && e.lobby) { if (on) e.logo.anim.pause(); else e.logo.anim.play(); } if (!on) e.a.wake(); }
 /** El tema del momento para el fondo, el título y el logo. */
 function tint(doc, p, still) {
   const e = engine(doc), own = p && p.label === 'Haxtral', key = `${p && p.accent}|${own}`;
@@ -431,7 +433,7 @@ function tint(doc, p, still) {
  */
 const GOLCSS = `#hxg-gol{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;visibility:hidden;contain:layout style;font-family:${FONT}}
 #hxg-gol.is-on{visibility:visible}#hxg-gol.is-on>*{will-change:transform,opacity}
-#hxg-gol>.v{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;background:radial-gradient(60% 46% at 50% 44%,rgba(5,2,16,.72),rgba(5,2,16,0))}
+#hxg-gol>.v{position:absolute;left:12%;top:10%;width:76%;height:68%;opacity:0;background:radial-gradient(closest-side,rgba(5,2,16,.72),rgba(5,2,16,0))}
 #hxg-gol>.t{position:relative;margin:0;font:800 min(150px,12.5vw)/1.3 ${UNB};letter-spacing:-.035em;white-space:nowrap;color:#fff;opacity:0}
 #hxg-gol>.t.is-aufx{color:transparent}
 #hxg-gol>.l{position:absolute;left:50%;top:50%;height:104px;margin:-222px 0 0 -58px;opacity:0}
@@ -450,7 +452,12 @@ function goalReady(doc, en) {
   g.append(st, mk('div', 'v'), l, t, mk('p', 'n')); doc.body.append(g); e.gol = g;
   e.a.text(t, 'telas', { sweep: false, once: true });
   const bake = () => e.a.wake(0, true);
-  bake(); try { doc.fonts.load('800 40px Unbounded', 'GOL¡').then(bake, bake); } catch (x) { /* sin aviso de fuentes */ }
+  bake();
+  try {
+    doc.fonts.load('800 40px Unbounded', 'GOL¡').then(bake, bake);
+    // La letra del nombre, abierta de antemano: hacerlo en el primer gol trababa un cuarto de segundo.
+    doc.fonts.load(`800 26px ${FONT}`, 'aÁ1'); doc.fonts.load(`600 26px ${FONT}`, 'aÁ1');
+  } catch (x) { /* sin aviso de fuentes */ }
   return g;
 }
 /** Suelta el festejo. `again`: ya está en pantalla y sólo llegó quién lo hizo. */
@@ -474,26 +481,38 @@ function goal(doc, o) {
 function roomStage(doc) {
   const box = doc.querySelector('.room-view > .container');
   const game = doc.querySelector('.game-view');
-  if (!box) { const o = engines.get(doc); if (o) { o.lobby = false; o.box = null; if (o.bg) { o.bg.drop(); o.bg = null; } clearTimeout(o.restT); if (!o.resting) { o.resting = true; o.restT = setTimeout(() => { if (o.resting) o.a.rest(true); }, 2500); } } if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); return; }
-  const view = box.parentElement;
-  const e = engine(doc); e.resting = false;
-  if (!view.querySelector(':scope > .hxg-stage')) {
-    const s = doc.createElement('div');
-    s.className = 'hxg-stage'; s.setAttribute('aria-hidden', 'true');
-    view.prepend(s);
-    if (e.bg) e.bg.drop();
-    e.bg = e.a.bg(s, { scene: 'gotas', stars: true });
-    const g = doc.createElement('div');
-    g.className = 'hxg-logo'; g.setAttribute('aria-hidden', 'true');
-    g.append(e.a.logo(104)); box.append(g);
-    const h = box.querySelector(':scope > h1'); if (h) e.a.text(h, 'telas', { fit: 16 });
+  if (!box) {
+    const o = engines.get(doc);
+    if (o && o.box) { o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
+    if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby');
+    return;
   }
+  const view = box.parentElement, e = engine(doc);
+  /*
+   * El fondo, el logo y el título con efecto son sólo de la sala sin partido, y se arman una vez:
+   * HaxBall rehace el menú cada vez que se abre, y ellos se mudan al nuevo. En pleno partido no se
+   * toca nada de esto: armarlo ahí congelaba la cancha (medido: 436 ms la primera vez).
+   */
+  const dress = () => {
+    if (!e.stage) {
+      e.stage = doc.createElement('div'); e.stage.className = 'hxg-stage'; e.stage.setAttribute('aria-hidden', 'true');
+      e.mark = doc.createElement('div'); e.mark.className = 'hxg-logo'; e.mark.setAttribute('aria-hidden', 'true');
+      e.logo = e.a.logo(104, { keep: true }); e.mark.append(e.logo);
+      view.prepend(e.stage); e.bg = e.a.bg(e.stage, { scene: 'gotas', stars: true });
+    }
+    if (e.stage.parentElement !== view) view.prepend(e.stage);
+    if (e.mark.parentElement !== box) box.append(e.mark);
+    const h = box.querySelector(':scope > h1'); if (h) e.a.text(h, 'telas', { fit: 16, keep: false });
+  };
   const paint = () => {
     const stop = box.querySelector('[data-hook="stop-btn"]'), live = !!stop && !stop.hidden;
     for (const n of [box, view]) if (n.classList.contains('hxg-live') !== live) n.classList.toggle('hxg-live', live);
     if (game && game.classList.contains('hxg-lobby') !== !live) game.classList.toggle('hxg-lobby', !live);
-    // En pleno partido no se mueve nada: el título y el logo se dibujan una vez y quedan.
-    if (e.lobby !== !live || e.box !== box) { e.lobby = !live; e.box = box; if (e.bg) e.bg.set({ off: live }); e.a.rest(false); e.a.wake(0, true); }
+    if (e.lobby === !live && e.box === box) return;
+    e.lobby = !live; e.box = box;
+    if (live) { if (e.stage) { e.stage.remove(); e.mark.remove(); } } else dress();
+    if (e.logo && e.logo.anim) { if (live) e.logo.anim.pause(); else e.logo.anim.play(); }
+    e.a.rest(live); if (!live) e.a.wake(0, true);
   };
   /*
    * HaxBall avisa que hay partido mostrando «Parar», y eso es un atributo: nadie lo miraba y el
@@ -544,4 +563,4 @@ function roomTools(doc) {
   }
 }
 
-module.exports = { css, tint, goal, goalReady, decorate, roomTools, roomStage, reasonOf };
+module.exports = { css, tint, background, goal, goalReady, decorate, roomTools, roomStage, reasonOf };

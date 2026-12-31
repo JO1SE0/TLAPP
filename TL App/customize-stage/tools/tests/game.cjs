@@ -484,6 +484,21 @@ ${src}
     await p.close();
   }
 
+  /* ── El limitador: un pedido de más en el mismo cuadro no le roba el turno al juego ── */
+  {
+    const p = await browser.newPage(); await p.setContent('<body></body>');
+    const r = await p.evaluate(async (code) => {
+      new Function('frameBudgetMs', 'window', `${code}; installFrameLimiter(window);`)(() => 1000 / 60, window);
+      let game = 0, extra = 0, id = 0;
+      const loop = () => { id = requestAnimationFrame(loop); game++; if (game % 5 === 0) requestAnimationFrame(() => { extra++; }); };
+      requestAnimationFrame(loop); await new Promise((ok) => setTimeout(ok, 1000));
+      const n = game; cancelAnimationFrame(id); await new Promise((ok) => setTimeout(ok, 200));
+      return { n, extra, stops: game - n <= 1 };
+    }, between(GP, 'const limitedWindows', '/**\n * Contador de cuadros.'));
+    check('limitador: los efectos no le pisan cuadros a la cancha, y al salir se detiene', r.n > 40 && r.extra > 5 && r.stops, JSON.stringify(r));
+    await p.close();
+  }
+
   /* ── El parche del juego (si hay un bundle a mano) ───────────── */
   const bundle = process.env.HB_BUNDLE;
   if (bundle && fs.existsSync(bundle)) {

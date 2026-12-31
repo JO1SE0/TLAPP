@@ -126,16 +126,14 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     if (!gl) { C.soft = true; try { gl = cv.getContext('webgl', base); } catch (e) { gl = null; } }
     return gl;
   }
-  /* Jugando, la placa de video es toda de la cancha: los lienzos se sueltan y vuelven al salir. */
-  const held = new Set();
+  /* Jugando no se dibuja nada y los títulos quedan en letra común. Los lienzos no se sueltan: rehacerlos traba la placa de video justo al abrir el menú. */
   // Los logos que flotan. Uno que salió de la pantalla sin frenarse sigue pidiendo cuadros para siempre.
   const floats = new Set();
   let resting = false;
-  const hold = (gl) => { const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) held.add(x); return x; };
+  const hold = (gl) => gl && gl.getExtension('WEBGL_lose_context');
   function rest(v) {
     if (resting === !!v) return;
     resting = !!v;
-    for (const x of held) { try { if (v) x.loseContext(); else x.restoreContext(); } catch (e) { /* ya estaba así */ } }
     for (const n of floats) { if (!n.isConnected) { n.anim.cancel(); floats.delete(n); } else if (v) n.anim.pause(); else n.anim.play(); }
     if (v) for (const o of items) if (o.sync && !o.once) { o.host.classList.remove('is-aufx'); if (o.cv.parentNode) o.cv.remove(); }
     if (!v) { late = 0; C.gap = 1; if (C.lazy) C.soft = C.lazy = false; wake(); }
@@ -225,7 +223,7 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     parts.add(draw);
     const set = (n) => { Object.assign(S, n); box.classList.toggle('is-stars', !!S.stars); box.hidden = !!S.off; if (mk < 1 || BG[S.scene] !== m1) wake(520); else wake(); };
     set({}); size();
-    return { box, S, set, size, wave(x, y) { wv = [x, y, 0]; }, drop() { parts.delete(draw); box.remove(); U = null; if (ext) { held.delete(ext); if (!resting) ext.loseContext(); } } };
+    return { box, S, set, size, wave(x, y) { wv = [x, y, 0]; }, drop() { parts.delete(draw); box.remove(); U = null; if (ext) ext.loseContext(); } };
   }
 
   /** Una foto de cada fondo, para elegirlos. Se dibujan una vez y se suelta la placa. */
@@ -335,7 +333,7 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   /** Un dibujo cualquiera con un efecto: `draw(c)` lo pinta en blanco, en un cuadro de w por h. */
   function shape(host, w, h, fx, draw, opt) {
     pen();
-    const px = (opt && opt.px) || h * .62, pad = px * .5, cv = el('canvas');
+    const px = (opt && opt.px) || h * .62, pad = px * .5, cv = el('canvas', 'aushape');
     cv.style.position = 'absolute'; cv.style.left = cv.style.top = `${-pad}px`; cv.setAttribute('aria-hidden', 'true'); host.append(cv);
     const o = Object.assign({ host, cv, draw, px, pad, w: w + pad * 2, h: h + pad * 2, seed: 3, rv: [1, 0], mode: FX[fx], born: 0 }, opt, { px, shine: opt && opt.shine ? opt.chip ? chipShine : shineOf : null, beat: opt && opt.chip ? beatOf(opt.chip) : null });
     items.add(o); wake();

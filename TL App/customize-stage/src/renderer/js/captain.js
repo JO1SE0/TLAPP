@@ -402,6 +402,7 @@
     clearInterval(timer); document.removeEventListener('keydown', onKey, true);
     box.remove(); box = main = nav = card = null; person = null; data = stats = sec = null;
     window.HXAura.clear(); window.HXScene.sync();
+    if (typeof focusGame === 'function') focusGame(); // jugando, las teclas vuelven a la cancha
   }
   function open() {
     if (box) return;

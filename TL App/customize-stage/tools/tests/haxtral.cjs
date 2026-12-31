@@ -106,6 +106,14 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
       window.tvm = real; return o;
     }, require('./mock-admin.js').toString());
     check('panel del admin: datos, buscador, ficha con PC e IP, y claves de prueba y permanentes', Object.values(ad).every((x) => x === true), JSON.stringify(ad));
+    const lay = await p.evaluate(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms)), was = [state.gameView, state.stage];
+      state.gameView = 'game'; setStage('game'); await w(120);
+      const n = [...document.querySelectorAll('.aulogo, .aufx, .aushape, .aubg')].filter((x) => x.offsetWidth).length, shown = [...document.querySelectorAll('.aubg')].every((x) => x.hidden);
+      state.gameView = was[0]; setStage('browser'); await w(200);
+      return { n, shown, back: !!document.querySelector('.topbar .aulogo').offsetWidth };
+    });
+    check('jugando no queda ninguna capa animada encima de la cancha', lay.n === 0 && lay.shown && lay.back, JSON.stringify(lay));
     const unnamed = await p.evaluate(() => [...document.querySelectorAll('button')].filter((e) => e.offsetParent && !(e.getAttribute('aria-label') || e.title || e.textContent || '').trim()).map((e) => e.className));
     check('interfaz: botones con nombre', unnamed.length === 0, unnamed.join(', '));
     check('interfaz sin errores', errs.length === 0, errs.join(' | '));
@@ -369,11 +377,15 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       document.body.innerHTML = '<div class="game-view"><div class="top-section"><div class="room-view"><div class="container"><div class="controls"><button data-hook="start-btn"></button><button data-hook="stop-btn" hidden></button></div></div></div></div></div>';
       const g = document.querySelector('.game-view'), stop = document.querySelector('[data-hook=stop-btn]'), run = () => m.exports.roomStage(document);
       const wait = () => new Promise((r) => setTimeout(r, 120));
-      run(); const w = !g.classList.contains('hxg-lobby') && getComputedStyle(document.querySelector('.hxg-stage')).display !== undefined && !!document.querySelector('.room-view.hxg-wait'); await wait(); run(); const a = w && !document.querySelector('.hxg-wait') && g.classList.contains('hxg-lobby') && document.querySelectorAll('.hxg-stage').length === 1;
+      run(); const w = !g.classList.contains('hxg-lobby') && !!document.querySelector('.room-view.hxg-wait'); await wait(); run(); const a = w && !document.querySelector('.hxg-wait') && g.classList.contains('hxg-lobby') && document.querySelectorAll('.hxg-stage').length === 1;
       stop.hidden = false; await Promise.resolve(); const b = !g.classList.contains('hxg-lobby') && !!document.querySelector('.container.hxg-live');
-      stop.hidden = true; await Promise.resolve(); document.querySelector('.room-view').remove(); run(); return { a, b, c: !g.classList.contains('hxg-lobby') };
+      stop.hidden = true; await Promise.resolve(); const stage = document.querySelector('.hxg-stage'); document.querySelector('.room-view').remove(); run(); const c = !g.classList.contains('hxg-lobby');
+      // Abrir el menú en pleno partido no arma ni un lienzo; en la sala se reusa el mismo fondo.
+      const open = async (live) => { const t = document.querySelector('.top-section'); t.innerHTML = `<div class="room-view"><div class="container"><h1>Sala</h1><div class="controls"><button data-hook="stop-btn" ${live ? '' : 'hidden'}></button></div></div></div>`; run(); await wait(); run(); };
+      await open(true); const d = !document.querySelector('.room-view canvas'); await open(false); const e = document.querySelector('.hxg-stage') === stage && !!stage;
+      return { a, b, c, d, e };
     }, ['windows-ui.js', 'aura.js'].map((n) => fs.readFileSync(path.join(SRC, 'main', n), 'utf8')));
-    check('menú de la sala: el logo sólo mientras no hay partido', l.a && l.b && l.c, JSON.stringify(l));
+    check('menú de la sala: el logo sólo mientras no hay partido', l.a && l.b && l.c && l.d && l.e, JSON.stringify(l));
     check('ventanas del juego sin errores', errs.length === 0, errs.join(' | '));
     await p.close();
   }

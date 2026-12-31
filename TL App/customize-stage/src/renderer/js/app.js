@@ -9494,6 +9494,7 @@ function closeProfile() {
   if (!state.profileOpen) return;
   state.profileOpen = false;
   state.profileWho = null;
+  { const done = $('.profile__card.is-edit .hxedit[data-hx="look"]'); if (done) done.click(); }
   $('#profileModal').hidden = true;
   // Igual que al cerrar el dock: si estabas jugando, las teclas vuelven al juego.
   if (!state.friendsOpen) focusGame();

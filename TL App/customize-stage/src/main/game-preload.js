@@ -15383,7 +15383,14 @@ function installFrameLimiter(win) {
     // Sin techo no hay nada que envolver: el callback va derecho al rAF real.
     if (frameBudgetMs() <= 0) return realRaf.call(win, callback);
 
-    const chain = running || { next: 0, pending: null, owned: 0, cancelled: false };
+    /*
+     * Sólo el PRIMER pedido hecho desde adentro de un cuadro es ese bucle re-armándose. Un segundo
+     * pedido en el mismo cuadro es de otro (un efecto, un cartel): si heredara el bucle le pisaría
+     * el turno al juego y la cancha perdería cuadros o se quedaría quieta.
+     */
+    const mine = running && !running.rearmed;
+    const chain = mine ? running : { next: 0, pending: null, owned: 0, cancelled: false, rearmed: false };
+    if (mine) chain.rearmed = true;
 
     const step = (now) => {
       if (chain.cancelled) return;
@@ -15405,6 +15412,7 @@ function installFrameLimiter(win) {
       const armed = chain.owned;
       const previous = running;
       running = chain;
+      chain.rearmed = false;
       try {
         callback(now);
       } finally {
@@ -15770,6 +15778,7 @@ function boot() {
     const next = !!background;
     if (next === state.background) return;
     state.background = next;
+    safe(winUi.background, gameDocument(), next);
     refreshFrameBudget();
     safe(applyGameViewport);
     // Al irse atrás, las teclas que estuvieran apretadas quedarían prendidas:

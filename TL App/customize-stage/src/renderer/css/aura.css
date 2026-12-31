@@ -226,3 +226,8 @@ html:not([data-profile]):not(#_#_#_#_) .hxed__tabs button:not([data-t="nombre"])
 html[data-profile]:not(#_#_#_#_) .profile .profile__look > .hxedit { justify-self: start; }
 html:not(#_#_#_#_) :is([data-cloth="galaxia"], [data-cloth="cromonegro"]) .hxj__n { color: #fff; text-shadow: 0 1px 8px rgb(8 0 30 / 70%); }
 html[data-profile]:not([data-scheme="light"]) .hxed :is(.hxed__sc, .hxed__dot) span { text-shadow: 0 0 6px rgb(6 0 20), 0 1px 3px rgb(6 0 20 / 90%); }
+
+/* Jugando, ningún dibujo nuestro queda de capa: cada una se vuelve a juntar con la cancha en todos los cuadros. */
+html[data-stage="game"]:not(#_#_#_#_#_) :is(.aulogo, .aufx, .aushape) { display: none; }
+html[data-stage="game"]:not(#_#_#_#_#_) .topbar .brand__mark { display: block; }
+html[data-stage="game"]:not(#_#_#_#_#_) .rail .profcard__av:not(.is-photo) { background: var(--au-cta); }
