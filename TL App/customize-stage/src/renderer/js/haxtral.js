@@ -712,27 +712,45 @@
   function profile(who, mine) {
     const card = document.querySelector('#profileModal .profile__card');
     if (!card || !who) return;
-    let sh = card.querySelector('.hxshirt');
+    let sh = card.querySelector('.hxj');
     if (!sh) {
-      const C = 'M104 22 58 40 10 104 52 138 74 116V322H226V116L248 138 290 104 242 40 196 22C186 44 114 44 104 22Z';
-      sh = el('div', 'hxshirt'); sh.setAttribute('aria-hidden', 'true');
-      sh.innerHTML = `<svg class="hxshirt__h" width="112" height="49" viewBox="0 0 120 52"><path d="M60 40V24M60 24C74 22 74 6 60 6 52 6 48 11 48 16M60 38 24 50M60 38 96 50" fill="none" stroke="#1a0b3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<svg class="hxshirt__s" viewBox="0 0 300 340"><defs><linearGradient id="hxsh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#faf7ff"/><stop offset="1" stop-color="#dccbff"/></linearGradient><clipPath id="hxshc"><path d="${C}"/></clipPath></defs><path d="${C}" fill="url(#hxsh)"/><g clip-path="url(#hxshc)"><path d="M10 104 52 138 62 128 20 91ZM290 104 248 138 238 128 280 91ZM74 300H226V322H74Z" fill="#7b3fe4"/><path d="M74 116V322H84V108ZM226 116V322H216V108Z" fill="#c3a6f5"/></g><path d="M104 22C114 44 186 44 196 22" fill="none" stroke="#7b3fe4" stroke-width="11"/><text class="n" x="150" y="112" text-anchor="middle" font-weight="800" fill="#3a1885"/><text class="d" x="150" y="222" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="800" font-size="84" letter-spacing="-6" fill="#5a28c4"/></svg>`;
-      card.prepend(sh);
+      // La camiseta: la tela es el mismo fondo vivo de la app y los vivos van cromados.
+      const A = window.HXAura, P = (d) => new Path2D(d), C = P('M104 22C88 30 71 34 58 41 40 52 24 80 9 102 8 104 8 106 10 107L48 137C50 139 53 138 54 136 60 128 67 121 75 114 79 160 78 262 73 317 73 321 75 323 79 324 126 331 174 331 221 324 225 323 227 321 227 317 222 262 221 160 225 114 233 121 240 128 246 136 247 138 250 139 252 137L290 107C292 106 292 104 291 102 276 80 260 52 242 41 229 34 212 30 196 22 186 44 114 44 104 22Z'), K = 1.26;
+      const trim = P('M6 105 52 142 64 127 20 88ZM294 105 248 142 236 127 280 88ZM70 304Q150 316 230 304V334H70ZM70 100V312H83Q88 200 84 104ZM230 100V312H217Q212 200 216 104Z'), neck = P('M104 22C114 44 186 44 196 22');
+      const box = el('div', 'hxjb'); box.setAttribute('aria-hidden', 'true');
+      sh = el('div', 'hxj'); const cloth = el('div', 'hxj__c'), num = el('p', 'hxj__d'), nm = el('p', 'hxj__n');
+      A.shape(cloth, 300 * K, 340 * K, 'telas', (c) => { c.scale(K, K); c.fill(C); }, { px: 190, seed: 9 });
+      A.shape(cloth, 300 * K, 340 * K, 'cromo', (c) => { c.scale(K, K); c.clip(C); c.fill(trim); c.strokeStyle = '#fff'; c.lineWidth = 13; c.stroke(neck); }, { px: 95, shine: true });
+      // Los pliegues, una sola vez y encima: la tela se mueve por debajo.
+      const fold = document.createElement('canvas'), W = 300 * K, H = 340 * K, dpr = 2, f = fold.getContext('2d'); fold.className = 'hxj__f'; fold.width = W * dpr; fold.height = H * dpr;
+      f.scale(K * dpr, K * dpr); f.clip(C); f.lineCap = 'round';
+      for (const [d, w, col, b] of [['M75 116C86 102 91 88 94 70', 7, '8,0,30,.34', 10], ['M225 116C214 102 209 88 206 70', 7, '8,0,30,.34', 10], ['M73 122C79 170 77 260 72 324', 13, '8,0,30,.46', 14], ['M227 122C221 170 223 260 228 324', 15, '8,0,30,.5', 16], ['M82 122C104 148 122 156 146 160', 7, '8,0,30,.34', 8], ['M218 122C198 146 182 152 164 156', 7, '8,0,30,.34', 8], ['M80 262C110 246 126 250 152 268', 9, '8,0,30,.3', 11], ['M222 236C196 246 186 268 178 300', 9, '8,0,30,.32', 11], ['M96 316C98 290 108 276 122 268', 7, '8,0,30,.3', 9], ['M88 132C110 158 128 166 150 169', 4, '255,255,255,.34', 7], ['M214 131C196 154 182 160 168 163', 4, '255,255,255,.34', 7], ['M66 48C50 66 36 86 26 102', 6, '255,255,255,.3', 9], ['M234 48C250 66 264 86 274 102', 6, '255,255,255,.22', 9], ['M212 240C190 254 180 276 170 304', 4, '255,255,255,.26', 7]]) { f.filter = `blur(${b}px)`; f.strokeStyle = `rgba(${col})`; f.lineWidth = w * 1.7; f.stroke(P(d)); }
+      f.filter = 'none';
+      const mid = el('div', 'hxj__w'); mid.append(num); cloth.append(fold); sh.append(cloth, nm, mid); const fl = el('div', 'hxjf'); fl.append(sh); box.append(el('i', 'hxjb__s'), fl); card.prepend(box);
+      const modal = document.getElementById('profileModal');
+      modal.addEventListener('pointermove', (e) => { if (still()) return; const r = box.getBoundingClientRect(); sh.style.setProperty('--ry', `${Math.max(-16, Math.min(16, (e.clientX - r.left - r.width / 2) / 38)).toFixed(1)}deg`); sh.style.setProperty('--rx', `${Math.max(-11, Math.min(11, -(e.clientY - r.top - r.height / 2) / 38)).toFixed(1)}deg`); });
       const nums = el('div', 'hxnums'); card.querySelector('.profile__level').after(nums);
       const nick = el('button', 'hxedit', say('Cambiar nombre', 'Change name')); nick.type = 'button'; nick.dataset.hx = 'nick';
       nick.addEventListener('click', () => { closeProfile(); showStart(null); });
       card.querySelector('.profile__id').after(nick);
       const look = el('button', 'hxedit', say('Cambiar', 'Change')); look.type = 'button'; look.dataset.hx = 'look';
       look.addEventListener('click', () => document.getElementById('profileLookWrap').classList.toggle('is-open'));
-      document.getElementById('profileLookPreview').append(look);
+      document.getElementById('profileLookPreview').after(look);
     }
     const name = String(who.name || ''), av = String((state.config.avatar || {}).static || '').trim(), st = who.stats || {};
-    const n = sh.querySelector('.n'), d = sh.querySelector('.d');
-    n.textContent = name.slice(0, 16); n.setAttribute('font-size', String(Math.min(30, Math.round(230 / Math.max(6, Math.min(16, name.length))))));
-    d.textContent = mine && /^[\w!?]{1,2}$/.test(av) ? av : String(st.level || 1);
+    const n = sh.querySelector('.hxj__n'), d = sh.querySelector('.hxj__d'), dorsal = mine && /^[\w!?]{1,2}$/.test(av) ? av : String(st.level || 1);
+    if (n.textContent !== name.slice(0, 16)) { n.textContent = name.slice(0, 16); n.style.fontSize = `${Math.min(30, Math.round(250 / Math.max(7, n.textContent.length)))}px`; }
+    if (d.textContent !== dorsal) { d.textContent = dorsal; }
+    document.fonts.load('400 40px "Dela Gothic One"', dorsal + name).catch(() => 0).then(() => { const box0 = card.querySelector('.hxjb').offsetWidth, m = document.createElement('canvas').getContext('2d'); m.font = `400 100px ${getComputedStyle(d).fontFamily}`; d.style.fontSize = `${Math.min(124, Math.floor(15200 / (m.measureText(dorsal).width * .955)))}px`; 
+      // Un nombre largo achica la letra antes que cortarse.
+      const room = card.clientWidth - (box0 ? 458 : 0) - 170; card.style.setProperty('--nz', `${Math.max(26, Math.floor(room * 97 / Math.max(1, m.measureText(name).width)))}px`); window.HXScene.sync(); });
     const h = Math.floor((st.secondsPlayed || 0) / 3600);
-    card.querySelector('.hxnums').replaceChildren(...[[st.matches, 'partidos', 'matches'], [st.goals, 'goles', 'goals'], [st.assists, 'asistencias', 'assists'], [h, 'horas', 'hours']].map(([v, es, e]) => { const q = el('div'); q.append(el('b', '', String(v || 0)), el('span', '', say(es, e))); return q; }));
+    const nums = card.querySelector('.hxnums'), vals = [[st.matches, 'partidos', 'matches'], [st.goals, 'goles', 'goals'], [st.assists, 'asistencias', 'assists'], [h, 'horas', 'hours']], key = JSON.stringify([who.id, vals]);
+    if (nums.dataset.k !== key) {
+      nums.dataset.k = key;
+      nums.replaceChildren(...vals.map(([v, es, e]) => { const q = el('div'); q.append(el('b', '', String(v || 0)), el('span', '', say(es, e))); return q; }));
+    }
+    window.HXScene.sync();
     for (const b of card.querySelectorAll('.hxedit')) b.hidden = !mine || (b.dataset.hx === 'look' && document.getElementById('profileLookEdit').hidden);
     document.getElementById('profileLookWrap').classList.remove('is-open');
     document.getElementById('profileWhere').hidden = !!mine;

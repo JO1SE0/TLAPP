@@ -3,7 +3,7 @@
  * Aura: los fondos difuminados, los títulos con efecto y el logo que flota.
  *
  * Lo usan la app (src/renderer) y la sala adentro del juego (game-preload), cada uno con
- * su documento. Un solo reloj a 24 cuadros mueve todo; el fondo se dibuja chico (640 de
+ * su documento. Un solo reloj a 24 cuadros mueve todo; el fondo se dibuja chico (560 de
  * ancho) porque es puro degradado, y el grano es una hoja quieta. Jugando no corre nada:
  * `awake` lo decide quien lo usa. Si la PC no tiene aceleración de video, se dibuja una
  * sola vez y queda quieto.
@@ -126,6 +126,20 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     if (!gl) { C.soft = true; try { gl = cv.getContext('webgl', base); } catch (e) { gl = null; } }
     return gl;
   }
+  /* Jugando, la placa de video es toda de la cancha: los lienzos se sueltan y vuelven al salir. */
+  const held = new Set();
+  // Los logos que flotan. Uno que salió de la pantalla sin frenarse sigue pidiendo cuadros para siempre.
+  const floats = new Set();
+  let resting = false;
+  const hold = (gl) => { const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) held.add(x); return x; };
+  function rest(v) {
+    if (resting === !!v) return;
+    resting = !!v;
+    for (const x of held) { try { if (v) x.loseContext(); else x.restoreContext(); } catch (e) { /* ya estaba así */ } }
+    for (const n of floats) { if (!n.isConnected) { n.anim.cancel(); floats.delete(n); } else if (v) n.anim.pause(); else n.anim.play(); }
+    if (v) for (const o of items) if (o.sync && !o.once) { o.host.classList.remove('is-aufx'); if (o.cv.parentNode) o.cv.remove(); }
+    if (!v) { late = 0; C.gap = 1; if (C.lazy) C.soft = C.lazy = false; wake(); }
+  }
   function program(gl, fs, names) {
     const sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error('aura', gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(), U = {};
@@ -141,10 +155,24 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   const parts = new Set();
   let timer = 0, raf = 0, tk = -1, last = 0;
   const live = () => !C.still && !C.soft && !doc.hidden && awake();
+  /*
+   * Si la PC viene justa, afloja sola: 24 cuadros, después 12 y al final quieto. Se mide lo que
+   * tarda en llegar cada cuadro pedido; una tanda mala no alcanza, tienen que ser varias seguidas.
+   */
+  let late = 0, asked = 0;
+  C.gap = 1; C.rich = false;
+  /** Menús: todo junto un tic sí y uno no. Entrada, intro y perfil van con todos los cuadros. */
+  const slow = (t) => live() && !C.rich && C.fast <= t;
+  function judge(t) {
+    if (!asked || C.fast > t) return;
+    const d = now() - asked; asked = 0;
+    late = d > 46 ? late + 1 : Math.max(0, late - .5);
+    if (late > 40) { late = 0; if (C.gap === 1) C.gap = 2; else C.soft = C.lazy = true; }
+  }
   function step(t) {
     raf = 0;
     if (!C.force && (doc.hidden || !awake())) { last = 0; return; }
-    C.force = false;
+    C.force = false; judge(t);
     const dt = last ? Math.min(.06, (t - last) / 1000) : .03; last = t; tk = TK(t); C.t += dt;
     for (const p of parts) p(t, dt);
     next();
@@ -152,8 +180,8 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   function next() {
     if (raf || timer || !live()) return;
     if (C.fast > now()) { raf = win.requestAnimationFrame(step); return; }
-    const t = now(), wait = Math.max(0, (tk + 1) * 41.6 - t);
-    timer = win.setTimeout(() => { timer = 0; raf = win.requestAnimationFrame((x) => step(Math.max(x, (tk + 1) * 41.6 + .1))); }, wait);
+    const t = now(), to = tk + C.gap, wait = Math.max(0, to * 41.6 - t);
+    timer = win.setTimeout(() => { timer = 0; asked = now(); raf = win.requestAnimationFrame((x) => step(Math.max(x, to * 41.6 + .1))); }, wait);
   }
   /** Algo cambió: se dibuja ya. Quieto o en marcha, da igual. */
   function wake(ms, force) {
@@ -173,15 +201,18 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     { const c = el('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), d = x.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() - .5; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 0 ? 255 : 0; d.data[i + 3] = Math.abs(v) * 2 * (v > 0 ? 30 : 62); } x.putImageData(d, 0, 0); gn.style.backgroundImage = `url(${c.toDataURL()})`; }
     const stars = [[8.5, 17, 92, 3.4], [13.6, 9, 34, 2.3], [4.6, 30, 26, 2.8], [92, 13, 58, 3], [95.5, 24, 24, 2.1], [90, 72, 104, 3.8], [95, 60, 30, 2.4], [7, 78, 40, 2.7], [50, 5.5, 30, 2.6], [85.5, 86, 22, 2]].map(([x, y, z, d]) => { const i = el('i'); i.style.cssText = `left:${x}%;top:${y}%;width:${z}px;height:${z}px;margin:${-z / 2}px;opacity:.6`; sp.append(i); return { i, d, o: x }; });
     host.insertBefore(box, host.firstChild);
-    let gl = ctxOf(cv, { alpha: false }), U = null, m0 = 0, m1 = -1, mk = 1, oc = null, dm = S.dim, wv = [0, 0, 9];
+    let gl = ctxOf(cv, { alpha: false }), U = null, ext = hold(gl), m0 = 0, m1 = -1, mk = 1, oc = null, dm = S.dim, wv = [0, 0, 9];
     const init = () => { if (gl) U = program(gl, FS, ['R', 't', 'mode', 'wv', 'ms', 'io', 'dim', 'mx', 'm0', 'oc', 'HM', 'lt']); };
     init();
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); U = null; });
     cv.addEventListener('webglcontextrestored', () => { init(); size(); });
-    const size = () => { const w = box.offsetWidth, h = box.offsetHeight; if (!w || !h) return; const q = Math.min(1, 640 / w); const W = Math.max(2, Math.round(w * q)), H = Math.max(2, Math.round(h * q)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; if (gl) gl.viewport(0, 0, W, H); } wake(); };
+    const size = () => { const w = box.offsetWidth, h = box.offsetHeight; if (!w || !h) return; const q = Math.min(1, 560 / w); const W = Math.max(2, Math.round(w * q)), H = Math.max(2, Math.round(h * q)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; if (gl) gl.viewport(0, 0, W, H); } wake(); };
     if (win.ResizeObserver) new win.ResizeObserver(size).observe(box);
-    const draw = (t, dt) => {
-      if (S.off || !U || !box.offsetWidth) return;
+    let owe = 0;
+    const draw = (t, d) => {
+      // El fondo va despacio y borroso: con la mitad de los cuadros se ve igual y cuesta la mitad.
+      owe += d; if (S.off || !U || (slow(t) && mk >= 1 && wv[2] > 3 && tk % 2) || !box.offsetWidth) return;
+      const dt = Math.min(.12, owe); owe = 0;
       const go = BG[S.scene] || 0;
       if (m1 < 0) m0 = m1 = go;
       if (go !== m1 && mk >= 1) { m0 = m1; m1 = go; mk = 0; }
@@ -197,7 +228,7 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     parts.add(draw);
     const set = (n) => { Object.assign(S, n); box.classList.toggle('is-stars', !!S.stars); box.hidden = !!S.off; if (mk < 1 || BG[S.scene] !== m1) wake(520); else wake(); };
     set({}); size();
-    return { box, S, set, size, wave(x, y) { wv = [x, y, 0]; }, drop() { parts.delete(draw); box.remove(); const x = gl && gl.getExtension('WEBGL_lose_context'); U = null; if (x) x.loseContext(); } };
+    return { box, S, set, size, wave(x, y) { wv = [x, y, 0]; }, drop() { parts.delete(draw); box.remove(); U = null; if (ext) { held.delete(ext); if (!resting) ext.loseContext(); } } };
   }
 
   /* ── Textos y logo: cuatro niveles de desenfoque por canal, pintados con el efecto ── */
@@ -207,8 +238,8 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   function pen() {
     if (tcv) return;
     tcv = el('canvas'); tcv.width = tcv.height = 16;
-    tg = ctxOf(tcv, { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
-    const init = () => { TU = tg ? program(tg, TS, ['R', 't', 'mode', 'px', 'amp', 'rv', 'sn', 'HM', 'hx']) : null; for (const o of items) { o.tex = null; o.done = false; } };
+    tg = ctxOf(tcv, { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true }); hold(tg);
+    const init = () => { TU = tg ? program(tg, TS, ['R', 't', 'mode', 'px', 'amp', 'rv', 'sn', 'HM', 'hx']) : null; for (const o of items) { o.tex = null; if (!o.once) o.done = false; } };
     init();
     tcv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); TU = null; });
     tcv.addEventListener('webglcontextrestored', () => { init(); wake(); });
@@ -220,7 +251,7 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     const D = o.D = dpr() * (o.q || 1), px = o.px * D, W = o.W = Math.ceil(o.w * D), H = o.H = Math.ceil(o.h * D);
     const l = el('canvas'); l.width = W; l.height = H;
     const m = l.getContext('2d'); m.fillStyle = '#fff';
-    if (o.paths) { m.setTransform(o.s * D, 0, 0, o.s * D, (o.pad - 24 * o.s) * D, (o.pad - 32.5 * o.s) * D); for (const q of o.paths) m.fill(q); } else { m.font = o.font.replace(/[\d.]+px/, `${px}px`); m.textBaseline = 'middle'; spell(m, o.text, o.pad * D, H * .52 + (o.dy || 0) * D, o.ls * D, (o.ws || 0) * D); }
+    if (o.draw) { m.scale(D, D); m.translate(o.pad, o.pad); o.draw(m); m.setTransform(1, 0, 0, 1, 0, 0); } else if (o.paths) { m.setTransform(o.s * D, 0, 0, o.s * D, (o.pad - 24 * o.s) * D, (o.pad - 32.5 * o.s) * D); for (const q of o.paths) m.fill(q); } else { m.font = o.font.replace(/[\d.]+px/, `${px}px`); m.textBaseline = 'middle'; spell(m, o.text, o.pad * D, H * .52 + (o.dy || 0) * D, o.ls * D, (o.ws || 0) * D); }
     const chan = (b) => { const c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); if (b) g.filter = `blur(${b * px}px)`; g.drawImage(l, 0, 0); return g.getImageData(0, 0, W, H).data; };
     const A = chan(0), B = chan(.028), E = chan(.085), F = chan(.185), X = new Uint8Array(W * H * 4);
     for (let i = 0; i < X.length; i += 4) { X[i] = A[i]; X[i + 1] = B[i]; X[i + 2] = E[i]; X[i + 3] = F[i]; }
@@ -244,23 +275,28 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     const c = o.cx || (o.cx = o.cv.getContext('2d')); c.clearRect(0, 0, o.W, o.H); c.drawImage(tcv, 0, tcv.height - o.H, o.W, o.H, 0, 0, o.W, o.H);
     o.done = true;
   }
-  const free = (o) => { items.delete(o); if (o.tex && tg) tg.deleteTexture(o.tex); };
-  if (doc.fonts && doc.fonts.addEventListener) doc.fonts.addEventListener('loadingdone', () => { for (const o of items) if (!o.paths) o.font = ''; wake(0, true); });
-  parts.add((t) => { for (const o of items) { if (o.sync && !o.sync()) continue; if (!o.host.isConnected) { if (!o.keep) free(o); continue; } if (o.once && o.done && o.k === dpr()) continue; if (!o.cv.offsetWidth) continue; paint(o, t); } });
+  const free = (o) => { items.delete(o); if (o.host.anim && !o.host.isConnected) { o.host.anim.cancel(); floats.delete(o.host); } if (o.tex && tg) tg.deleteTexture(o.tex); };
+  if (doc.fonts && doc.fonts.addEventListener) doc.fonts.addEventListener('loadingdone', () => { for (const o of items) { if (o.draw) o.tex = null; else if (!o.paths) o.font = ''; } wake(0, true); });
+  parts.add((t) => { for (const o of items) { if (o.sync && !o.sync()) continue; if (!o.host.isConnected) { if (!o.keep) free(o); continue; } if (o.once && o.done && o.k === dpr()) continue; const sh = o.shine && o.shine(t) > -1; if (o.beat && (sh || o.hot)) { o.hot = sh; o.beat(sh ? (o.shine(t) + .15) / 1.35 : 0); } if (o.done && slow(t) && !sh && !(o.sweep && t - o.born < 640) && tk % (o.beat ? 4 : 2)) continue; if (!o.cv.offsetWidth) continue; paint(o, t); } });
 
+  /* La chapa chica de los menús: brilla cada tanto y ahí pega un latido. No flota sin parar: eso solo obliga a rearmar la pantalla 60 veces por segundo. */
+  const chipShine = (t) => { const x = (t / 1000) % 5.2; return x < .95 ? -.15 + 1.35 * x / .95 : -9; };
+  const beatOf = (n) => (x) => { const a = Math.sin(x * Math.PI); n.style.transform = a > .001 ? `scale(${(1 + .14 * a).toFixed(3)}) rotate(${(-9 * Math.sin(x * Math.PI * 2)).toFixed(1)}deg)` : ''; };
+  const shineOf = (t) => { const x = (t / 1000) % 3.2; return x < .95 ? -.15 + 1.35 * x / .95 : -9; };
   /** Un título con efecto. El texto sigue siendo el del nodo (se lee, se copia y se traduce igual). */
   const titles = new WeakMap();
   function text(node, fx, opt) {
     if (!node) return null;
     pen();
     let o = titles.get(node);
-    if (o) { o.mode = FX[fx]; o.done = false; wake(); return o; }
-    o = Object.assign({ host: node, cv: el('canvas', 'aufx'), mode: FX[fx], text: '', seed: 5, rv: [1, 0], sweep: true, born: now(), keep: true }, opt);
+    if (o) { if (resting) o.sync(); o.mode = FX[fx]; o.done = false; wake(); return o; }
+    o = Object.assign({ host: node, cv: el('canvas', 'aufx'), mode: FX[fx], text: '', seed: 5, rv: [1, 0], sweep: true, born: now(), keep: true }, opt, opt && opt.shine ? { shine: shineOf } : null);
     o.cv.setAttribute('aria-hidden', 'true');
     o.sync = () => {
       const x = node.textContent;
       if (!node.isConnected || !node.offsetWidth) { o.gone = true; return false; }
-      if (C.light || !TU) { node.classList.remove('is-aufx'); if (o.cv.parentNode) o.cv.remove(); return false; }
+      if (C.light || !TU || resting) { // jugando, letra común: se lee igual y no dibuja nada
+        node.classList.remove('is-aufx'); if (o.cv.parentNode) o.cv.remove(); return false; }
       if (o.fit && x !== o.seen) { // entra en su lugar: se achica, y si tiene dibujitos queda como texto común
         o.seen = x; node.style.removeProperty('font-size'); o.plain = !/^[\u0020-\u024f¡¿·–—«»]+$/.test(x);
         node.classList.remove('is-aufx'); if (o.cv.parentNode) o.cv.remove(); let z = parseFloat(win.getComputedStyle(node).fontSize);
@@ -282,7 +318,17 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
       }
       return true;
     };
-    titles.set(node, o); items.add(o); wake(620);
+    titles.set(node, o); items.add(o); if (resting) o.sync(); wake(620);
+    return o;
+  }
+
+  /** Un dibujo cualquiera con un efecto: `draw(c)` lo pinta en blanco, en un cuadro de w por h. */
+  function shape(host, w, h, fx, draw, opt) {
+    pen();
+    const px = (opt && opt.px) || h * .62, pad = px * .5, cv = el('canvas');
+    cv.style.position = 'absolute'; cv.style.left = cv.style.top = `${-pad}px`; cv.setAttribute('aria-hidden', 'true'); host.append(cv);
+    const o = Object.assign({ host, cv, draw, px, pad, w: w + pad * 2, h: h + pad * 2, seed: 3, rv: [1, 0], mode: FX[fx], born: 0 }, opt, { px, shine: opt && opt.shine ? opt.chip ? chipShine : shineOf : null, beat: opt && opt.chip ? beatOf(opt.chip) : null });
+    items.add(o); wake();
     return o;
   }
 
@@ -291,9 +337,9 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     pen();
     const O = Object.assign({ fx: 'cromo', float: true, shine: true, q: 1, parts: [[0, 1, 2, 3, 4]] }, opt), s = hg / 135, box = el('span', 'aulogo'), px = hg * .62, pad = px * .5;
     box.style.width = `${152 * s}px`; box.style.height = `${hg}px`; box.setAttribute('aria-hidden', 'true');
-    box.items = O.parts.map((p) => { const cv = el('canvas'); cv.style.left = cv.style.top = `${-pad}px`; box.append(cv); const o = { host: box, cv, paths: p.map((i) => new win.Path2D(ICO[i])), s, px, pad, w: 152 * s + pad * 2, h: hg + pad * 2, seed: 3, rv: [1, 0], mode: FX[O.fx], q: O.q, born: 0, keep: O.keep }; if (O.shine) o.shine = (t) => { const x = (t / 1000) % 3.2; return x < .95 ? -.15 + 1.35 * x / .95 : -9; }; items.add(o); return o; });
+    box.items = O.parts.map((p) => { const cv = el('canvas'); cv.style.left = cv.style.top = `${-pad}px`; box.append(cv); const o = { host: box, cv, paths: p.map((i) => new win.Path2D(ICO[i])), s, px, pad, w: 152 * s + pad * 2, h: hg + pad * 2, seed: 3, rv: [1, 0], mode: FX[O.fx], q: O.q, born: 0, keep: O.keep }; if (O.shine) o.shine = O.chip ? chipShine : shineOf; if (O.chip) o.beat = beatOf(box); items.add(o); return o; });
     box.float = () => { if (C.still || !box.animate) return; const e = 'ease-in-out', g = (y, r) => ({ transform: `translateY(${(y * hg).toFixed(1)}px) rotate(${r}deg)`, easing: e }); box.anim = box.animate([g(-.045, -2.2), g(.045, 2.2)], { duration: 1900, direction: 'alternate', iterations: Infinity }); };
-    if (O.float) box.float();
+    if (O.float) { box.float(); if (box.anim) floats.add(box); }
     wake();
     return box;
   }
@@ -306,5 +352,5 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
     for (const o of items) o.done = false;
     wake();
   }
-  return { BG, FX, C, bg, text, logo, theme, tone, wake, ICO, live, setStill(v) { if (C.still === !!v) return; C.still = !!v; wake(); }, clear() { for (const o of [...items]) if (!o.host.isConnected) free(o); } };
+  return { BG, FX, C, bg, text, logo, shape, rest, theme, tone, wake, ICO, live, setStill(v) { if (C.still === !!v) return; C.still = !!v; wake(); }, clear() { for (const o of [...items]) if (!o.host.isConnected) free(o); } };
 });

@@ -85,7 +85,7 @@ module.exports = async function run(check, browser, { page, fixture, mock, tidy 
       const o = { musica: seen('.hxmus'), pest: seen('#gameTabs') };
       setView('aspecto'); document.querySelector('[data-go=cancha]').click(); await w(200); o.pv = seen('#pv'); o.off = !seen('.hxmus') && !seen('#gameTabs') && !seen('#linkForm');
       setView('hostear'); await w(200); o.sinPv = !seen('#pv'); o.host = seen('.hxsizes') && seen('#hostGo');
-      setView('play'); document.querySelector('#rail .profcard').click(); await w(300); o.perfil = seen('.hxshirt'); closeProfile();
+      setView('play'); document.querySelector('#rail .profcard').click(); await w(300); o.perfil = seen('.hxj') && document.documentElement.dataset.profile === '1'; closeProfile();
       return o;
     });
     check('música y pestañas sólo en Salas; vista previa sólo en Personalización', v.musica && v.pest && v.pv && v.off && v.sinPv && v.host && v.perfil, JSON.stringify(v));

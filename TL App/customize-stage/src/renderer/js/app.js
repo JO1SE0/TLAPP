@@ -964,7 +964,8 @@ function applyConfig(config) {
   if (window.TLSparks) {
     window.TLSparks.setStyle(config.appearance.sparkStyle || 'oro');
     window.TLSparks.setDensity(config.appearance.sparkCount || 40);
-    window.TLSparks.setEnabled(config.appearance.sparks !== false && config.appearance.animations !== false);
+    // Con los fondos animados ya hay estrellas: dos cosas flotando a la vez es el doble de trabajo.
+    window.TLSparks.setEnabled(config.appearance.sparks !== false && config.appearance.animations !== false && (config.appearance.auraBg === false || config.appearance.layout === 'classic'));
   }
   const rd = document.documentElement.dataset;
   rd.pageTrans = config.appearance.pageTransition || 'rail';
@@ -2495,7 +2496,8 @@ function paintProfCard() {
   $('#profCardBar').style.width = `${pct}%`;
   $('#profCardRing').style.setProperty('--p', pct);
   $('#profCardBadge').textContent = String(lv.level);
-  card.title = `${name} · ${isEn() ? 'Level' : 'Nivel'} ${lv.level} · ${Math.round(lv.levelInto)} / ${Math.round(lv.levelNeed)} XP`;
+  card.removeAttribute('title');
+  card.ariaLabel = `${name} · ${isEn() ? 'Level' : 'Nivel'} ${lv.level} · ${Math.round(lv.levelInto)} / ${Math.round(lv.levelNeed)} XP`;
   $('#pcM').textContent = String(lv.matches || 0);
   $('#pcG').textContent = String(lv.goals || 0);
   $('#pcA').textContent = String(lv.assists || 0);
@@ -14432,6 +14434,8 @@ document.addEventListener('mouseover', (e) => {
     if (el === current) return;
     hide();
     if (!el.dataset.tip) return;
+    // Con el menú abierto el nombre ya está escrito al lado del ícono.
+    if (el.closest('#rail') && document.documentElement.dataset.layout === 'haxtral') return;
     current = el;
     timer = setTimeout(() => {
       if (current !== el || !el.isConnected) return;
@@ -14723,7 +14727,7 @@ document.addEventListener('pointermove', (e) => {
   tiltRaf = requestAnimationFrame(() => {
     tiltRaf = 0;
     const ev = tiltEv;
-    const el = ev.target && ev.target.closest ? ev.target.closest(TILT_SEL) : null;
+    const el = document.documentElement.dataset.profile ? null : ev.target && ev.target.closest ? ev.target.closest(TILT_SEL) : null;
     if (tiltEl && tiltEl !== el) { tiltEl.classList.remove('is-tilting'); tiltEl.style.transform = ''; tiltEl = null; }
     if (!el) return;
     const r = el.getBoundingClientRect();

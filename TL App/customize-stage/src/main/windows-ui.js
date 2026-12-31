@@ -430,11 +430,11 @@ function tint(doc, p, still) {
  * mientras la pelota está en juego.
  */
 const GOLCSS = `#hxg-gol{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;visibility:hidden;contain:layout style;font-family:${FONT}}
-#hxg-gol.is-on{visibility:visible}
+#hxg-gol.is-on{visibility:visible}#hxg-gol.is-on>*{will-change:transform,opacity}
 #hxg-gol>.v{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;background:radial-gradient(60% 46% at 50% 44%,rgba(5,2,16,.72),rgba(5,2,16,0))}
-#hxg-gol>.t{position:relative;margin:0;font:800 min(150px,12.5vw)/1.3 ${UNB};letter-spacing:-.035em;white-space:nowrap;color:#fff;opacity:0;will-change:transform,opacity}
+#hxg-gol>.t{position:relative;margin:0;font:800 min(150px,12.5vw)/1.3 ${UNB};letter-spacing:-.035em;white-space:nowrap;color:#fff;opacity:0}
 #hxg-gol>.t.is-aufx{color:transparent}
-#hxg-gol>.l{position:absolute;left:50%;top:50%;height:104px;margin:-222px 0 0 -58px;opacity:0;will-change:transform,opacity}
+#hxg-gol>.l{position:absolute;left:50%;top:50%;height:104px;margin:-222px 0 0 -58px;opacity:0}
 #hxg-gol:not(.is-club)>.l{visibility:hidden}
 #hxg-gol>.n{position:relative;margin:2px 0 0;max-width:90vw;font:800 min(26px,3.6vw)/1.35 ${FONT};color:#fff;text-align:center;text-shadow:0 1px 7px rgba(5,2,16,.85);opacity:0}
 #hxg-gol>.n small{display:block;font-size:.72em;font-weight:600}
@@ -474,9 +474,9 @@ function goal(doc, o) {
 function roomStage(doc) {
   const box = doc.querySelector('.room-view > .container');
   const game = doc.querySelector('.game-view');
-  if (!box) { const o = engines.get(doc); if (o) { o.lobby = false; o.box = null; if (o.bg) { o.bg.drop(); o.bg = null; } } if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); return; }
+  if (!box) { const o = engines.get(doc); if (o) { o.lobby = false; o.box = null; if (o.bg) { o.bg.drop(); o.bg = null; } clearTimeout(o.restT); if (!o.resting) { o.resting = true; o.restT = setTimeout(() => { if (o.resting) o.a.rest(true); }, 2500); } } if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); return; }
   const view = box.parentElement;
-  const e = engine(doc);
+  const e = engine(doc); e.resting = false;
   if (!view.querySelector(':scope > .hxg-stage')) {
     const s = doc.createElement('div');
     s.className = 'hxg-stage'; s.setAttribute('aria-hidden', 'true');
@@ -493,7 +493,7 @@ function roomStage(doc) {
     for (const n of [box, view]) if (n.classList.contains('hxg-live') !== live) n.classList.toggle('hxg-live', live);
     if (game && game.classList.contains('hxg-lobby') !== !live) game.classList.toggle('hxg-lobby', !live);
     // En pleno partido no se mueve nada: el título y el logo se dibujan una vez y quedan.
-    if (e.lobby !== !live || e.box !== box) { e.lobby = !live; e.box = box; if (e.bg) e.bg.set({ off: live }); e.a.wake(0, true); }
+    if (e.lobby !== !live || e.box !== box) { e.lobby = !live; e.box = box; if (e.bg) e.bg.set({ off: live }); e.a.rest(false); e.a.wake(0, true); }
   };
   /*
    * HaxBall avisa que hay partido mostrando «Parar», y eso es un atributo: nadie lo miraba y el
