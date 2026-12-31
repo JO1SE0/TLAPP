@@ -40,7 +40,8 @@ function win(css) {
 
 function css(p) {
   const own = p && p.label === 'Haxtral';
-  const c = own ? S : { ink: p.bg, paper: p.text, panel: p.bg1, deep: p.bg, soft: p.panelTop, dim: p.dim, sub: p.dim, bad: S.bad, card: p.panel || p.bg1, inp: p.panelTop, inp2: p.accent2 || p.panelTop, on: p.accent, onx: p.bg, page: p.bg, glow: p.panelTop };
+  // El menú de la sala es siempre oscuro: con un tema claro las letras oscuras del tema no se veían.
+  const c = own || (p && p.dark === false) ? S : { ink: p.bg, paper: p.text, panel: p.bg1, deep: p.bg, soft: p.panelTop, dim: p.dim, sub: p.dim, bad: S.bad, card: p.panel || p.bg1, inp: p.panelTop, inp2: p.accent2 || p.panelTop, on: p.accent, onx: p.bg, page: p.bg, glow: p.panelTop };
   const act = own ? '#7b3fe4' : p.accent;
   const glow = own ? '#9b5cff, #3a1885' : `${p.accent2 || p.accent}, ${p.panelTop}`;
   const back = own ? 'linear-gradient(155deg, #2a1a52 0%, #120a26 45%, #05030c 85%)' : p.bg;
@@ -260,6 +261,8 @@ ${T} .player-list-view .list { flex: 1; box-sizing: border-box; width: auto; hei
 .room-view .player-list-item:not(.tvm-peer-row) { background: none; box-shadow: none; }
 .room-view .player-list-item:not(.tvm-peer-row):hover { background: rgba(255, 255, 255, .12); }
 .room-view .player-list-item [data-hook="name"] { flex: 1 1 auto; min-width: 0; }
+.room-view .player-list-item:not(.tvm-peer-row):not(.admin) [data-hook="name"] { color: #ffffff; }
+.room-view .player-list-item.admin:not(.tvm-peer-row) [data-hook="name"] { color: #ffd15c; }
 .room-view .player-list-item [data-hook="ping"] { flex: none; width: auto; margin-left: 10px; color: ${c.sub}; font: 600 13px ${FONT}; }
 /* En las tarjetas con diseño propio el dorado de admin no se leía: el nombre va con los colores de la tarjeta y la corona dice que es admin. */
 .room-view .player-list-item.tvm-peer-row.admin [data-hook="name"] { background-image: var(--tvm-vip-name); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; }
@@ -487,10 +490,17 @@ function goal(doc, o) {
 function roomStage(doc) {
   const box = doc.querySelector('.room-view > .container');
   const game = doc.querySelector('.game-view');
+  /* HaxBall marca la pantalla con una clase al abrir y cerrar el menú. Se mira directo: el aviso general
+     a veces se saltea (depende de qué haya en el centro de la pantalla) y el fondo llegaba un segundo tarde. */
+  if (game && !game._hxgEye) {
+    let open = game.classList.contains('showing-room-view');
+    game._hxgEye = new doc.defaultView.MutationObserver(() => { const now = game.classList.contains('showing-room-view'); if (now !== open) { open = now; roomStage(doc); } });
+    game._hxgEye.observe(game, { attributes: true, attributeFilter: ['class'] });
+  }
   if (!box) {
     const o = engines.get(doc);
     if (o && o.box) { o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
-    if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby');
+    if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); doc.documentElement.classList.remove('hxg-idle');
     return;
   }
   const view = box.parentElement, e = engine(doc);
@@ -513,6 +523,7 @@ function roomStage(doc) {
     const stop = box.querySelector('[data-hook="stop-btn"]'), live = !!stop && !stop.hidden;
     for (const n of [box, view]) if (n.classList.contains('hxg-live') !== live) n.classList.toggle('hxg-live', live);
     if (game && game.classList.contains('hxg-lobby') !== !live) game.classList.toggle('hxg-lobby', !live);
+    const top = doc.documentElement; if (top.classList.contains('hxg-idle') !== !live) top.classList.toggle('hxg-idle', !live);
     if (e.lobby === !live && e.box === box) return;
     e.lobby = !live; e.box = box;
     if (live) { if (e.stage) { e.stage.remove(); e.mark.remove(); } } else dress();
@@ -529,8 +540,10 @@ function roomStage(doc) {
     const win = doc.defaultView;
     box._hxg = 'wait';
     view.classList.add('hxg-wait');
-    const eye = new win.MutationObserver(() => { if (box._hxg === 'on') paint(); });
-    eye.observe(box, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    // HaxBall vuelve a escribir «hidden» en cada cuadro aunque no cambie: se mira sólo «Parar» y se actúa sólo si cambió.
+    const stopB = box.querySelector('[data-hook="stop-btn"]'); let was = null;
+    const eye = new win.MutationObserver(() => { if (stopB.hidden === was) return; was = stopB.hidden; if (box._hxg === 'on') paint(); });
+    if (stopB) eye.observe(stopB, { attributes: true, attributeFilter: ['hidden'] });
     const ready = () => { if (box._hxg === 'on') return; box._hxg = 'on'; paint(); view.classList.remove('hxg-wait'); };
     win.requestAnimationFrame(() => win.requestAnimationFrame(ready));
     win.setTimeout(ready, 80);

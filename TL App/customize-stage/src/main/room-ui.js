@@ -787,6 +787,8 @@ html:not(#_#_#_#_#_) .room-view .player-list-item.tvm-peer-row[data-tvm-style="m
 html:not(#_#_#_#_#_) .room-view .player-list-item.tvm-peer-row[data-tvm-style="metal"] [data-hook="name"]{background-image:none!important;-webkit-text-fill-color:#1b1e28!important;filter:none!important;font-weight:800!important;letter-spacing:.02em!important;text-shadow:0 1px 0 rgba(255,255,255,.65)!important}
 html:not(#_#_#_#_#_) .room-view .player-list-item.tvm-peer-row[data-tvm-style="metal"] [data-hook="ping"]{background:#262a36!important;color:#fff!important}
 .room-view .player-list-item.tvm-peer-row.tvm-peer-row.tvm-peer-row [data-hook="ping"] { flex: none; box-sizing: border-box; width: 30px; min-width: 0; padding: 1px 0; text-align: center; font-size: 11px; }
+/* Sobre papel o mármol claro, el nombre del que es admin también va oscuro: el degradado claro no se leía. */
+html:not(#_#_#_#_#_#_) .room-view .player-list-item.tvm-peer-row[data-tvm-style="marmol"].admin [data-hook="name"], html:not(#_#_#_#_#_#_) .room-view .player-list-item.tvm-peer-row[data-tvm-style="acuarela"].admin [data-hook="name"] { background-image: none !important; -webkit-text-fill-color: #1d1a24 !important; color: #1d1a24 !important; filter: none !important; text-shadow: none !important; }
 /* Todas las decoraciones miden lo mismo: el lugar de una fila común, ni más ancho ni más alto según la forma. */
 html:not(#_#_#_#_#_#_) .room-view .player-list-item.tvm-peer-row { width: auto !important; height: 30px !important; min-height: 0 !important; margin: 2px 0 4px !important; padding: 0 9px !important; }
 html:not(#_#_#_#_#_#_) .room-view .player-list-item.tvm-peer-row [data-hook="name"] { padding: 0 !important; font-size: 14px !important; line-height: 1.25 !important; }

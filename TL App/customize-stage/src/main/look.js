@@ -2530,7 +2530,9 @@ function paintBigScore(ctx, o, now) {
   if (!doc) return;
   const font = o.font && o.font !== 'default' ? MM_FONTS[o.font] || MM_FONTS.default : `Unbounded,${MM_FONTS.default}`;
   // El alto del número es media cancha y un poco más; en las angostas manda el ancho de la mitad.
-  const tall = Math.min(o.halfH * 1.12, o.halfW * 0.56) * (o.size > 0 ? o.size : 1), room = o.halfW * 0.56;
+  // Con la cancha parada (vista vertical) el número se endereza: ahí el ancho libre es el de la banda.
+  const turn = o.turn || 0, long = turn ? o.halfW * 0.5 : o.halfH * 1.12, wide = turn ? o.halfH * 1.2 : o.halfW * 0.56;
+  const tall = Math.min(long, wide) * (o.size > 0 ? o.size : 1), room = wide;
   const px = Math.min(768, Math.max(128, Math.ceil(tall * (o.zoom || 1) / 0.72 / 128) * 128));
   const side = (red) => {
     const fill = (red ? o.colorR : o.colorB) || (o.tint === 'team' ? (red ? '#ff6b5e' : '#5fa6ff') : o.line || '#ffffff');
@@ -2549,6 +2551,7 @@ function paintBigScore(ctx, o, now) {
       ctx.save();
       ctx.translate((red ? -1 : 1) * o.halfW * pos, 0);
       ctx.scale(mir, 1);
+      if (turn) ctx.rotate(-turn * mir);
       const q = clamp01(since / 0.45);
       if (q < 1 && prev >= 0 && prev !== (red ? mm.shR : mm.shB)) { put(bigNum(doc, String(prev), s.fill, font, px), 1 - 0.12 * q, base * (1 - q)); put(s.now, 1.22 - 0.22 * easeOutCubic(q), base * q); } else put(s.now, 1, base);
       ctx.restore();

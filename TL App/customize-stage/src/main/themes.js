@@ -475,11 +475,13 @@ function scoreboardCss(p, style) {
     case 'club':
       return `${bar} { border: 1px solid #b48cff !important; background: linear-gradient(180deg, #2a1c49, #1b1130) !important; box-shadow: 0 0 18px -4px rgba(180,140,255,.55) !important; }
 ${sc} { color: #b48cff !important; font-size: 24px !important; text-shadow: 0 0 10px rgba(180,140,255,.5); }
-${bar} > .game-timer-view { border-left-color: rgba(180,140,255,.45) !important; color: #e4d6ff !important; }`;
+${bar} > .game-timer-view { border-left-color: rgba(180,140,255,.45) !important; }
+${ink('#e4d6ff')}`;
     case 'neon':
       return `${bar} { background: rgba(6,10,20,.88) !important; border: 1px solid #22e3ff !important; box-shadow: 0 0 16px rgba(34,227,255,.5), inset 0 0 12px rgba(34,227,255,.15) !important; }
 ${sc} { color: #22e3ff !important; font-size: 24px !important; text-shadow: 0 0 8px #22e3ff, 0 0 18px rgba(34,227,255,.7); }
-${bar} > .game-timer-view { color: #ff4fd8 !important; text-shadow: 0 0 8px rgba(255,79,216,.8); border-left-color: rgba(34,227,255,.4) !important; }`;
+${bar} > .game-timer-view { color: #ff4fd8 !important; text-shadow: 0 0 8px rgba(255,79,216,.8); border-left-color: rgba(34,227,255,.4) !important; }
+${ink('#ff4fd8')}`;
     case 'minimal':
       return `${bar} { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 ${sc} { font-size: 26px !important; font-weight: 300 !important; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
@@ -488,7 +490,8 @@ ${bar} > .scoreboard .teamicon { width: 6px !important; height: 6px !important; 
       return `${bar} { background: #0c0f14 !important; border: 0 !important; border-radius: 6px !important; box-shadow: 0 4px 14px rgba(0,0,0,.55) !important; }
 ${sc} { font-size: 28px !important; font-weight: 800 !important; color: #fff !important; background: #1b2230; padding: 0 8px; border-radius: 4px; }
 ${bar} > .scoreboard .teamicon { width: 6px !important; height: 22px !important; border-radius: 2px !important; }
-${bar} > .game-timer-view { color: #ffd34d !important; font-weight: 800 !important; }`;
+${bar} > .game-timer-view { font-weight: 800 !important; }
+${ink('#ffd34d')}`;
     /* Como el resumen del partido: rojo y azul que se funden hacia el centro oscuro. */
     case 'match':
       return `html ${bar} { background: linear-gradient(90deg, #c24848 0%, #0b1224 32%, #0b1224 68%, #3768c4 100%) !important; border: 0 !important; border-radius: 0 0 22px 22px !important; box-shadow: 0 8px 18px -8px rgba(0,0,0,.7) !important; padding: 8px 34px !important; }
@@ -510,7 +513,8 @@ html ${bar} > .scoreboard > .score:nth-child(2) { background: #c24848; }
 html ${bar} > .scoreboard > .score:nth-child(4) { background: #3768c4; }
 html ${bar} > .scoreboard > div:not(.score):not(.teamicon) { display: none !important; }
 html ${bar} > .scoreboard .teamicon { display: none !important; }
-html ${bar} > .game-timer-view { margin-left: 16px !important; padding-left: 0 !important; border-left: 0 !important; color: #fff !important; }`;
+html ${bar} > .game-timer-view { margin-left: 16px !important; padding-left: 0 !important; border-left: 0 !important; }
+${ink('#ffffff')}`;
     /* Tablero de estadio: números ámbar de luces sobre negro. */
     case 'led':
       return `html ${bar} { background: #050505 !important; border: 2px solid #222 !important; border-top: 0 !important; border-radius: 0 0 8px 8px !important; box-shadow: inset 0 0 0 1px #000, 0 6px 14px rgba(0,0,0,.6) !important; }

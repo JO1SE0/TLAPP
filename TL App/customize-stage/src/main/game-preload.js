@@ -903,7 +903,7 @@ function applyClientStyles(doc) {
       : '',
     // Fondo propio. Con poco fondo el texto queda sobre la cancha: se refuerza la sombra.
     chatBg >= 0 && chatBg <= 0.95
-      ? `html .game-view:not(.chat-bg-full) .chatbox-view .chatbox-view-contents.chatbox-view-contents { background: rgba(8, 12, 22, ${chatBg.toFixed(2)}) !important; }\n    ${CHAT} { background: transparent !important; }${chatBg < 0.4 ? `\n    ${CHAT} p { text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.9) !important; }` : ''}`
+      ? `html .game-view:not(.chat-bg-full) .chatbox-view .chatbox-view-contents.chatbox-view-contents { background: rgba(8, 12, 22, ${chatBg.toFixed(2)}) !important; }\n    ${CHAT} { background: transparent !important; }${p.dark === false && chatBg >= 0.4 ? `\n    html ${CHAT} p:not([style*="color"]) { color: #f2eefb !important; }` : ''}${chatBg < 0.4 ? `\n    ${CHAT} p { text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.9) !important; }` : ''}`
       : '',
     chatFamily ? `${CHAT} p, .chatbox-view .chatbox-view-contents > .input input { font-family: ${chatFamily} !important; }` : ''
   ].join('\n    ');
@@ -3000,6 +3000,7 @@ function syncMinimap() {
     st.textContent = `
       #tvm-mini { position: fixed; z-index: 2147482300; padding: 6px; border-radius: 14px; pointer-events: none; opacity: var(--o, 1);
         background: rgb(250,247,238); box-shadow: 0 6px 14px -8px rgba(0,0,0,.6); transition: opacity .15s ease; contain: layout paint; will-change: opacity; }
+      html.hxg-idle #tvm-mini { display: none; } /* sin partido no hay nada que mostrar */
       #tvm-mini.fade { opacity: calc(var(--o, 1) * .2); }
       #tvm-mini canvas { display: block; border-radius: 8px; }`;
     (doc.head || doc.documentElement).append(st);
@@ -10394,6 +10395,8 @@ function paintPitch(ctx, renderer, zoom) {
       mmOpts.halfH = bounds.sideY || bounds.halfH;
       mmOpts.zoom = zoom || 1;
       mmOpts.line = visual.lineColor || '';
+      const pw = ctx.canvas && ctx.canvas.ownerDocument.defaultView;
+      mmOpts.turn = (pw && pw.__tvmRot) || 0;
       mmOpts.tint = visual.score;
       mmOpts.opacity = visual.scoreOpacity;
       mmOpts.style = visual.scoreStyle;
@@ -13139,7 +13142,7 @@ function syncCanvasHotFlags() {
   visual.weather = ['rain', 'storm', 'snow', 'fog', 'dust', 'leaves', 'embers', 'fireflies', 'blizzard'].includes(cfg.pitchWeather) ? cfg.pitchWeather : '';
   visual.weatherAmount = clampNum(cfg.pitchWeatherAmount, 0.2, 1, 0.6);
   visual.score = ['white', 'team'].includes(cfg.pitchScore) ? cfg.pitchScore : '';
-  visual.scoreOpacity = clampNum(cfg.pitchScoreOpacity, 0.06, 0.7, 0.16);
+  visual.scoreOpacity = clampNum(cfg.pitchScoreOpacity, 0.06, 0.7, 0.13);
   visual.scoreStyle = ['ring', 'solid', 'outline', 'neon', 'badge', '3d'].includes(cfg.pitchScoreStyle) ? cfg.pitchScoreStyle : 'cancha';
   visual.scoreFont = ['impact', 'mono', 'serif', 'round', 'outfit'].includes(cfg.pitchScoreFont) ? cfg.pitchScoreFont : 'default';
   visual.scoreSize = clampNum(cfg.pitchScoreSize, 0.5, 1.6, 1);

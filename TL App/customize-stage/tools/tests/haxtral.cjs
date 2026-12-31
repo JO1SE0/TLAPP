@@ -383,9 +383,13 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       // Abrir el menú en pleno partido no arma ni un lienzo; en la sala se reusa el mismo fondo.
       const open = async (live) => { const t = document.querySelector('.top-section'); t.innerHTML = `<div class="room-view"><div class="container"><h1>Sala</h1><div class="controls"><button data-hook="stop-btn" ${live ? '' : 'hidden'}></button></div></div></div>`; run(); await wait(); run(); };
       await open(true); const d = !document.querySelector('.room-view canvas'); await open(false); const e = document.querySelector('.hxg-stage') === stage && !!stage;
-      return { a, b, c, d, e };
+      // Como hace HaxBall: saca y vuelve a poner el MISMO menú, y avisa sólo con la clase. El fondo entra solo, sin esperar ningún repaso.
+      const top = document.querySelector('.top-section'), view = document.querySelector('.room-view'), sb = view.querySelector('[data-hook=stop-btn]'), tick = () => new Promise((r) => setTimeout(r, 30)); let f = true;
+      g.classList.add('showing-room-view'); await tick();
+      for (let i = 0; i < 6; i++) { g.classList.remove('showing-room-view'); view.remove(); await tick(); if (document.querySelector('.hxg-stage') || g.classList.contains('hxg-lobby')) f = false; g.classList.add('showing-room-view'); top.append(view); sb.hidden = !(i % 2); await tick(); sb.hidden = true; await tick(); if (!document.querySelector('.room-view .hxg-stage') || !g.classList.contains('hxg-lobby')) f = false; }
+      return { a, b, c, d, e, f };
     }, ['windows-ui.js', 'aura.js'].map((n) => fs.readFileSync(path.join(SRC, 'main', n), 'utf8')));
-    check('menú de la sala: el logo sólo mientras no hay partido', l.a && l.b && l.c && l.d && l.e, JSON.stringify(l));
+    check('menú de la sala: el fondo y el logo sólo mientras no hay partido, y vuelven al pararlo', l.a && l.b && l.c && l.d && l.e && l.f, JSON.stringify(l));
     check('ventanas del juego sin errores', errs.length === 0, errs.join(' | '));
     await p.close();
   }

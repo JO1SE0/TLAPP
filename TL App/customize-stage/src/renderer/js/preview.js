@@ -450,7 +450,7 @@
           L.paintMatchMark(ctx, {
             still: true, now: 1, red: 2, blue: 1, hasBall: true, ballX: 0, ballY: 0,
             halfW: HALF_W, halfH: HALF_H, tint: scoreTint,
-            opacity: num(V.pitchScoreOpacity, 0.06, 0.7, 0.16),
+            opacity: num(V.pitchScoreOpacity, 0.06, 0.7, 0.13),
             style: V.pitchScoreStyle || 'cancha', zoom: 2, line: L.safeColor(V.lineColor) || '', font: V.pitchScoreFont || 'default',
             size: num(V.pitchScoreSize, 0.5, 1.6, 1), pos: num(V.pitchScorePos, 0.25, 0.8, 0.5),
             mode: 'always', anim: V.pitchScoreAnim || 'rise', burst: false,

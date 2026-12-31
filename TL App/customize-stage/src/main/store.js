@@ -526,7 +526,7 @@ const DEFAULTS = {
     /** Marcador de piso en cada mitad: `none` · `white` · `team`. */
     pitchScore: 'white',
     /** Opacidad del marcador de piso. */
-    pitchScoreOpacity: 0.16,
+    pitchScoreOpacity: 0.13,
     /** Estilo del cartel: `cancha` (el número grande y tenue) · `ring` · `solid` · `outline` · `neon` · `badge` · `3d`. */
     pitchScoreStyle: 'cancha',
     /** Tipografía: `default` · `impact` · `mono` · `serif` · `round` · `outfit`. */
@@ -984,10 +984,10 @@ function migrate(stored) {
     next.appearance = { ...next.appearance, layout: 'haxtral', theme: 'haxtral', sparks: false, roomRows: 'normal' };
   }
 
-  // v38: el marcador en el piso pasa a ser el número grande y tenue, siempre a la vista. Quien
-  // había elegido otro estilo o lo tenía apagado se queda como estaba.
-  if (!(next.version >= 38) && next.visual && (!next.visual.pitchScoreStyle || next.visual.pitchScoreStyle === 'ring')) {
-    next.visual = { ...next.visual, pitchScoreStyle: 'cancha', pitchScoreMode: 'always', ...(next.visual.pitchScore === 'team' ? { pitchScore: 'white' } : {}) };
+  // v38: el marcador en el piso es otro (el número grande y tenue, a medida de cada cancha) y entra
+  // para todos una sola vez, como quedó en la página. Después cada uno lo cambia o lo apaga.
+  if (!(next.version >= 38) && next.visual) {
+    next.visual = { ...next.visual, pitchScore: 'white', pitchScoreStyle: 'cancha', pitchScoreMode: 'always', pitchScoreFont: 'default', pitchScoreSize: 1, pitchScorePos: 0.5, pitchScoreOpacity: 0.13, pitchScoreColorR: '', pitchScoreColorB: '' };
   }
 
   // El cartel y el resumen al terminar el partido se sacaron.
