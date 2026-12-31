@@ -486,6 +486,8 @@ const DEFAULTS = {
     ballOutline: '',
     /** Aspecto de la pelota: `default` · `soccer` · `neon` · `gold` · `beach` · `eight` · `star`. */
     ballStyle: 'default',
+    /** Resplandor alrededor de las pelotas con efecto (galaxia, fuego…). */
+    ballAura: true,
     /** Color de la pelota (se multiplica sobre su relleno). Vacío = como viene. */
     ballColor: '',
     /** Brillo de neón en las líneas de la cancha. */
@@ -594,6 +596,8 @@ const DEFAULTS = {
       outside: '',
       /** Franjas de césped cortado. `0` las apaga; entre 4 y 24 se ven bien. */
       stripes: 0,
+      /** Segundo color, el de las franjas ('' = el mismo del campo). */
+      stripeColor: '',
       /** Forma del corte del césped: `lines` · `diagonal` · `checker` · `circles` · `diamonds`. */
       cut: 'lines',
       /** Cuánto se ve tu imagen de césped (vip.pitchImage). */

@@ -18,6 +18,7 @@
  * la derecha y +y hacia ABAJO (como el canvas).
  */
 
+(function (root) {
 const N = 96; // texels por lado de cada cara del cubo
 
 /* ── Vectores y ruido ───────────────────────────────────────────── */
@@ -156,6 +157,24 @@ function decal(src, p, center, right, down, alpha, srcFrac) {
 const FRONT = [[0, 0, 1], [1, 0, 0], [0, 1, 0]];
 const BACK = [[0, 0, -1], [-1, 0, 0], [0, 1, 0]];
 function withDecal(base, d) { return d ? mixc(base, d.c, d.a) : base; }
+
+/** Lee el mapa de un planeta (longitud × latitud) en el punto `p`. */
+function planet(p, map) {
+  if (!map) return [120, 120, 128];
+  const u = (Math.atan2(p[0], p[2]) / (Math.PI * 2) + 0.5) * map.w, v = (Math.asin(Math.max(-1, Math.min(1, p[1]))) / Math.PI + 0.5) * map.h;
+  const k = (Math.min(map.h - 1, v | 0) * map.w + Math.min(map.w - 1, u | 0)) * 4, d = map.data;
+  return [d[k], d[k + 1], d[k + 2]];
+}
+
+/** Una fruta: la foto se proyecta desde los tres ejes y se funde, sin costura ni bordes. */
+function fruit(p, map) {
+  if (!map) return [150, 110, 70];
+  const w = [p[2], p[0], p[1]].map((v) => v * v * v * v), k = 1 / (w[0] + w[1] + w[2]), at = (a, b) => {
+    const x = Math.min(map.w - 1, ((a * 0.62 + 1) / 2) * map.w | 0), y = Math.min(map.h - 1, ((b * 0.62 + 1) / 2) * map.h | 0); return (y * map.w + x) * 4;
+  };
+  const i = at(p[0], p[1]), j = at(p[2], p[1]), l = at(p[0], p[2]), d = map.data;
+  return [0, 1, 2].map((c) => (d[i + c] * w[0] + d[j + c] * w[1] + d[l + c] * w[2]) * k);
+}
 
 /* ── Los modelos ───────────────────────────────────────────────── */
 const C = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
@@ -392,6 +411,88 @@ const MODELS = {
     if (n.d1 > 0.9985) return [[255, 255, 255], [80, 170, 255], [255, 220, 60], [120, 220, 120], [255, 120, 60]][n.i % 5];
     return mixc(C('#f27fb0'), C('#f9a6cc'), fbm(p, 5, 2, 2));
   },
+  /* ── Con efecto: el dibujo va en la esfera y el resplandor de afuera lo pone look.js (ballAura) ── */
+  galaxy(p) {
+    // Dos brazos que salen del centro, polvo oscuro entre medio y estrellas sueltas.
+    const th = Math.acos(Math.max(-1, Math.min(1, Math.abs(p[2])))), a = Math.atan2(p[1], p[0]);
+    const n = fbm(p, 3.2, 5, 21), arm = Math.pow(clamp01(0.5 + 0.5 * Math.cos(2 * a - 5.2 * th + n * 3.4)), 2.4);
+    let c = mixc(C('#0a0522'), C('#3a1684'), clamp01(arm * 0.9 + (n - 0.42) * 1.2));
+    c = mixc(c, C('#c04be0'), smooth(0.55, 1, arm) * 0.75 * smooth(1.5, 0.3, th));
+    c = mixc(c, C('#58d2ff'), smooth(0.6, 0.78, fbm(p, 5, 3, 4)) * 0.6);
+    c = mixc(c, C('#fff0d2'), Math.exp(-th * th * 9));
+    const s = nearest2(p, ptsOf('galaxy', () => randomPoints(150, 31)));
+    return s.d1 > 0.9994 ? [255, 255, 255] : s.d1 > 0.9987 ? mixc(c, [255, 255, 255], 0.45) : c;
+  },
+  void(p) {
+    // Un agujero negro: nada adentro y la luz doblada en un anillo finito.
+    const lat = p[1] * 0.93 + p[2] * 0.37, w = Math.abs(lat) + (fbm(p, 7, 3, 12) - 0.5) * 0.09;
+    let c = mixc([2, 1, 6], [16, 8, 34], smooth(0.45, 0.8, fbm(p, 3, 3, 8)));
+    c = mixc(c, C('#ff7a1e'), smooth(0.2, 0.05, w) * 0.9);
+    c = mixc(c, C('#fff3d6'), smooth(0.075, 0.015, w));
+    return nearest2(p, ptsOf('void', () => randomPoints(70, 77))).d1 > 0.9995 ? [210, 220, 255] : c;
+  },
+  plasma(p) {
+    const v = Math.abs(fbm(p, 2.6, 4, 15) - 0.5) + Math.abs(fbm(p, 5.5, 2, 6) - 0.5) * 0.35;
+    let c = mixc(C('#1b0440'), C('#6a12c8'), fbm(p, 2, 3, 3));
+    c = mixc(c, C('#ff4fd8'), smooth(0.13, 0.03, v));
+    return mixc(c, C('#fff2ff'), smooth(0.05, 0.008, v));
+  },
+  thunder(p) {
+    let best = 9;
+    for (let i = 0; i < 4; i++) {
+      const b = ptsOf('thunder', () => randomPoints(4, 41))[i];
+      best = Math.min(best, Math.abs(dot(p, b) + (fbm(p, 4.5, 4, 50 + i) - 0.5) * 0.62));
+    }
+    let c = mixc(C('#0b1230'), C('#33457e'), smooth(0.3, 0.75, fbm(p, 3, 4, 19)));
+    c = mixc(c, C('#4aa8ff'), smooth(0.09, 0.02, best) * 0.8);
+    return mixc(c, C('#fffde0'), smooth(0.026, 0.006, best));
+  },
+  aurora(p) {
+    const lon = Math.atan2(p[0], p[2]), lat = -p[1], w = 0.2 * Math.sin(3 * lon + 1) + 0.12 * Math.sin(7 * lon) + (fbm(p, 3, 3, 22) - 0.5) * 0.5;
+    let c = mixc(C('#040b22'), C('#12285a'), clamp01(0.5 - lat * 0.6));
+    for (const [z, col, k] of [[0.42, '#35ffa5', 1], [0.02, '#2fd3e6', 0.85], [-0.42, '#a657ff', 0.95]]) {
+      const d = lat - z - w; const g = d > 0 ? Math.exp(-d * 4.6) : Math.exp(d * 26);
+      c = mixc(c, C(col), clamp01(g * k * (0.72 + 0.28 * Math.sin(lon * 34 + w * 20))));
+    }
+    return nearest2(p, ptsOf('aurora', () => randomPoints(60, 13))).d1 > 0.9995 ? [255, 255, 255] : c;
+  },
+  toxic(p) {
+    const n = nearest2(p, ptsOf('toxic', () => randomPoints(40, 61))), g = fbm(p, 4, 4, 33);
+    let c = mixc(C('#123a08'), C('#6ee01c'), smooth(0.35, 0.7, g));
+    const b = Math.acos(Math.min(1, n.d1)), r = 0.09 + 0.12 * hash3(n.i, 3, 9);
+    if (b < r) c = mixc(C('#e6ff7a'), C('#5cc411'), smooth(0.2, 1, b / r));
+    else if (b < r * 1.16) c = C('#1c4a08');
+    return c;
+  },
+  holo(p) {
+    const h = (p[0] * 0.8 + p[1] * 1.2 + fbm(p, 2, 3, 5) * 1.5) * 5.2, l = 0.5 + 0.5 * Math.sin(h * 1.7 + p[2] * 4);
+    return [178 + 72 * Math.sin(h) + l * 14, 178 + 70 * Math.sin(h + 2.1) + l * 14, 196 + 58 * Math.sin(h + 4.2) + l * 14].map((v) => Math.max(0, Math.min(255, v)));
+  },
+  water(p) {
+    const n = nearest2([p[0] + (fbm(p, 4, 2, 1) - 0.5) * 0.3, p[1] + (fbm(p, 4, 2, 2) - 0.5) * 0.3, p[2]], ptsOf('water', () => randomPoints(46, 17)));
+    const c = mixc(C('#05407e'), C('#1f9fd6'), fbm(p, 2.4, 4, 18));
+    return mixc(c, C('#d8fbff'), smooth(0.05, 0, n.d1 - n.d2) * 0.85);
+  },
+  quartz(p) {
+    const n = nearest2(p, ptsOf('quartz', () => randomPoints(30, 91))), k = hash3(n.i, 5, 2);
+    let c = mixc(C('#7a2bd0'), C('#e9c4ff'), k);
+    c = mixc(c, C('#ffffff'), clamp01((p[0] * -0.6 + p[1] * -0.6 + p[2] * 0.4) * 0.35 * hash3(n.i, 8, 1)));
+    return n.d1 - n.d2 < 0.012 ? [255, 246, 255] : c;
+  },
+  circuit(p) {
+    const ax = Math.abs(p[0]), ay = Math.abs(p[1]), az = Math.abs(p[2]);
+    let s, t, f;
+    if (ax >= ay && ax >= az) { s = p[1] / ax; t = p[2] / ax; f = p[0] > 0 ? 0 : 1; } else if (ay >= az) { s = p[0] / ay; t = p[2] / ay; f = p[1] > 0 ? 2 : 3; } else { s = p[0] / az; t = p[1] / az; f = p[2] > 0 ? 4 : 5; }
+    const u = (s + 1) * 4, v = (t + 1) * 4, i = Math.floor(u), j = Math.floor(v), x = u - i - 0.5, y = v - j - 0.5, h = hash3(i, j, f + 2);
+    let d = 9;
+    if (h < 0.42) d = Math.abs(x); else if (h < 0.8) d = Math.abs(y);
+    const h2 = hash3(i, j, f + 40); if (h2 < 0.3) d = Math.min(d, Math.abs(Math.hypot(x, y) - 0.24));
+    const base = mixc(C('#02140f'), C('#0a3a2c'), fbm(p, 6, 2, 3));
+    return mixc(mixc(base, C('#0fe08a'), smooth(0.2, 0.05, d) * 0.6), C('#c9ffe6'), smooth(0.06, 0.02, d));
+  },
+  /* ── Con foto entera (mapa del planeta): `deco` es el mapa ── */
+  neptune: planet, io: planet, gasgiant: planet, asteroid: planet,
+  orange: fruit, grapefruit: fruit, pomegranate: fruit, coconut: fruit, apple: fruit, lychee: fruit,
   peso(p, deco) {
     let c = mixc(C('#9a9ca2'), C('#d6d8de'), fbm(p, 8, 2, 4));
     c = withDecal(c, deco && decal(deco, p, ...FRONT, 1.15, 0.98));
@@ -471,6 +572,9 @@ function texelDir(face, s, t) {
   }
 }
 
+const MAPS = new Set(['neptune', 'io', 'gasgiant', 'asteroid', 'orange', 'grapefruit', 'pomegranate', 'coconut', 'apple', 'lychee']);
+/** ¿Se pinta con el mapa entero del planeta? */
+function usesMap(style) { return MAPS.has(style); }
 /** ¿Hay modelo 3D para este estilo? */
 function has(style) { return !!MODELS[style]; }
 function usesDecal(style) { return DECALS.has(style); }
@@ -542,4 +646,7 @@ function bakeAsync(style, deco, tint, done, timer) {
   later(step, 0);
 }
 
-module.exports = { has, usesDecal, bake, bakeAsync, N, texelDir };
+// En el juego es un módulo; en el menú, un script común (para la vista previa que gira).
+const api = { has, usesDecal, usesMap, bake, bakeAsync, N, texelDir };
+if (typeof module === 'object' && module.exports && typeof require === 'function') module.exports = api; else root.TL_BALL_MODELS = api;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -2292,9 +2292,9 @@ function attachHudActions(doc) {
  * teclado (mousedown sin foco, sin <input>): las flechas siguen yendo al
  * juego aunque tengas el menú abierto.
  */
-const QM_TEXTURES = [['none', 'Normal'], ...Object.entries({"potrero": "Potrero", "playa": "Playa", "sand": "Arena", "wood": "Madera", "night": "Césped nocturno", "concrete": "Cemento", "felpa": "Felpa", "velvet": "Terciopelo", "cielo": "Cielo", "sunsetClouds": "Atardecer en las nubes", "sunsetClear": "Atardecer despejado", "nightMoon": "Noche con luna", "milkyWay": "Vía Láctea", "stars": "Galaxia", "holo": "Holográfico", "chrome": "Cromo"})];
+const QM_TEXTURES = [['none', 'Normal'], ...Object.entries({"potrero": "Potrero", "playa": "Playa", "sand": "Arena", "wood": "Madera", "night": "Césped nocturno", "concrete": "Cemento", "felpa": "Felpa", "velvet": "Terciopelo", "cielo": "Cielo", "sunsetClouds": "Atardecer en las nubes", "sunsetClear": "Atardecer despejado", "nightMoon": "Noche con luna", "milkyWay": "Vía Láctea", "stars": "Galaxia", "holo": "Holográfico", "chrome": "Cromo", "turf": "Sintético", "clay": "Polvo de ladrillo", "mud": "Barro", "snow": "Nieve", "iceRink": "Pista de hielo", "marble": "Mármol", "lavaField": "Lava", "seabed": "Fondo del mar", "violet": "Violeta Haxtral", "retro": "Neón retro", "chess": "Tablero", "autumn": "Otoño", "futsalBlue": "Futsal azul"})];
 const QM_WEATHER = [['none', 'Sin clima'], ...Object.entries({"rain": "Lluvia", "storm": "Tormenta", "snow": "Nieve", "fog": "Niebla", "dust": "Polvo y viento", "leaves": "Hojas de otoño", "embers": "Brasas", "fireflies": "Luciérnagas", "blizzard": "Ventisca"})];
-const QM_BALLS = [['default', 'Como viene'], ...Object.entries({"soccer": "Futbolera", "neon": "Neón", "gold": "Dorada", "beach": "Playera", "eight": "Bola 8", "star": "Estrella", "triangles": "Fútbol triángulos", "vintage": "Fútbol de cuero", "tennis": "Tenis", "basket": "Básquet", "volley": "Vóley", "baseball": "Béisbol", "golf": "Golf", "bowling": "Bowling", "earth": "Planeta Tierra", "moon": "Luna", "disco": "Bola de espejos", "orb": "Orbe místico", "pumpkin": "Calabaza", "melon": "Sandía", "eye": "Ojo", "argentina": "Celeste y blanca", "fire": "Bola de fuego", "ice": "Hielo", "yinyang": "Yin yang", "smile": "Carita", "sun": "Sol", "donut": "Dona", "checker": "Cuadros", "candy": "Caramelo", "heart": "Corazón", "saturn": "Planeta", "lava": "Lava", "peso": "Moneda de un peso"})];
+const QM_BALLS = [['default', 'Como viene'], ...Object.entries({"soccer": "Futbolera", "neon": "Neón", "gold": "Dorada", "beach": "Playera", "eight": "Bola 8", "star": "Estrella", "triangles": "Fútbol triángulos", "vintage": "Fútbol de cuero", "tennis": "Tenis", "basket": "Básquet", "volley": "Vóley", "baseball": "Béisbol", "golf": "Golf", "bowling": "Bowling", "earth": "Planeta Tierra", "moon": "Luna", "disco": "Bola de espejos", "orb": "Orbe místico", "pumpkin": "Calabaza", "melon": "Sandía", "eye": "Ojo", "argentina": "Celeste y blanca", "fire": "Bola de fuego", "ice": "Hielo", "yinyang": "Yin yang", "smile": "Carita", "sun": "Sol", "donut": "Dona", "checker": "Cuadros", "candy": "Caramelo", "heart": "Corazón", "saturn": "Planeta", "lava": "Lava", "peso": "Moneda de un peso", "galaxy": "Galaxia", "void": "Vacío", "plasma": "Plasma", "thunder": "Rayo", "aurora": "Aurora", "toxic": "Veneno", "holo": "Holograma", "water": "Agua", "quartz": "Cuarzo", "circuit": "Circuito", "neptune": "Neptuno", "io": "Luna de azufre", "gasgiant": "Gigante gaseoso", "asteroid": "Asteroide", "orange": "Naranja", "grapefruit": "Pomelo", "pomegranate": "Granada", "coconut": "Coco", "apple": "Manzana", "lychee": "Lichi"})];
 const qmDiscs = () => [['default', 'Como viene'], ...Object.entries(DISC_NAMES)];
 const QM_KICKS = [['default', 'El del juego'], ['real1', 'Pelotazo real'], ['real2', 'Golpe seco'], ['real3', 'Patada real'], ['real4', 'Toque rápido'], ['real5', 'Bombazo'], ['real6', 'Zapatazo']];
 const QM_LIGHTS = [['none', 'Sin luz'], ['vignette', 'Viñeta'], ['spot', 'Foco central'], ['corners', 'Luces de esquina'], ['stadium', 'Estadio de noche'], ['sunset', 'Atardecer'], ['night', 'Noche fría'], ['stripes', 'Franjas de césped'], ['cinema', 'Cine']];
@@ -2750,6 +2750,7 @@ function buildQuickMenu() {
   toggle('Camisetas lisas', () => cfg().pitch.plainKits, (v) => quickSet({ pitch: { plainKits: v } }));
 
   head('PELOTA');
+  toggle('Resplandor de la pelota', () => cfg().visual.ballAura !== false, (v) => quickSet({ visual: { ballAura: v } }));
   strip('Estilo', QM_BALLS, () => cfg().visual.ballStyle || 'default', (v) => quickSet({ visual: { ballStyle: v } }), ballThumb);
   slider('Tamaño', 0.6, 1.8, () => cfg().visual.ballSize, (v) => quickSet({ visual: { ballSize: v } }));
   swatches('Color', QM_BALL_COLORS, () => cfg().visual.ballColor, (v) => quickSet({ visual: { ballColor: v } }));
@@ -6439,7 +6440,7 @@ function auraStyle(look) {
 /** Las variables que puede dejar puestas `applyPeerLook`, para poder sacarlas. */
 const PEER_LOOK_VARS = ['--tvm-vip-bg', '--tvm-vip-bg-hi', '--tvm-vip-edge', '--tvm-vip-name', '--tvm-a-rgb', '--tvm-b-rgb'];
 /** Listas cerradas de lo que se puede elegir para la fila (se validan igual en presence.js). */
-const PEER_STYLES = new Set(['glass', 'solid', 'outline', 'neon', 'bar', 'minimal', 'galaxia', 'lujo', 'pincel', 'marmol', 'acuarela', 'acuanoche', 'humo']);
+const PEER_STYLES = new Set(['glass', 'solid', 'outline', 'neon', 'bar', 'minimal', 'galaxia', 'lujo', 'pincel', 'marmol', 'acuarela', 'acuanoche', 'humo', 'cinta', 'ticket', 'pixel', 'carbono', 'holografico', 'llamas', 'escarcha', 'oro', 'comic', 'led', 'bandera', 'metal']);
 const PEER_ICONS = new Set(['⚡', '🔥', '👑', '⭐', '🎯', '🧤', '🐐', '🦁', '🐺', '🚀', '💀', '🍀']);
 
 let selfClub = null;
@@ -7488,7 +7489,8 @@ const BALL_STYLES = [
   'soccer', 'neon', 'gold', 'beach', 'eight', 'star',
   'triangles', 'vintage', 'tennis', 'basket', 'volley', 'baseball', 'golf', 'bowling',
   'earth', 'moon', 'disco', 'orb', 'pumpkin', 'melon', 'eye',
-  'argentina', 'fire', 'ice', 'yinyang', 'smile', 'sun', 'donut', 'checker', 'candy', 'heart', 'saturn', 'lava', 'peso'
+  'argentina', 'fire', 'ice', 'yinyang', 'smile', 'sun', 'donut', 'checker', 'candy', 'heart', 'saturn', 'lava', 'peso',
+  'galaxy', 'void', 'plasma', 'thunder', 'aurora', 'toxic', 'holo', 'water', 'quartz', 'circuit', 'neptune', 'io', 'gasgiant', 'asteroid', 'orange', 'grapefruit', 'pomegranate', 'coconut', 'apple', 'lychee'
 ];
 /** Para que el estilo/color de la pelota gire y se sombree con la pelota 3D. */
 const ballFx3d = { spin: 0, shade: ball3d.shade, sphere: ball3d.sphere, surface: ball3d.surface, state: null };
@@ -7606,6 +7608,10 @@ function drawBall(ctx, x, y, r, indice) {
     }
   }
   if (visual.shadows && indice === 0 && r > 0 && !flat3d) softShadow(ctx, x, y, r, true);
+  if (indice === 0 && r > 0 && visual.ballAura && !flat3d && !flatGraphicsEnabled && lookfx.hasAura(visual.ballStyle)) {
+    ownDraw++;
+    try { lookfx.ballAura(ctx, visual.ballStyle, x, y, r, performance.now()); } catch (e) { visual.ballAura = false; } finally { ownDraw--; }
+  }
   let handled = false;
   try {
     handled = drawBallInner(ctx, x, y, r, indice);
@@ -8848,7 +8854,8 @@ function installTracking(view) {
   // (crearlo tarda y el primer toque saldría tarde).
   try {
     const kickChoice = state.config.appearance && state.config.appearance.kickSfx;
-    if (goalSfx && kickChoice && kickChoice !== 'default') goalSfx.warm();
+    const goalChoice = state.config.appearance && state.config.appearance.goalSfx;
+    if (goalSfx && ((kickChoice && kickChoice !== 'default') || (goalChoice && goalChoice !== 'default'))) goalSfx.warm();
   } catch { /* sin audio: suena el del juego */ }
   /*
    * La patada propia, en el momento en que se VE (ver KICK_STEP_SITE en
@@ -9599,10 +9606,11 @@ function skinPitch(ctx, w, h, stadium, floor3d) {
     }
   }
 
-  const cut = ['diagonal', 'checker', 'circles', 'diamonds'].includes(skin.cut) ? skin.cut : 'lines';
+  const cut = lookfx.CUTS.includes(skin.cut) ? skin.cut : 'lines';
   if (stripes && bounds && !surfOn) {
     if (cut === 'lines') paintStripes(ctx, w, h, world, bounds, stripes);
     else paintCut(ctx, w, h, world, bounds, stripes, cut);
+    if (safeHex(skin.stripeColor)) paintStripeColor(ctx, world, bounds, stripes, cut, skin.stripeColor, clampNum(skin.strength, 0, 1, 0.8));
   }
 
   if (tex) {
@@ -9732,6 +9740,25 @@ function paintCover(ctx, img, x, y, W, H, c) {
   ctx.restore();
 }
 
+const safeHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+/** El segundo color va en las mismas bandas y con `color`: cambia el tono y deja las líneas blancas. */
+function paintStripeColor(ctx, world, bounds, n, kind, color, strength) {
+  ctx.save();
+  try {
+    ctx.setTransform(world);
+    ctx.beginPath();
+    roundedRect(ctx, -bounds.halfW, -bounds.halfH, 2 * bounds.halfW, 2 * bounds.halfH, bounds.corner);
+    ctx.clip();
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = strength;
+    ctx.fillStyle = color;
+    lookfx.mowPath(ctx, kind, bounds.halfW, bounds.halfH, n);
+    ctx.fill();
+  } finally {
+    ctx.restore();
+  }
+}
+
 /** Cortes de césped que no son franjas rectas. `n` = cuántas bandas. */
 function paintCut(ctx, w, h, world, bounds, n, kind) {
   ctx.save();
@@ -9744,38 +9771,8 @@ function paintCut(ctx, w, h, world, bounds, n, kind) {
     ctx.globalCompositeOperation = dark ? 'multiply' : 'screen';
     ctx.globalAlpha = 1;
     ctx.fillStyle = dark ? 'rgb(240,240,240)' : 'rgb(26,26,26)';
-    const W = 2 * bounds.halfW;
-    const H = 2 * bounds.halfH;
-    const band = W / n;
-    ctx.beginPath();
-    if (kind === 'diagonal') {
-      const L = W + H;
-      for (let i = 0; i * band < L * 2; i += 2) {
-        const x0 = -bounds.halfW - H + i * band;
-        ctx.moveTo(x0, -bounds.halfH); ctx.lineTo(x0 + band, -bounds.halfH);
-        ctx.lineTo(x0 + band + H, bounds.halfH); ctx.lineTo(x0 + H, bounds.halfH); ctx.closePath();
-      }
-    } else if (kind === 'checker') {
-      const rows = Math.max(1, Math.round(H / band));
-      const bh = H / rows;
-      for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) if ((i + j) % 2 === 0) ctx.rect(-bounds.halfW + i * band, -bounds.halfH + j * bh, band, bh);
-    } else if (kind === 'circles') {
-      const R = Math.hypot(bounds.halfW, bounds.halfH);
-      const step = R / Math.max(2, Math.round(n / 2));
-      for (let r = step; r <= R + step; r += 2 * step) {
-        ctx.moveTo(r, 0); ctx.arc(0, 0, r, 0, Math.PI * 2, false);
-        ctx.moveTo(r + step, 0); ctx.arc(0, 0, r + step, 0, Math.PI * 2, true);
-      }
-    } else if (kind === 'diamonds') {
-      const rows = Math.max(1, Math.round(H / band));
-      const bh = H / rows;
-      for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) {
-        const cx = -bounds.halfW + (i + 0.5) * band;
-        const cy = -bounds.halfH + (j + 0.5) * bh;
-        ctx.moveTo(cx, cy - bh / 2); ctx.lineTo(cx + band / 2, cy); ctx.lineTo(cx, cy + bh / 2); ctx.lineTo(cx - band / 2, cy); ctx.closePath();
-      }
-    }
-    ctx.fill(kind === 'circles' ? 'nonzero' : 'nonzero');
+    lookfx.mowPath(ctx, kind, bounds.halfW, bounds.halfH, n);
+    ctx.fill();
   } finally {
     ctx.restore();
   }
@@ -10135,7 +10132,7 @@ function pitchSkinPrint() {
   const skin = (state.config.pitch && state.config.pitch.skin) || {};
   const field = pitchSkinColor();
   const vip = state.config.vip || {};
-  return `${skin.mode}|${field}|${pitchOutsideColor(field)}|${skin.strength}|${skin.brightness}|${skin.stripes}|${skin.cut}|${skin.imageAlpha}|${skin.relief}|${skin.reliefAmount}|${visual.weather}|${visual.weatherAmount}|${vip.pitchImage}|${JSON.stringify(vip.pitchCrop || null)}|${visual.pitchLine}|${flatGraphicsEnabled}|${visual.texture}|${visual.light}|${visual.crest}|${visual.crestOpacity}|${visual.crestSize}|${visual.lineColor}|${visual.lineGlow}|${visual.bright}|${visual.contrast}`;
+  return `${skin.mode}|${field}|${pitchOutsideColor(field)}|${skin.strength}|${skin.brightness}|${skin.stripes}|${skin.cut}|${skin.stripeColor || ""}|${skin.imageAlpha}|${skin.relief}|${skin.reliefAmount}|${visual.weather}|${visual.weatherAmount}|${vip.pitchImage}|${JSON.stringify(vip.pitchCrop || null)}|${visual.pitchLine}|${flatGraphicsEnabled}|${visual.texture}|${visual.light}|${visual.crest}|${visual.crestOpacity}|${visual.crestSize}|${visual.lineColor}|${visual.lineGlow}|${visual.bright}|${visual.contrast}`;
 }
 
 /** Le tira el cache al estadio para que se vuelva a dibujar con el color nuevo. */
@@ -13138,6 +13135,7 @@ function syncCanvasHotFlags() {
   // «Fútbol moderno» se sacó: quien la tenía queda con la clásica (ahora con foto).
   const ballStyle = cfg.ballStyle === 'panels' ? 'soccer' : cfg.ballStyle;
   visual.ballStyle = BALL_STYLES.includes(ballStyle) ? ballStyle : 'default';
+  visual.ballAura = cfg.ballAura !== false;
   visual.ringStyle = ['double', 'dashed', 'crown', 'glow', 'dots', 'arrow'].includes(cfg.ringStyle) ? cfg.ringStyle : 'default';
   visual.ringColor = lookfx.safeColor(cfg.ringColor);
   visual.selfTrail = !!cfg.selfTrail;

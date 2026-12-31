@@ -1,5 +1,6 @@
 'use strict';
 
+(function (root) {
 // Small Canvas-only effect: no WebGL context, timers or changes to game physics.
 const rolls = new WeakMap();
 function motion(ctx, x, y, radius, now) {
@@ -217,4 +218,6 @@ function shade(ctx, x, y, r) {
   ctx.fillStyle = light;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
-module.exports = { motion, surface, shade, sphere, textureOf };
+const api = { motion, roll, surface, shade, sphere, textureOf };
+if (typeof module === 'object' && module.exports && typeof require === 'function') module.exports = api; else root.TL_BALL_3D = api;
+})(typeof window !== 'undefined' ? window : globalThis);

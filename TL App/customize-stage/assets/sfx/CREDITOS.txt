@@ -1,0 +1,5 @@
+Sonidos de gol (goal-1.ogg a goal-9.ogg). Mezclas hechas para Haxtral con:
+- Público, silbatos y palo: GameplayFootball, de Bastiaan Konings Schuiling y vi3itor
+  (https://github.com/vi3itor/GameplayFootball), licencia Apache 2.0.
+- Aplausos, bombo, trompetas y trombón: Fluid (R3) SoundFont, de Frank Wen,
+  por midi-js-soundfonts (https://github.com/gleitz/midi-js-soundfonts), licencia CC BY 3.0.

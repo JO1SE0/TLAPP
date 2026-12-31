@@ -76,7 +76,7 @@ const GRADIENTS = new Set(['violeta', 'oceano', 'esmeralda', 'fuego', 'rubi', 'r
 const FONTS = new Set(['outfit', 'mono', 'serif', 'round', 'impact']);
 const looksText = (fp, nick, t, g, f) => `${fp}|${nick}|${t}|${g}|${f}`;
 /* Forma de la fila y ícono: otra firma aparte (`xs`) para no romper a las versiones que sólo conocen `cs`. */
-const STYLES = new Set(['glass', 'solid', 'outline', 'neon', 'bar', 'minimal', 'galaxia', 'lujo', 'pincel', 'marmol', 'acuarela', 'acuanoche', 'humo']);
+const STYLES = new Set(['glass', 'solid', 'outline', 'neon', 'bar', 'minimal', 'galaxia', 'lujo', 'pincel', 'marmol', 'acuarela', 'acuanoche', 'humo', 'cinta', 'ticket', 'pixel', 'carbono', 'holografico', 'llamas', 'escarcha', 'oro', 'comic', 'led', 'bandera', 'metal']);
 const ICONS = new Set(['⚡', '🔥', '👑', '⭐', '🎯', '🧤', '🐐', '🦁', '🐺', '🚀', '💀', '🍀']);
 const looksText2 = (fp, nick, t, y, i) => `looks2|${fp}|${nick}|${t}|${y}|${i}`;
 /*

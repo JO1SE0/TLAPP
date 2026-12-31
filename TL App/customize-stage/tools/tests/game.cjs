@@ -273,6 +273,12 @@ syncMinimap();
         for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = (y * S + x) * 4; const on = Math.hypot(x - 32, y - 32) < 14; data[k] = data[k + 1] = data[k + 2] = on ? 255 : 30; data[k + 3] = 255; }
         deco = { size: S, data };
       }
+      // Los planetas y las frutas reciben la foto entera.
+      if (M.usesMap(st)) {
+        const w = 64, h = 32, data = new Uint8ClampedArray(w * h * 4);
+        for (let k = 0; k < w * h * 4; k++) data[k] = k % 4 === 3 ? 255 : (k * 37) % 256;
+        deco = { w, h, data };
+      }
       const tex = M.bake(st, deco, '#e56b6b');
       if (!tex || tex.data.length !== 6 * M.N * M.N * 3) { bad.push(`${st}: tamaño`); continue; }
       let flat = true; const d = tex.data;

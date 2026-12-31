@@ -6,12 +6,18 @@
   const STYLES = [
     ['default', 'El del juego', 'Game default'],
     ['hinchada', 'Hinchada', 'Crowd roar'],
+    ['tribuna', 'Tribuna llena', 'Packed stand'],
     ['estadio', 'Estadio', 'Stadium'],
     ['bombo', 'Bombo', 'Bass drum'],
+    ['trompetas', 'Trompetas', 'Trumpets'],
+    ['palo', 'Palo y adentro', 'Off the post'],
+    ['silbato', 'Silbato', 'Whistle'],
     ['vuvuzela', 'Vuvuzela', 'Vuvuzela'],
-    ['aplausos', 'Aplausos', 'Applause'],
-    ['silbato', 'Silbato', 'Whistle']
+    ['aplausos', 'Aplausos', 'Applause']
   ];
+  /* Los festejos son grabaciones de estadio (assets/sfx/goal-N.ogg, ver CREDITOS.txt). El
+     número es la posición del archivo. Si todavía no cargaron, suena el sintetizado. */
+  const GOAL_FILE = { hinchada: 0, estadio: 1, bombo: 2, aplausos: 3, silbato: 4, trompetas: 5, vuvuzela: 6, palo: 7, tribuna: 8 };
 
   function tone(ctx, out, t, freq, dur, type, vol, slideTo) {
     const o = ctx.createOscillator();
@@ -161,7 +167,7 @@
 
   let shared = null;
   function play(style, volume, AC) {
-    const recipe = RECIPES[style];
+    const recipe = RECIPES[style] || (style in GOAL_FILE ? RECIPES.hinchada : null);
     if (!recipe) return false;
     const Ctor = AC || (typeof AudioContext !== 'undefined' ? AudioContext : null);
     if (!Ctor) return false;
@@ -172,7 +178,7 @@
       const master = ctx.createGain();
       master.gain.value = Math.min(1, Math.max(0, volume));
       master.connect(ctx.destination);
-      recipe(ctx, master, ctx.currentTime + 0.01);
+      if (!playSample(ctx, master, ctx.currentTime + 0.005, 'goal', 1, GOAL_FILE[style])) recipe(ctx, master, ctx.currentTime + 0.01);
       return true;
     } catch (e) { return false; }
   }
@@ -219,6 +225,7 @@
     return sampleLoading[kind];
   }
   /** `fixed`: una grabación puntual (cada una es su propio sonido); sin eso, al azar. */
+  let lastGoal = null;
   function playSample(ctx, out, t, kind, k, fixed) {
     const list = samples[kind];
     if (!list || !list.length) { loadSamples(kind); return false; }
@@ -236,6 +243,8 @@
     s.playbackRate.value = k;
     s.connect(out);
     s.start(t);
+    // Un festejo corta al anterior: al ir probando no se pisan.
+    if (kind === 'goal') { if (lastGoal) { try { lastGoal.stop(); } catch (e) { /* ya terminó */ } } lastGoal = s; }
     return true;
   }
 
@@ -262,6 +271,7 @@
       if (!shared) shared = new Ctor({ latencyHint: 'interactive' });
       if (shared.state === 'suspended' && shared.resume) shared.resume();
       loadSamples('kick');
+      loadSamples('goal');
       return true;
     } catch (e) { return false; }
   }
@@ -287,5 +297,5 @@
     } catch (e) { return false; }
   }
 
-  return { STYLES, KICK_STYLES, KICKS, play, playKick, warm, setSampleSource, loadSamples, has: (s) => !!RECIPES[s], hasKick: (s) => !!KICKS[s] };
+  return { STYLES, KICK_STYLES, KICKS, play, playKick, warm, setSampleSource, loadSamples, has: (s) => !!RECIPES[s] || s in GOAL_FILE, hasKick: (s) => !!KICKS[s] };
 });

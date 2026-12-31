@@ -5331,7 +5331,21 @@ const PITCH_SKINS = [
   { id: 'clay', label: 'Polvo de ladrillo', labelEn: 'Clay', color: '#a4553a', outside: '', strength: 0.8, brightness: -0.05, stripes: 0 },
   { id: 'futsal', label: 'Futsal', labelEn: 'Futsal', color: '#2f6f8f', outside: '#243447', strength: 0.9, brightness: 0.05, stripes: 0 },
   { id: 'ice', label: 'Hielo', labelEn: 'Ice', color: '#7fb3d5', outside: '', strength: 0.7, brightness: 0.18, stripes: 0 },
-  { id: 'carbon', label: 'Carbón', labelEn: 'Carbon', color: '#3b3f46', outside: '#111316', strength: 0.9, brightness: -0.3, stripes: 14 }
+  { id: 'carbon', label: 'Carbón', labelEn: 'Carbon', color: '#3b3f46', outside: '#111316', strength: 0.9, brightness: -0.3, stripes: 14 },
+  { id: 'c0', label: 'Violeta', labelEn: 'Violet', color: '#5b3f9c', outside: '#1a1526', strength: 0.95, brightness: -0.12, stripes: 10, stripeColor: '', cut: 'diagonal' },
+  { id: 'c1', label: 'Azul y oro', labelEn: 'Blue and gold', color: '#1f4fa0', outside: '#122a55', strength: 0.95, brightness: -0.05, stripes: 8, stripeColor: '#e0b12a', cut: 'lines' },
+  { id: 'c2', label: 'Celeste y blanca', labelEn: 'Sky blue', color: '#5aa9dc', outside: '#2d6f9e', strength: 0.85, brightness: 0.1, stripes: 10, stripeColor: '#9ccff0', cut: 'lines' },
+  { id: 'c3', label: 'Roja', labelEn: 'Red', color: '#a8323a', outside: '#3a1216', strength: 0.92, brightness: -0.1, stripes: 12, stripeColor: '', cut: 'lines' },
+  { id: 'c4', label: 'Rojo contra azul', labelEn: 'Red against blue', color: '#8c3b46', outside: '#15131a', strength: 0.95, brightness: -0.12, stripes: 10, stripeColor: '#3f5fa8', cut: 'arrows' },
+  { id: 'c5', label: 'Chicle', labelEn: 'Bubblegum', color: '#e07ab4', outside: '#a8488a', strength: 0.85, brightness: 0.08, stripes: 14, stripeColor: '#b48ae0', cut: 'waves' },
+  { id: 'c6', label: 'Menta', labelEn: 'Mint', color: '#58c2a0', outside: '#2a7a66', strength: 0.8, brightness: 0.08, stripes: 12, stripeColor: '', cut: 'hexagons' },
+  { id: 'c7', label: 'Naranja', labelEn: 'Orange', color: '#d9772e', outside: '#8a431a', strength: 0.88, brightness: 0, stripes: 10, stripeColor: '', cut: 'zigzag' },
+  { id: 'c8', label: 'Desierto', labelEn: 'Desert', color: '#c8a05a', outside: '#8a6a34', strength: 0.85, brightness: 0.06, stripes: 0, stripeColor: '', cut: 'lines' },
+  { id: 'c9', label: 'Selva', labelEn: 'Jungle', color: '#1f6a34', outside: '#0e2f1a', strength: 0.9, brightness: -0.12, stripes: 12, stripeColor: '', cut: 'plaid' },
+  { id: 'c10', label: 'Medianoche', labelEn: 'Midnight', color: '#243a78', outside: '#0b1024', strength: 0.95, brightness: -0.3, stripes: 16, stripeColor: '#4b3a9c', cut: 'sunburst' },
+  { id: 'c11', label: 'Lavanda', labelEn: 'Lavender', color: '#a08ad8', outside: '#6a559c', strength: 0.8, brightness: 0.1, stripes: 12, stripeColor: '', cut: 'circles' },
+  { id: 'c12', label: 'Turquesa', labelEn: 'Turquoise', color: '#1f9aa8', outside: '#0f5560', strength: 0.9, brightness: 0, stripes: 12, stripeColor: '', cut: 'diamonds' },
+  { id: 'c13', label: 'Gris cemento', labelEn: 'Grey', color: '#80858d', outside: '#4a4e55', strength: 1, brightness: 0, stripes: 10, stripeColor: '', cut: 'checker' }
 ];
 
 function skinCfg() {
@@ -5456,7 +5470,7 @@ function renderPitchSkin() {
       dot.type = 'button';
       dot.className = `swatch${sameSkin(preset, skin) ? ' is-on' : ''}`;
       dot.title = (en && preset.labelEn) || preset.label;
-      dot.style.background = `linear-gradient(140deg, ${preset.color}, ${mixHex(preset.color, '#0b0d10', 0.5)})`;
+      dot.style.background = `linear-gradient(135deg, ${preset.color} 50%, ${preset.stripeColor || mixHex(preset.color, '#0b0d10', 0.35)} 50.5%)`;
       dot.addEventListener('click', async () => {
         await patchConfig({
           pitch: {
@@ -5465,7 +5479,9 @@ function renderPitchSkin() {
               outside: preset.outside,
               strength: preset.strength,
               brightness: preset.brightness,
-              stripes: preset.stripes
+              stripes: preset.stripes,
+              stripeColor: preset.stripeColor || '',
+              cut: preset.cut || 'lines'
             }
           }
         });
@@ -5567,14 +5583,34 @@ function renderPitchSkin() {
       ['diagonal', en ? 'Diagonal' : 'Diagonales'],
       ['checker', en ? 'Checks' : 'Cuadros'],
       ['circles', en ? 'Circles' : 'Círculos'],
-      ['diamonds', en ? 'Diamonds' : 'Rombos']
+      ['diamonds', en ? 'Diamonds' : 'Rombos'],
+      ['hexagons', en ? 'Hexagons' : 'Panal'],
+      ['waves', en ? 'Waves' : 'Olas'],
+      ['zigzag', en ? 'Zigzag' : 'Zigzag'],
+      ['arrows', en ? 'Arrows' : 'Flechas'],
+      ['plaid', en ? 'Plaid' : 'Escocés'],
+      ['sunburst', en ? 'Sunburst' : 'Rayos de sol']
     ],
-    value: ['diagonal', 'checker', 'circles', 'diamonds'].includes(skin.cut) ? skin.cut : 'lines',
+    value: window.TLPreview && window.TLPreview.look && window.TLPreview.look.CUTS.includes(skin.cut) ? skin.cut : 'lines',
     onChange: async (value) => {
       await patchConfig({ pitch: { skin: { cut: value, stripes: numOr(skin.stripes, 0) || 10 } } });
       renderPitchSkin();
     }
   }));
+
+  /* ── El color de las franjas: el segundo color de la cancha ── */
+  if (numOr(skin.stripes, 0) > 0) {
+    const two = [skinColorPicker(en ? 'Stripes' : 'Franjas', skin.stripeColor || skin.color || '#2e7d5b', (value) => ({ stripeColor: value }))];
+    if (skin.stripeColor) {
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'btn btn--ghost btn--sm';
+      reset.textContent = en ? 'Match the field' : 'Igual al campo';
+      reset.addEventListener('click', async () => { await patchConfig({ pitch: { skin: { stripeColor: '' } } }); renderPitchSkin(); });
+      two.push(reset);
+    }
+    box.append(settingRow({ label: en ? 'Stripe colour' : 'Color de las franjas', control: two }));
+  }
 }
 
 /** Un cuadradito de color con su nombre al lado. */
@@ -5603,6 +5639,7 @@ function sameSkin(preset, skin) {
     && (skin.outside || '').toLowerCase() === preset.outside
     && numOr(skin.strength, 0.8) === preset.strength
     && numOr(skin.brightness, 0) === preset.brightness
+    && (skin.stripeColor || '') === (preset.stripeColor || '')
     && numOr(skin.stripes, 0) === preset.stripes;
 }
 
@@ -7170,7 +7207,8 @@ $('#goalSfxChips').addEventListener('click', (e) => {
   const b = e.target.closest('[data-sfx]');
   if (!b) return;
   const vol = state.config.appearance.goalSfxVolume ?? 0.7;
-  if (window.TLGoalSfx) window.TLGoalSfx.play(b.dataset.sfx, vol);
+  // La primera vez se cargan las grabaciones y recién ahí suena.
+  if (window.TLGoalSfx) { window.TLGoalSfx.warm(); const p = window.TLGoalSfx.loadSamples('goal'); const go = () => window.TLGoalSfx.play(b.dataset.sfx, vol); if (p) p.then(go); else go(); }
   patchConfig({ appearance: { goalSfx: b.dataset.sfx } });
 });
 // La vista previa de «Pelota real» pide las grabaciones al proceso principal.
@@ -11493,7 +11531,7 @@ const FONT_OPTIONS = [
 
 const LOOK_SECTIONS = {
   lookPitch: [
-    { key: 'texture', type: 'select', label: 'look.texture', options: [['none', 'look.opt.none'], ['potrero', 'look.tex.potrero'], ['playa', 'look.tex.playa'], ['sand', 'look.tex.sand'], ['wood', 'look.tex.wood'], ['night', 'look.tex.night'], ['concrete', 'look.tex.concrete'], ['felpa', 'look.tex.felpa'], ['velvet', 'look.tex.velvet'], ['cielo', 'look.tex.cielo'], ['sunsetClouds', 'look.tex.sunsetClouds'], ['sunsetClear', 'look.tex.sunsetClear'], ['nightMoon', 'look.tex.nightMoon'], ['milkyWay', 'look.tex.milkyWay'], ['stars', 'look.tex.stars'], ['holo', 'look.tex.holo'], ['chrome', 'look.tex.chrome']] },
+    { key: 'texture', type: 'select', label: 'look.texture', options: [['none', 'look.opt.none'], ['potrero', 'look.tex.potrero'], ['playa', 'look.tex.playa'], ['sand', 'look.tex.sand'], ['wood', 'look.tex.wood'], ['night', 'look.tex.night'], ['concrete', 'look.tex.concrete'], ['felpa', 'look.tex.felpa'], ['velvet', 'look.tex.velvet'], ['cielo', 'look.tex.cielo'], ['sunsetClouds', 'look.tex.sunsetClouds'], ['sunsetClear', 'look.tex.sunsetClear'], ['nightMoon', 'look.tex.nightMoon'], ['milkyWay', 'look.tex.milkyWay'], ['stars', 'look.tex.stars'], ['holo', 'look.tex.holo'], ['chrome', 'look.tex.chrome'], ['turf', 'look.tex.turf'], ['clay', 'look.tex.clay'], ['mud', 'look.tex.mud'], ['snow', 'look.tex.snow'], ['iceRink', 'look.tex.iceRink'], ['marble', 'look.tex.marble'], ['lavaField', 'look.tex.lavaField'], ['seabed', 'look.tex.seabed'], ['violet', 'look.tex.violet'], ['retro', 'look.tex.retro'], ['chess', 'look.tex.chess'], ['autumn', 'look.tex.autumn'], ['futsalBlue', 'look.tex.futsalBlue']] },
     { key: 'pitchLight', type: 'select', label: 'look.pitchLight', desc: 'look.pitchLightHelp', options: [['none', 'look.opt.none'], ['vignette', 'look.light.vignette'], ['spot', 'look.light.spot'], ['corners', 'look.light.corners'], ['stadium', 'look.light.stadium'], ['sunset', 'look.light.sunset'], ['night', 'look.light.night'], ['stripes', 'look.light.stripes'], ['cinema', 'look.light.cinema']] },
     { key: 'pitchBright', type: 'range', label: 'look.pitchBright', min: 0.5, max: 1.5, step: 0.05 },
     { key: 'pitchContrast', type: 'range', label: 'look.pitchContrast', min: 0.6, max: 1.6, step: 0.05 },
@@ -11556,13 +11594,16 @@ const LOOK_SECTIONS = {
     { type: 'reset', key: '_ringReset', label: 'look.resetRing', keys: ['ownRingColor', 'ownRingAlpha', 'ownRingRadius', 'ownRingSoft'] }
   ],
   lookBall: [
-    { key: 'ballStyle', type: 'select', label: 'look.ballStyle', options: [['default', 'look.opt.none'], ['soccer', 'look.bs.soccer'], ['neon', 'look.bs.neon'], ['gold', 'look.bs.gold'], ['beach', 'look.bs.beach'], ['eight', 'look.bs.eight'], ['star', 'look.bs.star'], ['triangles', 'look.bs.triangles'], ['vintage', 'look.bs.vintage'], ['tennis', 'look.bs.tennis'], ['basket', 'look.bs.basket'], ['volley', 'look.bs.volley'], ['baseball', 'look.bs.baseball'], ['golf', 'look.bs.golf'], ['bowling', 'look.bs.bowling'], ['earth', 'look.bs.earth'], ['moon', 'look.bs.moon'], ['disco', 'look.bs.disco'], ['orb', 'look.bs.orb'], ['pumpkin', 'look.bs.pumpkin'], ['melon', 'look.bs.melon'], ['eye', 'look.bs.eye'], ['argentina', 'look.bs.argentina'], ['fire', 'look.bs.fire'], ['ice', 'look.bs.ice'], ['yinyang', 'look.bs.yinyang'], ['smile', 'look.bs.smile'], ['sun', 'look.bs.sun'], ['donut', 'look.bs.donut'], ['checker', 'look.bs.checker'], ['candy', 'look.bs.candy'], ['heart', 'look.bs.heart'], ['saturn', 'look.bs.saturn'], ['lava', 'look.bs.lava'], ['peso', 'look.bs.peso']],
+    { key: 'ballStyle', type: 'select', label: 'look.ballStyle', options: [['default', 'look.opt.none'], ['soccer', 'look.bs.soccer'], ['neon', 'look.bs.neon'], ['gold', 'look.bs.gold'], ['beach', 'look.bs.beach'], ['eight', 'look.bs.eight'], ['star', 'look.bs.star'], ['triangles', 'look.bs.triangles'], ['vintage', 'look.bs.vintage'], ['tennis', 'look.bs.tennis'], ['basket', 'look.bs.basket'], ['volley', 'look.bs.volley'], ['baseball', 'look.bs.baseball'], ['golf', 'look.bs.golf'], ['bowling', 'look.bs.bowling'], ['earth', 'look.bs.earth'], ['moon', 'look.bs.moon'], ['disco', 'look.bs.disco'], ['orb', 'look.bs.orb'], ['pumpkin', 'look.bs.pumpkin'], ['melon', 'look.bs.melon'], ['eye', 'look.bs.eye'], ['argentina', 'look.bs.argentina'], ['fire', 'look.bs.fire'], ['ice', 'look.bs.ice'], ['yinyang', 'look.bs.yinyang'], ['smile', 'look.bs.smile'], ['sun', 'look.bs.sun'], ['donut', 'look.bs.donut'], ['checker', 'look.bs.checker'], ['candy', 'look.bs.candy'], ['heart', 'look.bs.heart'], ['saturn', 'look.bs.saturn'], ['lava', 'look.bs.lava'], ['peso', 'look.bs.peso'], ['galaxy', 'look.bs.galaxy'], ['void', 'look.bs.void'], ['plasma', 'look.bs.plasma'], ['thunder', 'look.bs.thunder'], ['aurora', 'look.bs.aurora'], ['toxic', 'look.bs.toxic'], ['holo', 'look.bs.holo'], ['water', 'look.bs.water'], ['quartz', 'look.bs.quartz'], ['circuit', 'look.bs.circuit'], ['neptune', 'look.bs.neptune'], ['io', 'look.bs.io'], ['gasgiant', 'look.bs.gasgiant'], ['asteroid', 'look.bs.asteroid'], ['orange', 'look.bs.orange'], ['grapefruit', 'look.bs.grapefruit'], ['pomegranate', 'look.bs.pomegranate'], ['coconut', 'look.bs.coconut'], ['apple', 'look.bs.apple'], ['lychee', 'look.bs.lychee']],
       // 35 miniaturas seguidas eran una pared: van en tandas con un título.
       groups: [
-        ['Fotos reales', 'Real photos', ['default', 'soccer', 'vintage', 'tennis', 'basket', 'volley', 'baseball', 'golf', 'bowling', 'earth', 'moon', 'sun', 'disco', 'pumpkin', 'melon', 'donut', 'peso']],
-        ['Dibujadas', 'Drawn', ['triangles', 'eight', 'beach', 'argentina', 'checker', 'yinyang', 'smile', 'heart', 'candy', 'eye']],
-        ['Con brillo', 'Glowing', ['neon', 'gold', 'star', 'orb', 'fire', 'ice', 'lava', 'saturn']]
+        ['Con efecto', 'With effects', ['default', 'galaxy', 'void', 'fire', 'plasma', 'thunder', 'aurora', 'lava', 'ice', 'toxic', 'water', 'quartz', 'holo', 'circuit', 'sun', 'neon', 'gold', 'orb', 'star']],
+        ['De deporte', 'Sports', ['soccer', 'vintage', 'tennis', 'basket', 'volley', 'baseball', 'golf', 'bowling']],
+        ['Planetas', 'Planets', ['earth', 'moon', 'neptune', 'io', 'gasgiant', 'asteroid', 'saturn']],
+        ['Frutas y cosas', 'Fruit and things', ['orange', 'grapefruit', 'pomegranate', 'coconut', 'apple', 'lychee', 'melon', 'pumpkin', 'donut', 'disco', 'peso']],
+        ['Dibujadas', 'Drawn', ['triangles', 'eight', 'beach', 'argentina', 'checker', 'yinyang', 'smile', 'heart', 'candy', 'eye']]
       ] },
+    { key: 'ballAura', type: 'switch', label: 'look.ballAura', desc: 'look.ballAuraHelp' },
     { key: 'ballColor', type: 'color', label: 'look.ballColor' },
     { key: 'ballOutline', type: 'color', label: 'look.ballOutline' }
   ],
@@ -11591,7 +11632,7 @@ const LOOK_SECTIONS = {
 
 const LOOK_DEFAULTS = {
   texture: 'none', pitchLight: 'none', pitchBright: 1, pitchContrast: 1, ownRingColor: '', ownRingAlpha: 0.3, ownRingRadius: 25, ownRingSoft: 0, pitchWeather: 'none', pitchWeatherAmount: 0.6, pitchScore: 'team', pitchScoreOpacity: 0.16, pitchScoreStyle: 'ring', pitchScoreFont: 'default', pitchScoreSize: 1, pitchScorePos: 0.5, pitchScoreMode: 'kickoff', pitchScoreAnim: 'rise', pitchScoreBurst: true, pitchScoreColorR: '', pitchScoreColorB: '', softShadows: false, crest: false, crestOpacity: 0.18, crestSize: 0.45, lineColor: '', postColor: '', postStyle: 'default',
-  discStyle: 'default', ballStyle: 'default', ballColor: '', lineGlow: false, discOutline: '', ballOutline: '', ringStyle: 'default', ringColor: '',
+  discStyle: 'default', ballStyle: 'default', ballAura: true, ballColor: '', lineGlow: false, discOutline: '', ballOutline: '', ringStyle: 'default', ringColor: '',
   selfTrail: false, selfTrailColor: '', teamColors: 'room', teamRed: '#e0b04a', teamBlue: '#9aa3b5', teamKeepKits: false, nameScale: 1, nameColor: '', nameOutline: false, nameFont: 'default',
   chatScale: 1, chatBg: -1, chatFont: 'default', chatOpacity: 1, statsOpacity: 1, statsStyle: 'default', menuBg: 'none'
 };
@@ -11617,7 +11658,7 @@ const LOOK_GALLERY = { ballStyle: 'swatch', discStyle: 'swatch', ringStyle: 'swa
  */
 const LOOK_CHIPS = {
   texture: {
-    none: '#5f7a4c', potrero: 'linear-gradient(135deg,#8a9d4c,#7b6a3e)', playa: 'linear-gradient(135deg,#f0dca8,#d9bd80)', sand: 'repeating-linear-gradient(0deg,#f3dfaa 0 2px,#e3c98c 2px 4px)', wood: 'linear-gradient(135deg,#c79556,#9a6a35)', night: 'linear-gradient(135deg,#2c5a43,#142a20)', concrete: 'linear-gradient(135deg,#a2a5ab,#74777d)', felpa: 'linear-gradient(135deg,#6aa64a,#4c8c3e)', velvet: 'radial-gradient(circle at 40% 35%,#5fae6a,#2f7a3c)', cielo: 'radial-gradient(circle at 35% 40%,#fff 0 18%,#8fc6f0 40%)', sunsetClouds: 'linear-gradient(160deg,#ffb36a,#e78aa8 60%,#8a5a9a)', sunsetClear: 'linear-gradient(180deg,#5a4aa0,#f4a06a)', nightMoon: 'radial-gradient(circle at 70% 30%,#e8eeff 0 12%,#2a3870 30%,#0c1230)', milkyWay: 'linear-gradient(135deg,#0a0e24 30%,#8a86a8 50%,#0a0e24 70%)', stars: 'radial-gradient(circle at 30% 30%,#fff 0 6%,transparent 8%),radial-gradient(circle at 70% 65%,#c49aff 0 10%,transparent 30%),#0b0e26', holo: 'linear-gradient(135deg,#ffd6f0,#d6f0ff,#e8ffd6,#ffe8c8)', chrome: 'linear-gradient(180deg,#e6ebf2,#7a8494 50%,#dfe5ee)'
+    none: '#5f7a4c', potrero: 'linear-gradient(135deg,#8a9d4c,#7b6a3e)', playa: 'linear-gradient(135deg,#f0dca8,#d9bd80)', sand: 'repeating-linear-gradient(0deg,#f3dfaa 0 2px,#e3c98c 2px 4px)', wood: 'linear-gradient(135deg,#c79556,#9a6a35)', night: 'linear-gradient(135deg,#2c5a43,#142a20)', concrete: 'linear-gradient(135deg,#a2a5ab,#74777d)', felpa: 'linear-gradient(135deg,#6aa64a,#4c8c3e)', velvet: 'radial-gradient(circle at 40% 35%,#5fae6a,#2f7a3c)', cielo: 'radial-gradient(circle at 35% 40%,#fff 0 18%,#8fc6f0 40%)', sunsetClouds: 'linear-gradient(160deg,#ffb36a,#e78aa8 60%,#8a5a9a)', sunsetClear: 'linear-gradient(180deg,#5a4aa0,#f4a06a)', nightMoon: 'radial-gradient(circle at 70% 30%,#e8eeff 0 12%,#2a3870 30%,#0c1230)', milkyWay: 'linear-gradient(135deg,#0a0e24 30%,#8a86a8 50%,#0a0e24 70%)', stars: 'radial-gradient(circle at 30% 30%,#fff 0 6%,transparent 8%),radial-gradient(circle at 70% 65%,#c49aff 0 10%,transparent 30%),#0b0e26', holo: 'linear-gradient(135deg,#ffd6f0,#d6f0ff,#e8ffd6,#ffe8c8)', chrome: 'linear-gradient(180deg,#e6ebf2,#7a8494 50%,#dfe5ee)', turf: 'repeating-linear-gradient(90deg,#36964d 0 5px,#2b8040 5px 10px)', clay: 'linear-gradient(135deg,#cf6b3c,#a4481f)', mud: 'linear-gradient(135deg,#7a5a38,#4d3a24 60%,#6f8450)', snow: 'linear-gradient(135deg,#fff,#cfdfee)', iceRink: 'linear-gradient(115deg,#d5ecf8 45%,#fff 50%,#a9cfe6 56%)', marble: 'linear-gradient(125deg,#f2f0f4 40%,#a8a2b4 48%,#f0eef2 56%)', lavaField: 'radial-gradient(circle at 40% 60%,#ffd35a 0 10%,#f2541b 26%,#2a1210 52%)', seabed: 'radial-gradient(circle at 60% 30%,#c4f7ff 0 8%,#1c8fb8 34%,#0a5578)', violet: 'linear-gradient(100deg,#7a3c4a,#33274f 40%,#31467f)', retro: 'repeating-linear-gradient(0deg,#ff3fa4 0 1px,transparent 1px 6px),repeating-linear-gradient(90deg,#25c8ff 0 1px,#140a34 1px 6px)', chess: 'conic-gradient(#74503a 25%,#e7d9bd 0 50%,#74503a 0 75%,#e7d9bd 0)', autumn: 'radial-gradient(circle at 30% 35%,#d9702a 0 16%,transparent 18%),radial-gradient(circle at 68% 66%,#c2401f 0 16%,transparent 18%),#7c8a3c', futsalBlue: 'linear-gradient(135deg,#2f74c6,#1a4f92)'
   },
   pitchLight: {
     none: '#5f7a4c', vignette: 'radial-gradient(circle,#8fb36e 25%,#1c2a16 100%)', spot: 'radial-gradient(circle,#f4ffd0 0,#6f8f4f 55%,#2a3a20 100%)',
@@ -11701,6 +11742,7 @@ function lookGalleryRow(item, value) {
     tile.addEventListener('click', () => {
       if (val !== value) lookPatch({ visual: { [item.key]: val } });
     });
+    if (item.key === 'ballStyle') { tile.addEventListener('pointerenter', () => window.TLPreview.hot(canvas)); tile.addEventListener('pointerleave', () => window.TLPreview.hot(null)); }
     grid.append(tile);
     lookGalleryQueue.push(() => {
       try {
