@@ -255,12 +255,21 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   const dpr = () => Math.min(2, Math.max(1, win.devicePixelRatio || 1));
   /** Letra por letra: la separación entre letras no existe en este Chromium. */
   const spell = (c, text, x, y, ls, ws) => { let sp = 0; for (let i = 0; i < text.length; i++) { c.fillText(text[i], x + c.measureText(text.slice(0, i + 1)).width - c.measureText(text[i]).width + ls * i + sp, y); if (text[i] === ' ') sp += ws; } };
+  /** Desenfoque a mano (tres pasadas de promedio), sólo del canal que se usa. */
+  function boxBlur(d, W, H, sig) {
+    const R = Math.max(1, Math.round(sig * .94)), N = R * 2 + 1; let a = new Float32Array(W * H), b = new Float32Array(W * H);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
+    const pass = (src, dst, n, m, step, line) => { for (let y = 0; y < m; y++) { const o = y * line; let sum = 0; for (let k = -R; k <= R; k++) sum += k >= 0 && k < n ? src[o + k * step] : 0; for (let x = 0; x < n; x++) { dst[o + x * step] = sum / N; const add = x + R + 1, del = x - R; sum += (add < n ? src[o + add * step] : 0) - (del >= 0 ? src[o + del * step] : 0); } } };
+    for (let k = 0; k < 3; k++) { pass(a, b, W, H, 1, W); pass(b, a, H, W, W, 1); }
+    const out = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < a.length; i++) out[i * 4] = a[i]; return out;
+  }
   function build(o) {
     const D = o.D = dpr() * (o.q || 1), px = o.px * D, W = o.W = Math.ceil(o.w * D), H = o.H = Math.ceil(o.h * D);
     const l = el('canvas'); l.width = W; l.height = H;
     const m = l.getContext('2d'); m.fillStyle = '#fff';
     if (o.draw) { m.scale(D, D); m.translate(o.pad, o.pad); o.draw(m); m.setTransform(1, 0, 0, 1, 0, 0); } else if (o.paths) { m.setTransform(o.s * D, 0, 0, o.s * D, (o.pad - 24 * o.s) * D, (o.pad - 32.5 * o.s) * D); for (const q of o.paths) m.fill(q); } else { m.font = o.font.replace(/[\d.]+px/, `${px}px`); m.textBaseline = 'middle'; spell(m, o.text, o.pad * D, H * .52 + (o.dy || 0) * D, o.ls * D, (o.ws || 0) * D); }
-    const chan = (b) => { const c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); if (b) g.filter = `blur(${b * px}px)`; g.drawImage(l, 0, 0); return g.getImageData(0, 0, W, H).data; };
+    const soft = 'filter' in m ? null : (px, rad) => boxBlur(px, W, H, rad); // Safari no tiene filtros en el lienzo
+    const chan = (b) => { const c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); if (b && !soft) g.filter = `blur(${b * px}px)`; g.drawImage(l, 0, 0); const d = g.getImageData(0, 0, W, H).data; return b && soft ? soft(d, b * px) : d; };
     const A = chan(0), B = chan(.028), E = chan(.085), F = chan(.185), X = new Uint8Array(W * H * 4);
     for (let i = 0; i < X.length; i += 4) { X[i] = A[i]; X[i + 1] = B[i]; X[i + 2] = E[i]; X[i + 3] = F[i]; }
     if (o.cv.width !== W) o.cv.width = W; if (o.cv.height !== H) o.cv.height = H;
@@ -285,7 +294,7 @@ void main(){paint();if(hx>.5)gl_FragColor.rgb=clamp(HM*gl_FragColor.rgb,0.,gl_Fr
   }
   const free = (o) => { items.delete(o); if (o.host.anim && !o.host.isConnected) { o.host.anim.cancel(); floats.delete(o.host); } if (o.tex && tg) tg.deleteTexture(o.tex); };
   if (doc.fonts && doc.fonts.addEventListener) doc.fonts.addEventListener('loadingdone', () => { for (const o of items) { if (o.draw) o.tex = null; else if (!o.paths) o.font = ''; } wake(0, true); });
-  parts.add((t) => { for (const o of items) { if (o.sync && !o.sync()) continue; if (!o.host.isConnected) { if (!o.keep) free(o); continue; } if (o.once && o.done && o.k === dpr()) continue; const sh = o.shine && o.shine(t) > -1; if (o.beat && (sh || o.hot)) { o.hot = sh; o.beat(sh ? (o.shine(t) + .15) / 1.35 : 0); } if (o.done && slow(t) && !sh && !(o.sweep && t - o.born < 640) && fr % 2) continue; if (!o.cv.offsetWidth) continue; paint(o, t); } });
+  parts.add((t) => { for (const o of items) { if (o.idle || (o.sync && !o.sync())) continue; if (!o.host.isConnected) { if (!o.keep) free(o); continue; } if (o.once && o.done && o.k === dpr()) continue; const sh = o.shine && o.shine(t) > -1; if (o.beat && (sh || o.hot)) { o.hot = sh; o.beat(sh ? (o.shine(t) + .15) / 1.35 : 0); } if (o.done && slow(t) && !sh && !(o.sweep && t - o.born < 640) && fr % 2) continue; if (!o.cv.offsetWidth) continue; paint(o, t); } });
 
   /* La chapa chica de los menús: brilla cada tanto y ahí pega un latido. No flota sin parar: eso solo obliga a rearmar la pantalla 60 veces por segundo. */
   const chipShine = (t) => { const x = (t / 1000) % 5.2; return x < .95 ? -.15 + 1.35 * x / .95 : -9; };
