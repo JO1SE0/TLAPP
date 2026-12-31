@@ -3,318 +3,253 @@
 <head>
 <meta charset="utf-8">
 <title>Haxtral</title>
-<meta name="claude:search" content="Página de descarga de Haxtral, una app de escritorio para jugar HaxBall en Windows. Se juega un partido en la propia página y se prueban las opciones: cancha, luz, clima, fichas, pelotas y vista 3D. También hay un armador de ficha, un comparador de FPS, una prueba de reflejos y temas que cambian el color de todo. Oscura, en negro y violeta.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Una app de Windows para jugar HaxBall con tu cancha, tu ficha y sin tope de FPS.">
 <meta property="og:title" content="Haxtral">
 <meta property="og:description" content="Una app de Windows para jugar HaxBall con tu cancha, tu ficha y sin tope de FPS.">
-<meta property="og:image" content="https://jo1se0.github.io/TLAPP/compartir.png">
+<meta property="og:image" content="https://jo1se0.github.io/TLAPP/compartir.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0D0B12">
-<link rel="icon" href="icono.svg" type="image/svg+xml">
-<link rel="preload" href="dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#12101a">
+<link rel="icon" href="icono.png" type="image/png">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Dela Gothic One";src:url(dela-gothic.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Unbounded;src:url(unbounded.woff2) format("woff2");font-weight:200 900;font-display:swap}
-@font-face{font-family:"DM Sans";src:url(dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
-:root{color-scheme:dark;--fondo:#05030c;--alto:#181029;--borde:#2e2148;--luz:#fff;--gris:#c9bfdd;--a:#a56bff;--ac:#cdb0ff;--sobre:#160a30;--lin:rgb(226 206 255 / 14%);--vid:linear-gradient(180deg,rgb(26 18 50 / 80%),rgb(12 8 25 / 90%));--cta:linear-gradient(100deg,#f3c9f2,#a98bff 62%,#7d8bff);--lleno:linear-gradient(90deg,#ff9ad5,#a98bff);--dela:"Dela Gothic One",Unbounded,sans-serif}
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--v:#7a54ff;--n:#12101a;--p:#f4f1ff;--b:#bab0e4;--sv:#fff;--a:#7a54ff;
+--arr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 38C140 6 260 4 420 26S700 58 860 34 1090 4 1200 18V61H0Z'/%3E%3C/svg%3E");
+--aba:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0-1H1200V30C1060 58 900 54 760 30S430 2 280 24 90 56 0 40Z'/%3E%3C/svg%3E");
+--rayita:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5C16-1 30 0 48 5S82 10 100 4' fill='none' stroke='%23000' stroke-width='3.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:84px;background:var(--fondo)}
-body{margin:0;color:var(--luz);font:500 17px/1.6 "DM Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
-h2{font:400 clamp(33px,4.5vw,62px)/1.12 var(--dela);letter-spacing:-.015em;text-wrap:balance}
-h2 .ln{display:block;width:fit-content;white-space:nowrap}
-h3{font:800 19px/1.25 Unbounded,sans-serif;letter-spacing:-.03em}
-p{text-wrap:pretty}
-a{color:inherit}button,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
-.w{width:min(1240px,100% - 44px);margin-inline:auto}
-.sub{color:var(--gris);max-width:50ch;margin-top:18px}
-.bajar{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border-radius:18px;background:var(--cta);color:var(--sobre);font:800 15px/1 Unbounded,sans-serif;letter-spacing:-.03em;text-decoration:none;transition:filter .15s,transform .15s}
-.bajar:hover{filter:brightness(1.1)}.bajar:active{transform:scale(.97)}
-/* El motor de fondos y títulos */
-#fondo{position:fixed;inset:0;z-index:-1;pointer-events:none}
-.aubg{position:absolute;inset:0;overflow:hidden;background:var(--fondo)}
-.aubg canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-.aubg__g{position:absolute;inset:0}
-.aubg__s{display:none;position:absolute;inset:0}.aubg.is-stars .aubg__s{display:block}
-.aubg__s i{position:absolute;background:#fff3fb;will-change:transform,opacity;clip-path:polygon(50% 0,53.5% 41%,59% 46.5%,100% 50%,59% 53.5%,53.5% 59%,50% 100%,46.5% 59%,41% 53.5%,0 50%,41% 46.5%,46.5% 41%)}
-.aufx{position:absolute;z-index:0;pointer-events:none}
-.is-aufx{position:relative;overflow:visible;color:transparent!important;-webkit-text-fill-color:transparent!important}
-.aulogo{position:relative;display:block;flex:none}.aulogo canvas{position:absolute;pointer-events:none}
-.anima h2:not(.va){opacity:0}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:700px){.aubg__s i:nth-child(3n+1){display:none}}
+html{scroll-behavior:smooth;background:var(--n)}
+body{margin:0;color:var(--p);font:450 18px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol{margin:0;padding:0}ol{list-style:none}canvas{display:block}
+h1,h2,h3,.anc{font-stretch:125%;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
+h2{font-size:clamp(38px,6.1vw,96px);line-height:.98}
+h3{font-size:clamp(24px,2.7vw,40px);line-height:1.08}
+p{text-wrap:pretty}a{color:inherit}button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--v);outline-offset:4px}
+.w{width:min(1360px,100% - clamp(36px,8vw,120px));margin-inline:auto}
+.papel{background:var(--p);color:var(--n)}.noche{background:var(--n);color:var(--p)}
+.sub{max-width:44ch;opacity:.84}
+.pase{width:100%;height:clamp(150px,21vw,330px);margin-block:-1px;position:relative;background:linear-gradient(var(--n) 20%,var(--v),var(--p) 82%)}.pase.a-noche{background:linear-gradient(var(--p) 18%,var(--v),var(--n) 80%)}
+.bajar{display:inline-flex;align-items:center;justify-content:center;min-height:62px;padding:0 32px;border-radius:31px;background:var(--v);color:var(--sv);font-stretch:118%;font-weight:750;letter-spacing:-.02em;text-decoration:none;transition:background-color .16s,color .16s,transform .16s}
+.papel .bajar:hover{background:var(--n);color:var(--p)}.noche .bajar:hover{background:var(--p);color:var(--n)}.bajar:active{transform:scale(.97)}
+#grano{position:fixed;inset:0;z-index:50;pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* portada */
+.hola{position:relative;min-height:max(100svh,640px);display:flex;flex-direction:column;isolation:isolate}
+#portada{position:absolute;inset:0;width:100%;height:100%;z-index:-1;background:linear-gradient(var(--n) 55%,var(--v) 68%,var(--p) 80%)}
+.cab{display:flex;align-items:center;gap:30px;padding-block:22px}
+.cab img{width:42px;height:auto;margin-right:auto}
+.cab a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}
+.cab a:not(:first-child):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+.arriba{flex:1;display:grid;grid-template-columns:auto minmax(0,34rem);justify-content:space-between;align-items:center;gap:30px clamp(30px,7vw,120px)}
+#hlogo{width:clamp(190px,min(34svh,27vw),380px);aspect-ratio:1}
+.arriba h1{font-size:clamp(25px,2.75vw,42px);line-height:1.08}
+.arriba p{margin-top:18px;opacity:.86;max-width:42ch}
+#gig{width:100%;aspect-ratio:1004/231}
+.pie-h{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding-block:clamp(6px,1.5vh,20px) clamp(26px,5vh,54px);color:var(--n)}
+.pie-h span{margin-left:auto;font-weight:550}
+.otra{font-weight:650;text-underline-offset:7px;text-decoration-thickness:2px;min-height:44px;display:inline-flex;align-items:center}
+.singl #hlogo{background:url(marca.webp) center/contain no-repeat}.singl #gig{background:var(--v);-webkit-mask:url(nombre.svg) center/100% 100%;mask:url(nombre.svg) center/100% 100%}
+
+/* la cancha */
+.jugar{padding-top:clamp(50px,7vw,110px)}
+.cabeza{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:22px clamp(30px,6vw,110px);align-items:end}
+.jugar .pase{height:clamp(110px,14vw,220px);margin-top:clamp(0px,1vw,20px)}
+.escena{--o:clamp(26px,4.4vw,64px);position:relative;z-index:1;margin-top:calc(var(--o)*-1.05);height:clamp(380px,calc(100svh - 190px),800px);perspective:1400px;overflow:hidden;background:var(--n);-webkit-mask:var(--arr) 0 0/100% var(--o) no-repeat,linear-gradient(#000,#000) 0 calc(var(--o) - 1px)/100% calc(100% - var(--o)*2 + 2px) no-repeat,var(--aba) 0 100%/100% var(--o) no-repeat;mask:var(--arr) 0 0/100% var(--o) no-repeat,linear-gradient(#000,#000) 0 calc(var(--o) - 1px)/100% calc(100% - var(--o)*2 + 2px) no-repeat,var(--aba) 0 100%/100% var(--o) no-repeat}
+#cancha{position:absolute;inset:0;width:100%;height:100%;cursor:none;touch-action:none;outline-offset:-8px;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-origin:50% 55%}
+#cancha.tres{transform:rotateX(38deg) scale(1.02) translateY(-3%);-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent)}
+#tanteo{position:absolute;left:0;right:0;top:calc(var(--o)*1.05);text-align:center;z-index:2;color:#fff;font-size:24px;line-height:1;pointer-events:none;font-variant-numeric:tabular-nums}
+.mesa{padding-block:clamp(20px,3vw,40px) 10px}
+.fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 30px}
+.pes{display:flex;gap:clamp(18px,2.2vw,34px);overflow-x:auto;scrollbar-width:none}.pes::-webkit-scrollbar{display:none}
+.pes button{position:relative;flex:none;min-height:56px;padding:0;border:0;background:none;cursor:pointer;font-stretch:122%;font-weight:750;font-size:clamp(17px,1.55vw,22px);letter-spacing:-.025em;opacity:.62;transition:opacity .15s}.pes button:hover{opacity:1}
+.pes [aria-selected=true]{opacity:1}
+.pes [aria-selected=true]::after,.lista [aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:11px;background:var(--v);-webkit-mask:var(--rayita) 0 0/100% 100% no-repeat;mask:var(--rayita) 0 0/100% 100% no-repeat}
+.pes button:focus-visible{outline-offset:-3px}
+.acc{display:flex;flex-wrap:wrap;gap:0 26px}.acc button{min-height:48px;padding:0;border:0;background:none;cursor:pointer;font-weight:650;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}.acc button:hover{color:var(--v)}
+.op{display:flex;gap:16px;overflow-x:auto;padding:16px 4px 10px;scrollbar-width:thin;scrollbar-color:var(--b) transparent;min-height:164px}
+.op button{flex:none;width:136px;border:0;background:none;padding:0;cursor:pointer;font-size:16px;line-height:1.25;font-weight:550;text-align:left}
+.op button canvas{width:136px;height:94px;margin-bottom:9px;-webkit-mask:linear-gradient(#000,#000) 0 0/100% calc(100% - 15px) no-repeat,var(--aba) 0 100%/100% 16px no-repeat;mask:linear-gradient(#000,#000) 0 0/100% calc(100% - 15px) no-repeat,var(--aba) 0 100%/100% 16px no-repeat;transition:transform .2s}
+.op button:hover canvas{transform:translateY(-4px)}.op button[aria-pressed=true]{color:var(--v);font-weight:750}
+.op label{flex:1 1 200px;font-weight:600;padding-top:14px}
+.op .palanca{align-self:center;width:auto;min-height:54px;padding:0 26px;border-radius:27px;box-shadow:inset 0 0 0 2px var(--n);font-size:18px;font-weight:700}.op .palanca[aria-pressed=true]{background:var(--v);color:var(--sv);box-shadow:none}
+.nota{font-size:16px;opacity:.78;padding-bottom:clamp(10px,3vw,50px);max-width:70ch}
+input[type=range]{appearance:none;display:block;width:100%;height:48px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--v) var(--x,50%),color-mix(in srgb,currentColor 24%,transparent) var(--x,50%))}
+input[type=range]::-moz-range-track{height:4px;background:color-mix(in srgb,currentColor 24%,transparent)}input[type=range]::-moz-range-progress{height:4px;background:var(--v)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;margin-top:-13px;border-radius:50%;background:var(--v)}input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:var(--v)}
+
+/* de esto a esto */
+.antes{padding-top:clamp(10px,2vw,40px)}
+#compara{width:100%;height:clamp(300px,min(48vw,72svh),700px);margin-top:clamp(30px,4vw,60px);cursor:ew-resize;touch-action:pan-y;outline-offset:-6px}
+
+/* tu ficha */
+.ficha{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:40px clamp(40px,6vw,100px);align-items:center;padding-block:clamp(90px,11vw,180px) clamp(40px,5vw,80px)}
+#grande{width:100%;aspect-ratio:1;max-height:720px}
+.ficha .sub{margin-top:20px}
+.campos{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:28px;margin-top:36px}
+.campos label,.tira b{font-size:16px;font-weight:550;opacity:.95}
+.campos input{display:block;width:100%;height:66px;padding:0;border:0;border-bottom:2px solid color-mix(in srgb,var(--p) 42%,transparent);border-radius:0;background:none;outline:0;font-stretch:122%;font-weight:800;font-size:clamp(26px,2.8vw,40px);letter-spacing:-.035em}.campos input:focus{border-color:var(--v)}
+.tira{margin-top:30px}.tira b{display:block;margin-bottom:12px}.tira div{display:flex;flex-wrap:wrap;gap:12px 14px}
+.c,#tt button{width:48px;height:48px;border:0;border-radius:50%;cursor:pointer;padding:0;transition:transform .16s}.c:hover,#tt button:hover{transform:scale(1.09)}
+.c[aria-pressed=true]{box-shadow:0 0 0 4px var(--n),0 0 0 7px var(--p)}
+.tira .t{min-height:46px;padding:0 4px;margin-right:10px;border:0;background:none;cursor:pointer;font-weight:600;opacity:.72}.tira .t:hover{opacity:1}
+.tira .t[aria-pressed=true]{opacity:1;background:var(--p);color:var(--n);padding:0 20px;border-radius:23px;font-weight:700}
+
+/* por dentro */
+.temas{padding-block:clamp(40px,5vw,80px) clamp(70px,9vw,150px)}
+.colores{display:flex;align-items:center;flex-wrap:wrap;gap:16px;justify-content:flex-end}
+#tt{display:flex;gap:16px}#tt button[aria-pressed=true]{box-shadow:0 0 0 4px var(--p),0 0 0 7px var(--n)}
+.vitrina{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(26px,4vw,64px);align-items:center;margin-top:clamp(34px,5vw,76px);margin-right:calc(50% - 50vw)}
+.lista{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.lista button{position:relative;padding:8px 0 14px;border:0;background:none;cursor:pointer;text-align:left;font-stretch:125%;font-weight:800;font-size:clamp(19px,1.75vw,25px);line-height:1.12;letter-spacing:-.035em;opacity:.6;transition:opacity .15s}.lista button:hover,.lista [aria-pressed=true]{opacity:1}
+.foto{position:relative;overflow:hidden;background:var(--n);aspect-ratio:1360/850;border-radius:18px 0 0 18px}
+.foto img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}.foto img.va{opacity:1}
+
+/* cuadros */
+.cuadros{padding-block:clamp(30px,4vw,60px) clamp(10px,2vw,30px)}
+#arco{width:100%;height:clamp(240px,31vw,460px);margin-top:20px}
+.fpsv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px clamp(30px,5vw,80px);align-items:center;margin-top:10px}
+#nfps{font-size:clamp(84px,14vw,220px);line-height:.86;min-width:2.35em;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.fpsv span{font-weight:600}
+
+/* teclas */
+.teclas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:46px clamp(40px,7vw,120px);align-items:center;padding-block:clamp(40px,5vw,90px) clamp(70px,9vw,150px)}
+.teclas .sub{margin-top:20px}#dura{min-height:1.6em}
+.teclado{display:grid;grid-template-columns:repeat(3,minmax(0,112px)) 14px minmax(0,150px);grid-template-rows:auto auto;gap:10px;justify-content:center;--t:var(--v)}
+.teclado button{aspect-ratio:1;width:100%;border:0;border-radius:16px;background:color-mix(in srgb,var(--v) 20%,var(--n));color:var(--p);font-stretch:125%;font-weight:800;font-size:clamp(22px,2.5vw,36px);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 7px 0 color-mix(in srgb,var(--v) 9%,#000);transition:background-color .12s,transform .06s,box-shadow .06s}
+.teclado button.va{background:var(--t);color:var(--n);transform:translateY(7px);box-shadow:none;transition-duration:0s}
+.teclado [data-k=w]{grid-area:1/2}.teclado [data-k=a]{grid-area:2/1}.teclado [data-k=s]{grid-area:2/2}.teclado [data-k=d]{grid-area:2/3}.teclado [data-k=x]{grid-area:1/5/3/6;aspect-ratio:auto}
+
+/* reflejos: una franja que se enciende */
+#boton{--o:clamp(24px,4vw,58px);display:block;width:100%;min-height:clamp(330px,38vw,520px);padding:calc(var(--o) + 30px) 0;border:0;background:color-mix(in srgb,var(--v) 24%,var(--n));color:var(--p);text-align:left;cursor:pointer;touch-action:manipulation;transition:background-color .16s;outline-offset:-60px;-webkit-mask:var(--arr) 0 0/100% var(--o) no-repeat,linear-gradient(#000,#000) 0 calc(var(--o) - 1px)/100% calc(100% - var(--o)*2 + 2px) no-repeat,var(--aba) 0 100%/100% var(--o) no-repeat;mask:var(--arr) 0 0/100% var(--o) no-repeat,linear-gradient(#000,#000) 0 calc(var(--o) - 1px)/100% calc(100% - var(--o)*2 + 2px) no-repeat,var(--aba) 0 100%/100% var(--o) no-repeat}
+#boton .n{display:block;font-size:clamp(36px,6.4vw,100px);line-height:1}#boton .d{display:block;max-width:52ch;margin-top:22px}
+#boton.espera{background:color-mix(in srgb,var(--v) 10%,#000)}#boton.ya{background:var(--v);color:var(--sv);transition-duration:0s}
+
+/* lo demás */
+.mas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(50px,6vw,100px) clamp(30px,6vw,110px);padding-block:clamp(40px,4vw,70px) clamp(40px,5vw,80px)}
+.mas>div:nth-child(even){margin-top:clamp(0px,7vw,120px)}.mas>div:nth-child(odd):not(:first-child){margin-top:calc(clamp(0px,7vw,120px)*-1)}
+.mas canvas{width:100%;height:clamp(220px,27vw,400px)}.mas p{margin-top:12px;opacity:.84}
+
+/* instalar */
+.instalar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:50px clamp(40px,7vw,120px);align-items:start;padding-block:clamp(30px,4vw,60px) clamp(30px,4vw,70px)}
+.instalar .sub{margin-top:20px}.instalar .bajar{margin-top:34px}.instalar small{display:block;margin-top:16px;font-size:16px;opacity:.8}
+.instalar li{display:grid;grid-template-columns:clamp(66px,8vw,124px) minmax(0,1fr);gap:0 18px;padding-block:26px}.instalar li:first-child{padding-top:0}
+.instalar i{grid-row:1/3;font-style:normal;font-size:clamp(64px,7.6vw,118px);line-height:.8;color:var(--v)}
+.instalar li b{font-stretch:122%;font-weight:800;font-size:clamp(20px,1.8vw,27px);letter-spacing:-.03em;line-height:1.1}.instalar li p{margin-top:8px;max-width:46ch}
+
+/* pie */
+.fin{padding-bottom:40px}
+.fin .caja{position:relative;isolation:isolate}#pieonda{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#pie{width:min(1360px,100% - clamp(36px,8vw,120px));margin-inline:auto;aspect-ratio:1004/231}
+.singl #pie{background:var(--p);-webkit-mask:url(nombre.svg) center/100% 100%;mask:url(nombre.svg) center/100% 100%}
+.fin .txt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px clamp(40px,7vw,120px);font-size:16px;padding-top:26px}.fin p{max-width:60ch;opacity:.8}
+
+
+@media(max-width:900px){
+.cab a.sec{display:none}.cabeza,.ficha,.vitrina,.teclas,.instalar,.fin .txt{grid-template-columns:minmax(0,1fr)}
+.arriba{grid-template-columns:minmax(0,1fr);align-content:center;gap:22px}#hlogo{width:min(52vw,250px);margin-left:-4px}
+.pie-h span{margin-left:0;width:100%}.arriba{padding-bottom:9vw}.colores{justify-content:flex-start}
+.vitrina{margin-right:0}.foto{border-radius:12px}.lista{flex-direction:row;overflow-x:auto;gap:24px;max-width:100%;scrollbar-width:none}.lista button{flex:none}
+#grande{max-height:460px}.escena{height:clamp(300px,64vw,520px)}}
+@media(max-width:560px){body{font-size:17px}.fpsv{grid-template-columns:minmax(0,1fr)}.mas{grid-template-columns:minmax(0,1fr)}.mas>div:nth-child(n){margin-top:0}.mas canvas{height:220px}
+.teclado{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr)) 2px minmax(0,1.2fr)}.op button,.op button canvas{width:112px}.op button canvas{height:78px}.pie-h .bajar{width:100%}.instalar .bajar{width:100%}}
 </style>
 </head>
 <body>
-<style>
-::view-transition-old(root){animation:none}
-::view-transition-new(root){animation:barrido .75s cubic-bezier(.65,0,.2,1)}
-@keyframes barrido{from{clip-path:polygon(-100vh 0,-100vh 0,-200vh 100%,-200vh 100%)}to{clip-path:polygon(-100vh 0,calc(100% + 100vh) 0,100% 100%,-200vh 100%)}}
-</style>
-<div id="fondo" aria-hidden="true"></div>
-<style>
-.barra{position:sticky;top:0;z-index:20;padding-top:12px;height:0}
-.cab{display:flex;align-items:center;gap:6px;padding:7px 7px 7px 16px;border-radius:22px;background:color-mix(in srgb,var(--alto) 97%,transparent);box-shadow:inset 0 0 0 1px var(--lin),0 14px 40px rgb(0 0 0 / 35%)}
-.cab .logo{display:flex;align-items:center;gap:11px;margin-right:auto;text-decoration:none;font:400 21px/1 var(--dela)}
-.cab a:not(.logo):not(.bajar){display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;text-decoration:none;color:var(--gris);transition:background-color .15s,color .15s}.cab a:not(.logo):not(.bajar):hover{color:var(--luz);background:rgb(255 255 255 / 9%)}
-.cab .bajar{min-height:46px;padding:0 20px;border-radius:15px;font-size:13px}
-.bien{position:relative;--s:0}
-.hola{min-height:100svh;padding-block:104px clamp(28px,5vh,56px);display:flex;flex-direction:column;align-items:center}
-.centro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translateY(calc(var(--s)*.2px));opacity:calc(1.12 - var(--s)/520);width:100%}
-#hlogo{cursor:pointer;margin-bottom:-.5vw;position:relative;z-index:1}
-#gig{font:400 min(18.4vw,232px)/1.02 var(--dela);letter-spacing:-.03em;white-space:nowrap}
-.hola .abajo{width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:26px 70px}
-.hola h1{font:800 clamp(21px,2.1vw,29px)/1.2 Unbounded,sans-serif;letter-spacing:-.045em}
-.hola .firma{margin-top:6px}
-.hola .der{max-width:35rem}
-.hola .der>p{font-size:clamp(17px,1.35vw,19px);line-height:1.5}
-.hola .bot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}
-.hola .bot a:last-child{min-height:56px;display:inline-flex;align-items:center;justify-content:center;padding:0 24px;border-radius:18px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin);text-decoration:none;font-weight:600;transition:filter .15s}.hola .bot a:last-child:hover{filter:brightness(1.5)}
-@media (prefers-reduced-motion:no-preference){
-#hlogo{animation:cae 1.1s cubic-bezier(.16,1.1,.3,1) .1s backwards}
-.hola .abajo{animation:sube .9s cubic-bezier(.16,1,.3,1) .55s backwards}
-#gig{opacity:0}.listo #gig{opacity:1}}
-@keyframes cae{from{transform:translateY(-60px) scale(.5) rotate(-24deg);opacity:0}}
-@keyframes sube{from{transform:translateY(34px);opacity:0}}
-@media(max-width:860px){.hola .abajo{flex-direction:column;align-items:stretch}.cab a.sec.sec.sec{display:none}}
-@media(max-width:480px){.w{width:calc(100% - 32px)}.hola .bot a{flex:1 1 100%}.cab .bajar{padding:0 16px}}
-.frase{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 60px;padding-block:clamp(34px,6vh,70px) clamp(12px,2vh,26px)}
-.frase h2{max-width:12em}
-.frase p{color:var(--gris);max-width:35ch;flex:none;padding-bottom:6px}
-@media(max-width:860px){.frase{flex-direction:column;align-items:flex-start}.frase p{max-width:46ch}.cab a.sec{display:none}}
-
-main{position:relative}
-#camino{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:-1}
-#camino path{fill:none;stroke-width:2;stroke:rgb(255 255 255 / 13%)}#camino path+path{stroke:var(--ac)}#camino path:last-child{stroke-width:11;opacity:.16}
-#rueda{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:0;will-change:transform}
-@media(max-width:760px){#rueda{width:22px;height:22px;margin:-11px 0 0 -11px}}
-</style>
-<header class="barra"><div class="w cab">
-  <a class="logo" href="#" aria-label="Haxtral, inicio"><span id="clogo" aria-hidden="true"></span>Haxtral</a>
-  <a class="sec" href="#jugar">Probar</a><a class="sec" href="#ficha">Tu ficha</a><a class="sec" href="#temas">La app</a><a class="sec" href="#instalar">Instalar</a>
-  <a class="bajar" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/Haxtral-Setup.exe">Descargar</a>
-</div></header>
-<section class="bien" aria-label="Bienvenida"><div class="w hola">
-  <div class="centro" aria-hidden="true"><div id="hlogo"></div><div id="gig">Haxtral</div></div>
-  <div class="abajo"><div><h1>Bienvenido a Haxtral</h1><p class="firma">Hecha por Miclo</p></div>
-    <div class="der"><p>Soy tu app de Windows para jugar HaxBall. Entrás a las salas de siempre, pero con tu cancha, tu ficha, tus goles y sin tope de FPS.</p>
-      <div class="bot"><a class="bajar" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/Haxtral-Setup.exe">Descargar para Windows</a><a href="#jugar">Probar la cancha</a></div></div></div>
-</div></section>
+<div id="grano" aria-hidden="true"></div>
+<header class="hola noche">
+  <canvas id="portada" aria-hidden="true"></canvas>
+  <nav class="w cab" aria-label="Partes de la página"><a href="#" aria-label="Haxtral, inicio" style="margin-right:auto"><img src="marca.webp" width="42" height="42" alt=""></a><a class="sec" href="#jugar">Probar</a><a class="sec" href="#ficha">Tu ficha</a><a class="sec" href="#temas">La app</a><a href="#instalar">Instalar</a></nav>
+  <div class="w arriba"><div id="hlogo" aria-hidden="true"></div><div><h1>HaxBall con tu cancha, tu ficha y sin tope de FPS</h1><p>Haxtral es una app para Windows. Entrás a las salas de siempre, con la misma gente. Hecha por Miclo.</p></div></div>
+  <div class="w"><div id="gig" role="img" aria-label="Haxtral"></div>
+    <div class="pie-h papel" style="background:none"><a class="bajar" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/Haxtral-Setup.exe">Descargar para Windows</a><a class="otra" href="#jugar">Probar la cancha</a><span>Windows 10 y 11</span></div></div>
+</header>
 
 <main>
-<svg id="camino" aria-hidden="true"><path/><path/><path/></svg><canvas id="rueda" width="88" height="88" aria-hidden="true"></canvas>
-<div class="w frase" id="jugar">
-  <h2 data-fx="ondas">Tu HaxBall, como vos quieras verlo</h2>
-  <p>Esta cancha se juega: movete con el mouse y pateá con clic. También van las flechas y la X.</p>
-</div>
-
-<style>
-.campo{position:relative}
-.escena{position:relative;height:clamp(360px,calc(100svh - 270px),760px);perspective:1400px;overflow:hidden}
-#cancha{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:none;touch-action:none;outline-offset:-4px;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-origin:50% 55%}
-#cancha.tres{transform:rotateX(38deg) scale(1.02) translateY(-3%)}
-#cancha{-webkit-mask-image:linear-gradient(transparent,#000 13%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 13%,#000 86%,transparent)}
-#cancha.tres{-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);mask-composite:intersect}
-#tanteo{white-space:nowrap;position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;font:400 21px/1.3 var(--dela);pointer-events:none}
-.mesa{position:relative;z-index:3;margin-top:-8px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin);border-radius:24px;padding:12px 12px 16px}
-.pes{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.pes::-webkit-scrollbar{display:none}
-.pes button{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:14px;background:transparent;color:var(--gris);cursor:pointer}
-.pes button:hover{color:var(--luz)}
-.pes button[aria-selected=true]{background:var(--cta);color:var(--sobre);font-weight:700}
-.fila{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
-.acc{display:flex;flex-wrap:wrap;gap:4px}
-.acc button{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:transparent;cursor:pointer;color:var(--luz)}
-.acc button:hover,.acc button[aria-pressed=true]{color:var(--ac)}
-.nota{color:var(--gris);font-size:15px;padding:16px 14px 0}
-.op{display:flex;gap:10px;overflow-x:auto;padding:14px 6px 4px;scrollbar-width:thin;scrollbar-color:var(--borde) transparent;min-height:128px}
-.op button{flex:none;width:104px;border:0;background:transparent;padding:0;cursor:pointer;font-size:14px;line-height:1.3;color:var(--gris)}
-.op button{transition:transform .25s cubic-bezier(.2,.8,.2,1)}.op button:hover{transform:translateY(-4px)}.op button:active{transform:scale(.95)}
-.op button canvas{display:block;width:104px;height:72px;border-radius:14px;margin-bottom:8px}
-.op button[aria-pressed=true]{color:var(--luz)}
-.op button[aria-pressed=true] canvas{box-shadow:0 0 0 3px var(--alto),0 0 0 5px var(--a)}
-.op label{flex:1 1 170px;padding:10px 10px 0;font-size:15px;color:var(--gris)}
-.op .palanca{align-self:center;width:auto;min-height:46px;padding:0 22px;border-radius:14px;background:rgb(255 255 255 / 11%);color:var(--luz);font-size:16px;margin:0 8px}
-.op .palanca[aria-pressed=true]{background:var(--cta);color:var(--sobre)}
-input[type=range]{appearance:none;display:block;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ac) var(--v,50%),rgb(255 255 255 / 16%) var(--v,50%))}
-input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgb(255 255 255 / 16%)}
-input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--luz)}
-input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--luz)}
-@media(max-width:600px){.mesa{width:100%;border-radius:20px}.escena{height:clamp(230px,38vh,340px)}}
-</style>
-<section class="campo" aria-label="Partido de prueba">
-  <div class="escena"><div id="tanteo"><span id="goles" aria-live="polite">0 a 0</span></div><canvas id="cancha" tabindex="0" role="application" aria-label="Cancha jugable. Flechas para moverte, X o espacio para patear."></canvas></div>
+<section class="papel jugar" id="jugar" aria-label="Partido de prueba">
+  <div class="w cabeza"><h2>Esta cancha se juega</h2><p class="sub">Movete con el mouse y pateá con clic. También van las flechas y la X. Abajo le cambiás todo.</p></div>
+  <canvas class="pase a-noche" aria-hidden="true"></canvas>
+  <div class="escena"><div id="tanteo" class="anc"><span id="goles" aria-live="polite">0 a 0</span></div><canvas id="cancha" tabindex="0" role="application" aria-label="Cancha jugable. Flechas para moverte, X o espacio para patear."></canvas></div>
   <div class="w mesa">
     <div class="fila"><div class="pes" role="tablist" aria-label="Qué querés cambiar" id="pes"></div><div class="acc" id="acc"></div></div>
     <div class="op" id="op" role="tabpanel"></div>
   </div>
-  <p class="w nota">Esto es una muestra hecha para la página. Los efectos de gol, los sonidos y las animaciones de la app son otros: tiene los suyos.</p>
+  <div class="w"><p class="nota">Es una muestra hecha para la página. La app tiene muchas más canchas, fichas, sonidos y festejos.</p></div>
 </section>
+<canvas class="pase a-noche" aria-hidden="true"></canvas>
 
-<style>
-.antes{padding-block:clamp(80px,9vw,140px) clamp(50px,6vw,100px)}
-.antes .arr{display:flex;align-items:flex-end;justify-content:space-between;gap:18px 60px;flex-wrap:wrap}
-.antes .arr p{margin:0 0 6px;max-width:42ch}
-#compara{display:block;width:100%;height:clamp(260px,min(42vw,58svh),560px);margin-top:32px;border-radius:26px;cursor:ew-resize;touch-action:pan-y}
-</style>
-<section class="w antes"><div class="fijo">
-  <div class="arr"><h2 data-fx="persiana">De esto, a esto</h2><p class="sub">La misma jugada. De un lado, como viene HaxBall. Del otro, con lo que elegiste recién. Arrastrá el tajo.</p></div>
-  <canvas id="compara" tabindex="0" role="slider" aria-label="Comparar cómo viene HaxBall y cómo lo ves vos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="46"></canvas></div>
-</section>
-
-<style>
-.ficha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 80px;align-items:center;padding-block:clamp(70px,8vw,130px) clamp(60px,7vw,110px)}
-#grande{display:block;width:100%;aspect-ratio:1;max-height:600px;object-fit:contain}
-.campos{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px;margin-top:32px}
-.campos label{font-size:15px;color:var(--gris)}
-.campos input{display:block;width:100%;height:54px;margin-top:6px;padding:0 18px;border:0;border-radius:16px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin);font-size:18px}
-.campos label:last-child input{text-align:center}
-.tira{margin-top:26px}
-.tira b{display:block;font-size:15px;font-weight:400;color:var(--gris);margin-bottom:10px}
-.tira div{display:flex;flex-wrap:wrap;gap:10px}
-.tira .c{width:44px;height:44px;border:0;border-radius:50%;cursor:pointer;padding:0}
-.tira .c[aria-pressed=true]{box-shadow:0 0 0 4px var(--fondo),0 0 0 6px var(--luz)}
-.tira .t{min-height:44px;padding:0 18px;border:0;border-radius:14px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin);cursor:pointer}
-.tira .t[aria-pressed=true]{font-weight:700;background:var(--cta);color:var(--sobre)}
-@media(max-width:820px){.ficha{grid-template-columns:minmax(0,1fr)}#grande{max-height:380px}}
-</style>
-<section class="w ficha" id="ficha">
-  <canvas id="grande" role="img" aria-label="Tu ficha de cerca"></canvas>
-  <div>
-    <h2 data-fx="cromo">Armá tu ficha</h2>
-    <p class="sub">El nombre y el avatar los ven todos. El diseño y el aro los ves sólo vos, así nadie se queja. Lo que elijas acá ya está puesto en la cancha de arriba.</p>
-    <div class="campos">
-      <label for="nick">Tu nombre<input id="nick" maxlength="14" value="vos" spellcheck="false" autocomplete="off"></label>
-      <label for="cara">Avatar<input id="cara" maxlength="2" value="10" spellcheck="false" autocomplete="off"></label>
+<section class="noche antes">
+  <div class="w cabeza"><h2>De esto, a esto</h2><p class="sub">La misma jugada. De un lado, como viene HaxBall. Del otro, con lo que elegiste recién. Arrastrá la onda.</p></div>
+  <canvas id="compara" tabindex="0" role="slider" aria-label="Comparar cómo viene HaxBall y cómo lo ves vos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="46"></canvas>
+  <div class="w ficha" id="ficha">
+    <canvas id="grande" role="img" aria-label="Tu ficha de cerca"></canvas>
+    <div>
+      <h2>Armá tu ficha</h2>
+      <p class="sub">El nombre y el avatar los ven todos. El diseño y el aro los ves sólo vos. Lo que elijas ya está puesto en la cancha de arriba.</p>
+      <div class="campos">
+        <label for="nick">Tu nombre<input id="nick" maxlength="14" value="vos" spellcheck="false" autocomplete="off"></label>
+        <label for="cara">Avatar<input id="cara" maxlength="2" value="10" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <div class="tira"><b>Color</b><div id="tcolor"></div></div>
+      <div class="tira"><b>Aro</b><div id="taro"></div></div>
     </div>
-    <div class="tira"><b>Color</b><div id="tcolor"></div></div>
-    <div class="tira"><b>Aro</b><div id="taro"></div></div>
   </div>
 </section>
+<canvas class="pase" aria-hidden="true"></canvas>
 
-<style>
-.temas{padding-block:clamp(50px,6vw,90px) clamp(60px,7vw,110px)}
-.temas .arr{display:flex;align-items:flex-end;justify-content:space-between;gap:24px 60px;flex-wrap:wrap}
-.temas .arr>div:first-child{flex:1 1 420px}
-#tt{display:flex;gap:12px}
-#tt button{width:50px;height:50px;border:0;border-radius:50%;cursor:pointer;padding:0}
-#tt button[aria-pressed=true]{box-shadow:0 0 0 4px var(--fondo),0 0 0 6px var(--luz)}
-.foto{transform-origin:50% 100%;will-change:transform;position:relative;margin-top:18px;overflow:hidden;background:var(--alto);aspect-ratio:1360/850}
-.foto img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
-.foto img.va{opacity:1}
-.foto{border-radius:26px;box-shadow:0 0 0 1px var(--lin),0 40px 120px rgb(0 0 0 / 55%)}
-#vv{display:flex;gap:4px;width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none;margin-top:34px;padding:6px;border-radius:20px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin)}
-#vv button{flex:none;min-height:46px;padding:0 20px;border:0;border-radius:14px;background:transparent;color:var(--gris);cursor:pointer;transition:color .15s}#vv button:hover{color:var(--luz)}
-#vv button[aria-pressed=true]{background:var(--cta);color:var(--sobre);font-weight:700}
-#vv::-webkit-scrollbar{display:none}@media(max-width:480px){#vv button{padding:0 15px}.foto{border-radius:14px}}
-</style>
-<section class="w temas" id="temas">
-  <div class="arr">
-    <div><h2 data-fx="vidrio">Y por dentro es así</h2><p class="sub">Elegí un tema. Cambia la app entera, y de paso esta página.</p></div>
-    <div id="tt" role="group" aria-label="Tema"></div>
+<section class="papel">
+  <div class="w temas" id="temas">
+    <div class="cabeza"><h2>Por dentro es así</h2><div class="colores"><span>Elegí un tema: cambia la app y esta página.</span><div id="tt" role="group" aria-label="Tema"></div></div></div>
+    <div class="vitrina"><div id="vv" class="lista" role="group" aria-label="Pantalla de la app"></div><div class="foto" id="foto"></div></div>
   </div>
-  <div id="vv" role="group" aria-label="Pantalla de la app"></div>
-  <div class="foto" id="foto"></div>
-</section>
-
-<style>
-.cuadros{position:relative;padding-block:clamp(60px,7vw,110px)}
-.cuadros .texto{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 80px;align-items:end}
-#arco{display:block;width:100%;height:clamp(230px,30vw,400px);margin-top:20px}
-.fpsv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:30px;align-items:center}
-#nfps{font:400 clamp(30px,3.9vw,54px)/1.2 var(--dela);letter-spacing:-.02em;min-width:5em;white-space:nowrap;background:var(--lleno);-webkit-background-clip:text;background-clip:text;color:transparent}
-@media(max-width:760px){.cuadros .texto{grid-template-columns:minmax(0,1fr)}.fpsv{grid-template-columns:minmax(0,1fr);gap:0}}
-</style>
-<section class="cuadros">
-  <div class="w texto"><h2 data-fx="estela">Más cuadros, menos huecos</h2><p class="sub">En cámara lenta: cada marca es un cuadro que dibuja el juego. El navegador va, como mucho, al ritmo de tu monitor. La app corre a todo lo que dé tu PC, o al límite que le pongas.</p></div>
-  <canvas id="arco" role="img" aria-label="Recorrido de la pelota dibujado cuadro por cuadro"></canvas>
-  <div class="w fpsv"><output id="nfps" for="fps">60 FPS</output><input type="range" id="fps" min="20" max="240" step="5" value="60" aria-label="Cuadros por segundo"></div>
-</section>
-
-<style>
-.teclas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 80px;align-items:center;padding-block:clamp(60px,7vw,110px)}
-.teclado{display:grid;grid-template-columns:repeat(3,minmax(0,92px)) 26px minmax(0,128px);grid-template-rows:auto auto;gap:12px;justify-content:center;--t:#A566FF}
-.teclado button{aspect-ratio:1;width:100%;border:0;border-radius:20px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin);color:var(--luz);font:400 clamp(21px,2.2vw,31px) var(--dela);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;transition:background-color .12s,transform .06s}
-.teclado button.va{background:var(--t);color:#0D0B12;transform:translateY(4px);transition-duration:0s}
-.teclado [data-k=w]{grid-area:1/2}.teclado [data-k=a]{grid-area:2/1}.teclado [data-k=s]{grid-area:2/2}.teclado [data-k=d]{grid-area:2/3}.teclado [data-k=x]{grid-area:1/5/3/6;aspect-ratio:auto}
-#dura{margin-top:18px;min-height:1.6em}
-@media(max-width:820px){.teclas{grid-template-columns:minmax(0,1fr)}.teclado{gap:8px;grid-template-columns:repeat(3,minmax(0,76px)) 6px minmax(0,96px)}.teclado button{border-radius:14px}}
-</style>
-<section class="w teclas" id="teclas">
-  <div>
-    <h2 data-fx="neon">Que se vean tus manos</h2>
-    <p class="sub">El cartel de teclas muestra en la pantalla lo que vas apretando. Sirve para cuando grabás o transmitís. Probá con WASD y la X, o tocalas.</p>
-    <div class="tira"><b>Color del cartel</b><div id="tcartel"></div></div>
-    <p class="sub" id="dura"></p>
+  <div class="cuadros">
+    <div class="w cabeza"><h2>Más cuadros, menos huecos</h2><p class="sub">En cámara lenta: cada marca es un cuadro que dibuja el juego. El navegador va, como mucho, al ritmo de tu monitor. La app corre a todo lo que dé tu PC.</p></div>
+    <canvas id="arco" role="img" aria-label="Recorrido de la pelota dibujado cuadro por cuadro"></canvas>
+    <div class="w fpsv"><output class="anc" id="nfps" for="fps">60</output><div><span>Cuadros por segundo</span><input type="range" id="fps" min="20" max="240" step="5" value="60" aria-label="Cuadros por segundo"></div></div>
   </div>
-  <div class="teclado" id="teclado"><button type="button" data-k="w">W</button><button type="button" data-k="a">A</button><button type="button" data-k="s">S</button><button type="button" data-k="d">D</button><button type="button" data-k="x">X</button></div>
 </section>
+<canvas class="pase a-noche" aria-hidden="true"></canvas>
 
-<style>
-.reflejo{padding-block:0 clamp(50px,6vw,90px)}
-#boton{transition:background-color .18s,transform .18s}#boton:active{transform:scale(.985)}
-#boton{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 80px;align-items:center;width:100%;min-height:270px;padding:clamp(28px,4.4vw,60px);border:0;border-radius:30px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin);text-align:left;cursor:pointer;touch-action:manipulation}
-#boton .n{font:400 clamp(30px,3.9vw,54px)/1.14 var(--dela);letter-spacing:-.015em}
-#boton .d{color:var(--gris)}
-#boton.espera{background:var(--borde)}#boton.ya{background:var(--cta);color:var(--sobre)}#boton.ya .d{color:inherit}
-@media(max-width:760px){#boton{grid-template-columns:minmax(0,1fr);align-content:center}}
-</style>
-<section class="w reflejo" aria-label="Prueba de reflejos">
-  <button id="boton" type="button"><span class="n" id="rn">¿Qué tan rápido pateás?</span><span class="d" id="rd" aria-live="polite">Tocá para empezar. Cuando el cuadro se encienda, tocá de nuevo lo antes que puedas.</span></button>
+<section class="noche">
+  <div class="w teclas" id="teclas">
+    <div>
+      <h2>Que se vean tus manos</h2>
+      <p class="sub">El cartel de teclas muestra lo que vas apretando, para cuando grabás o transmitís. Probá con WASD y la X, o tocalas.</p>
+      <div class="tira"><b>Color del cartel</b><div id="tcartel"></div></div>
+      <p class="sub" id="dura"></p>
+    </div>
+    <div class="teclado" id="teclado"><button type="button" data-k="w">W</button><button type="button" data-k="a">A</button><button type="button" data-k="s">S</button><button type="button" data-k="d">D</button><button type="button" data-k="x">X</button></div>
+  </div>
+  <button id="boton" type="button"><span class="w" style="display:block"><span class="n anc" id="rn">¿Qué tan rápido pateás?</span><span class="d" id="rd" aria-live="polite">Tocá para empezar. Cuando la franja se encienda, tocá de nuevo lo antes que puedas.</span></span></button>
+  <div class="w mas">
+    <div><canvas data-e="gol" aria-hidden="true"></canvas><h3>Goles que se festejan</h3><p>Carteles, sonidos y animaciones cuando la metés.</p></div>
+    <div><canvas data-e="musica" aria-hidden="true"></canvas><h3>Música en la sala</h3><p>Tus canciones o Spotify, sin salir del juego.</p></div>
+    <div><canvas data-e="replay" aria-hidden="true"></canvas><h3>Tus replays</h3><p>Con la misma cancha y los mismos colores.</p></div>
+    <div><canvas data-e="rapido" aria-hidden="true"></canvas><h3>Teclas al toque</h3><p>Perfiles armados para que responda lo antes posible.</p></div>
+  </div>
 </section>
+<canvas class="pase" aria-hidden="true"></canvas>
 
-
-<style>
-.mas{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding-block:clamp(60px,7vw,110px)}
-.mas>div{grid-column:span 7;display:flex;flex-direction:column;border-radius:26px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin);padding:0 clamp(18px,2.4vw,32px) clamp(20px,2.4vw,30px);overflow:hidden}
-.mas>div:nth-child(4n+2),.mas>div:nth-child(4n+3){grid-column:span 5}
-.mas canvas{display:block;width:100%;height:clamp(190px,23vw,310px)}
-.mas h3{font-size:clamp(18px,1.9vw,25px)}
-.mas p{color:var(--gris);margin-top:6px}
-@media(max-width:760px){.mas>div:nth-child(n){grid-column:1/-1}.mas canvas{height:210px}}
-</style>
-<section class="w mas" aria-label="Qué más trae">
-  <div><canvas data-e="gol" aria-hidden="true"></canvas><h3>Goles que se festejan</h3><p>Carteles, sonidos y animaciones cuando la metés.</p></div>
-  <div><canvas data-e="musica" aria-hidden="true"></canvas><h3>Música en la sala</h3><p>Tus canciones o Spotify, sin salir del juego.</p></div>
-  <div><canvas data-e="replay" aria-hidden="true"></canvas><h3>Tus replays</h3><p>Con la misma cancha y los mismos colores.</p></div>
-  <div><canvas data-e="rapido" aria-hidden="true"></canvas><h3>Teclas al toque</h3><p>Perfiles armados para que responda lo antes posible.</p></div>
-</section>
-
-<style>
-.instalar{padding-block:clamp(60px,7vw,110px) clamp(80px,9vw,150px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:44px 80px;align-items:start}
-.instalar .bajar{margin-top:30px}
-.instalar small{display:block;margin-top:14px;font-size:15px;color:var(--gris)}
-.instalar ol{display:grid;gap:30px;position:relative;isolation:isolate}
-.pasos{border-radius:26px;background:var(--vid);box-shadow:inset 0 0 0 1px var(--lin);padding:clamp(22px,3vw,38px)}
-.instalar ol::before{content:"";position:absolute;left:16px;top:14px;bottom:60px;width:2px;background:var(--borde)}
-.instalar ol::after{content:"";position:absolute;left:16px;top:14px;bottom:60px;width:2px;background:var(--ac);transform-origin:top;transform:scaleY(var(--u,1))}
-.instalar li{z-index:1}.anima .instalar li>i{background:var(--borde);color:var(--gris);transition:background-color .35s,color .35s,transform .45s cubic-bezier(.3,1.7,.5,1)}.anima .instalar li.va>i{background:var(--ac);color:var(--sobre);transform:scale(1.14)}
-.instalar li{color:var(--gris);padding-left:52px;position:relative}
-.instalar li>i{position:absolute;left:0;top:-3px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--sobre);font-style:normal;font-weight:700;display:grid;place-items:center;font-size:16px}
-.instalar li b{display:block;color:var(--luz);font:800 18px/1.5 Unbounded,sans-serif;letter-spacing:-.03em}
-.fin{border-top:1px solid var(--lin);padding-block:30px 50px;font-size:15px;color:var(--gris);display:flex;flex-wrap:wrap;gap:10px 60px}
-.fin p{flex:1 1 340px;max-width:64ch}
-@media(max-width:820px){.instalar{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="w instalar" id="instalar">
-  <div><h2 data-fx="halo">Se instala una vez</h2><p class="sub">Después se actualiza sola cada vez que sale una versión nueva.</p>
+<section class="papel" id="instalar"><div class="w instalar">
+  <div><h2>Se instala una vez</h2><p class="sub">Después se actualiza sola cada vez que sale una versión nueva.</p>
     <a class="bajar" href="https://github.com/JO1SE0/TLAPP/releases/latest/download/Haxtral-Setup.exe">Descargar para Windows</a><small id="dato">Windows 10 y 11 de 64 bits</small></div>
-  <div class="pasos"><ol>
-    <li><i>1</i><b>Abrí el instalador</b>Windows puede avisar que no conoce la app, porque todavía no tiene firma paga. Si la bajaste de esta página, tocá «Más información» y después «Ejecutar de todas formas».</li>
-    <li><i>2</i><b>Poné tu clave</b>La app es privada. Cada jugador entra con la suya, y te la da Miclo por mensaje.</li>
-    <li><i>3</i><b>Entrá a una sala</b>Son las mismas de siempre, con la misma gente.</li>
-  </ol></div>
-</section>
+  <ol>
+    <li><i class="anc" aria-hidden="true">1</i><b>Abrí el instalador</b><p>Windows puede avisar que no conoce la app, porque todavía no tiene firma paga. Si la bajaste de esta página, tocá «Más información» y después «Ejecutar de todas formas».</p></li>
+    <li><i class="anc" aria-hidden="true">2</i><b>Poné tu clave</b><p>La app es privada. Cada jugador entra con la suya, y te la da Miclo por mensaje.</p></li>
+    <li><i class="anc" aria-hidden="true">3</i><b>Entrá a una sala</b><p>Son las mismas de siempre, con la misma gente.</p></li>
+  </ol>
+</div></section>
 </main>
-<footer class="w fin">
-  <p>Haxtral, hecha por Miclo. No es una app oficial: HaxBall es de Mario Carbajal (basro).</p>
-  <p>Para cuidar las claves, cada vez que entrás se guarda qué PC es, el país y una parte de la IP. Lo ve sólo el admin y se borra a los 21 días.</p>
+<canvas class="pase a-noche" aria-hidden="true"></canvas>
+<footer class="noche fin">
+  <div class="caja"><canvas id="pieonda" aria-hidden="true"></canvas><div id="pie" role="img" aria-label="Haxtral"></div></div>
+  <div class="w txt"><p>Hecha por Miclo. No es una app oficial: HaxBall es de Mario Carbajal (basro).</p>
+  <p>Para cuidar las claves, cada vez que entrás se guarda qué PC es, el país y una parte de la IP. Lo ve sólo el admin y se borra a los 21 días.</p></div>
 </footer>
-
-<script src="aura.js"></script><script src="estetica.js"></script><script src="cancha.js"></script>
+<script src="onda.js"></script><script src="cancha.js"></script>
 </body>
 </html>
