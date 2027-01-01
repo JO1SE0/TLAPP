@@ -7,7 +7,7 @@ const Sim = require(path.join(DIR, 'bot-sim.js')), Bot = require(path.join(DIR, 
 function sala(level, mem, B = 1) {
   // Un HaxBall de mentira con lo que importa: avanza de a tandas de `B` cuadros, lo que el script ordena vale al terminar la tanda, y el empuje se suma después de mover.
   const map = fs.readFileSync(path.join(DIR, 'maps/x1.hbs'), 'utf8'), W = Sim.load(JSON.parse(map)), s = new Float64Array(16), G = new Float64Array(4);
-  const ps = [{ id: 0, name: 'b', team: 0 }], out = [], said = [], g = [0, 0], calls = { n: 0 }, timers = []; let on = false, fr = 0, Q = [], vmax = 0, kick = 0, fast = 0, over = 0;
+  const ps = [{ id: 0, name: 'b', team: 0 }], out = [], said = [], g = [0, 0], calls = { n: 0 }, timers = []; let on = false, fr = 0, Q = [], vmax = 0, nv = 0, kick = 0, fast = 0, over = 0;
   const Later = { resolve: () => ({ then: (f) => Q.push(f) }) };
   const disc = (i) => ({ x: s[i], y: s[i + 1], xspeed: s[i + 2], yspeed: s[i + 3] });
   const put = (i, k) => (v) => { if (v.x != null) { s[i] = v.x; s[i + 1] = v.y; } if (v.xspeed != null) { s[i + 2] = v.xspeed; s[i + 3] = v.yspeed; } if (v.xgravity != null) { G[k] = v.xgravity; G[k + 1] = v.ygravity; } };
@@ -20,11 +20,11 @@ function sala(level, mem, B = 1) {
   const run = (f) => new Function('window', 'module', 'HBInit', 'setTimeout', 'clearTimeout', 'navigator', 'Promise', fs.readFileSync(path.join(DIR, f), 'utf8'))(w, undefined, w.HBInit, w.setTimeout, w.clearTimeout, undefined, Later);
   for (const f of ['bot-sim.js', 'bot-base.js', 'bot-value.js', 'bot-rifles.js', 'bot-brain.js', 'bot-room.js']) run(f);
   const later = () => { for (const f of timers.splice(0)) if (f) f(); };
-  return { room, ps, out, said, s, g, calls, later, isOn: () => on, join: () => { ps.push({ id: 1, name: 'Miclo', team: 0 }); room.onPlayerJoin(ps[1]); }, max: () => ({ vmax, kick, fast }),
+  return { room, ps, out, said, s, g, calls, later, isOn: () => on, join: () => { ps.push({ id: 1, name: 'Miclo', team: 0 }); room.onPlayerJoin(ps[1]); }, max: () => ({ pasado: vmax / Math.max(1, nv), kick, fast }),
     play: (ticks, think) => { let a = 0; for (let t = 0; t < ticks; t++) {
       fr++; room.onGameTick();
       if (t % 5 === 0) a = think(s); if (Sim.act(W, s, 0, a & 15, a >> 4 && t % 5 < 4 ? 1 : 0)) room.onPlayerBallKick(ps[1]);
-      const x = s[0], k = [s[12], s[13]]; s[14] = s[15] = 0; const px = s[8], py = s[9]; Sim.move(W, s, G); s[12] = k[0]; s[13] = k[1]; if (Math.hypot(s[4] - s[8], s[5] - s[9]) > 40) { const v = Math.hypot(s[8] - px, s[9] - py); if (v < 20) vmax = Math.max(vmax, v); }
+      const x = s[0], k = [s[12], s[13]]; s[14] = s[15] = 0; const px = s[8], py = s[9]; Sim.move(W, s, G); s[12] = k[0]; s[13] = k[1]; if (Math.hypot(s[4] - s[8], s[5] - s[9]) > 40) { const v = Math.hypot(s[8] - px, s[9] - py); if (v < 20) { nv++; if (v > W.pa / (1 - W.pd) + 0.05) vmax++; } } // pasarse un instante es un pelotazo o un choque; sostenido sería trampa
       if (fast < Math.hypot(s[2], s[3])) fast = Math.hypot(s[2], s[3]); const end = () => { if (fr % B === 0) for (const f of Q.splice(0)) f(); };
       if (over) { if (!--over) { reset(); room.onPositionsReset(); } end(); continue; }
       let r = 0; for (const o of W.goals) if ((x < o.a[0]) !== (s[0] < o.a[0]) && Math.abs(s[1]) < 64) r = o.a[0] < 0 ? 2 : 1;
@@ -45,10 +45,13 @@ module.exports = function bot(check) {
     if (M) for (let t = 0; t < 90 && !r; t++) { const k = t < M.length ? M[t] : 0; r = Sim.step(W, s, k & 15, k >> 4, 0, 0); if (t === M.length - 3) v = Math.hypot(s[2], s[3]); }
     check('bot: el rifle sale más fuerte que una patada y entra', !!M && v > 9.9 && r === 1, [v, r].join());
   }
+  { // la regla del x1: de la pared derecho al arco no vale; derecho sí, y de la pared con toque en el medio también
+    const b = new Bot.Brain(W, 1, null), s = new Float64Array(16), quieto = { k: 0, d: 0, n: 300 }; s[0] = -60; s[1] = -40; s[2] = -7; s[3] = -6; s[4] = 340; s[8] = 200; const w = b.fate(s); s[0] = -250; s[1] = 0; s[2] = -7; s[3] = 0; const d = b.fate(s), r = b.roll(s, quieto, quieto, 60); b.dirt = 1; const x = b.roll(s, quieto, quieto, 60);
+    check('bot: el gol de pared no le sirve, el derecho sí', w <= 0 && d > 0.9 && r > 600 && x < 0, [w, d, r, x].join()); }
   const H = new Bot.Brain(W, 0, null, { noNet: true }); const humano = (s) => { const d = Math.hypot(s[0] - s[4], s[1] - s[5]); return d < 90 ? H.hit(s, 0, H.gx, H.gh * 0.6, 0) : H.meet(s, 0); };
   const a = sala('pro'); a.join(); const ga = a.play(3600 * 3, humano).slice();
   check('bot: en la sala juega y gana al jugador de prueba', ga[1] > 5 && ga[1] > ga[0], ga.join());
-  check('bot: no corre más que un jugador', a.max().vmax < W.pa / (1 - W.pd) + 0.4, JSON.stringify(a.max()));
+  check('bot: no corre más que un jugador', a.max().pasado < 0.04, JSON.stringify(a.max()));
   check('bot: patea con la misma fuerza que un jugador', Math.abs(a.max().kick - W.ks * W.bm) < 0.01, a.max().kick);
   { const t = sala('imbatible', null, 3); t.join(); t.play(3600 * 2, humano); check('bot: si la sala avanza de a 3 cuadros, igual patea normal', Math.abs(t.max().kick - W.ks * W.bm) < 0.01 && t.max().fast < 17, JSON.stringify(t.max())); }
   check('bot: no inunda la sala de órdenes', a.calls.n < 3600 * 3 * 0.25, a.calls.n);

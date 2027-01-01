@@ -102,13 +102,13 @@
   function go() { if (rival == null || room.getScores()) return; room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame(); }
   room.onTeamVictory = function () { done = true; };
   room.onGameStart = function () {
-    clearTimeout(again); done = false; room.onPositionsReset();
+    clearTimeout(again); done = false; yours = true; room.onPositionsReset();
     // Si te mandaste a mirar o lo sacaste a él, se respeta; si no hay nadie en la cancha, se acomodan.
     var L = room.getPlayerList(), out = L.every(function (p) { return !p.team; }); if (out && rival != null) { room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); }
   };
   room.onPlayerBallKick = function (p) { if (p.id === rival) kicked = true; };
   room.onTeamGoal = function (t) {
-    over = true;
+    over = true; yours = t === 2; // saca el que recibió el gol
     if (DR) { if (DR.shot) { DR.n++; if (t === 2) DR.g++; tally(); } DR.shot = false; DR.wait = 30; return; }
     brain.goal(t === 2);
     if (t === 2) { rec.g++; streak = streak < 0 ? streak - 1 : -1; } else { rec.c++; streak = streak > 0 ? streak + 1 : 1; }
@@ -160,7 +160,7 @@
    * La patada se calcula sobre la velocidad real de la pelota: suma una vez la fuerza de un
    * jugador, nunca más.
    */
-  var queued = false, steps = 0, batch = 1, T = 0, thoughtAt = -99, before = null, over = false;
+  var queued = false, steps = 0, batch = 1, T = 0, thoughtAt = -99, before = null, over = false, yours = true;
   function forget() { before = null; gx = gy = 0; T += 200; thoughtAt = -99; }
   /** Mueve la ficha como si apretara una tecla. HaxBall suma el empuje después de mover: la velocidad ya lleva el primero puesto. */
   function press(x, y, vx, vy) { if (x !== gx || y !== gy) { gx = x; gy = y; room.setPlayerDiscProperties(HOST, { xspeed: vx + x, yspeed: vy + y, xgravity: x / W.pd, ygravity: y / W.pd }); } }
@@ -184,6 +184,11 @@
     if (!L.keys) brain.press(-1); else if (key1) brain.press(key1.d, key1.x);
     seen.push({ t: T, s: s }); while (seen.length > 40) seen.shift(); if (!DR) brain.note(s, T);
     if (DR) { drillTick(s); if (!brain.macro) { press(0, 0, s[10], s[11]); return; } }
+    // Saque tuyo: no puede cruzar la mitad. Espera quieto cerca del círculo en vez de empujar la barrera temblando.
+    if (yours && !DR) {
+      if (Math.hypot(s[0], s[1]) > 1.5 || Math.hypot(s[2], s[3]) > 0.3) yours = false;
+      else { var wx = 105 - s[8] - s[10] * 14, wy = s[5] * 0.25 - s[9] - s[11] * 14, wd = Math.hypot(wx, wy) > 7 ? Bot.aim(wx, wy) : 0; queue = wd; held = 0; brain.track(s); press(Sim.DX[wd] * W.pa, Sim.DY[wd] * W.pa, s[10], s[11]); return; }
+    }
     // Los toques cuadro por cuadro (rifles) sólo salen si la sala avanza de a uno.
     brain.rf = batch < 1.5 ? L.rf : 0; brain.every = Math.max(L.every, Math.round(batch));
     var mk = brain.next(s), i; for (i = 1; i < n && mk >= 0; i++) mk = brain.next(s);

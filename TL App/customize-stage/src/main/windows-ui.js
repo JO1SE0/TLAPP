@@ -64,9 +64,10 @@ function css(p, opt) {
   const edge = (sel, col) => (LINE ? `${sel.split(',').map((x) => `${x.trim()}::before`).join(', ')} { content: ""; display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; width: auto; height: auto; margin: 0; border: 1.5px solid ${o.borde === 'white' ? LINE : col || LINE}; border-radius: inherit; background: none; pointer-events: none; -webkit-mask: radial-gradient(ellipse at 0 0, #000 12%, transparent 72%) 0 0 / 62% 72% no-repeat, radial-gradient(ellipse at 100% 100%, #000 12%, transparent 72%) 100% 100% / 62% 72% no-repeat; }` : '');
   const HV = '.game-view:not(.replayer):not(.chat-bg-full)', h = (n) => `${Math.round(n * o.hud)}px`;
   const keys = `
-@keyframes hxgOpen { from { opacity: 0; transform: translateY(22px) scale(.96); } }
+@keyframes hxgOpen { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes hxgDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes hxgLogoIn { from { opacity: 0; transform: translateY(60px) rotateY(-200deg) scale(.4); } }
+@keyframes hxgFade { from { opacity: 0; } }
 @keyframes hxgUp { from { opacity: 0; transform: translateY(12px); } }
 @keyframes hxgSway { from { transform: rotateX(10deg) rotateY(-36deg) translateY(4px); } to { transform: rotateX(4deg) rotateY(36deg) translateY(-4px); } }
 @keyframes hxgL { from { opacity: 0; transform: translateX(-26px); } }
@@ -187,22 +188,25 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 
 /* El fondo mientras no hay partido (aura.js). */
 .hxg-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; overflow: hidden; pointer-events: none; background: ${t('#05030c')}; }
-.hxg-live .hxg-stage { display: none; }
+.hxg-stage > * { animation: hxgFade .35s ease-out both; }
+.hxg-stage.is-out { opacity: 0; transition: opacity .24s ease-out; animation: none; }
+.tvm-noanim .hxg-stage > * { animation: none; } .tvm-noanim .hxg-stage.is-out { transition: none; }
 /* Con partido, el menú va en su propia capa y sin sombra: abrirlo dibuja sólo la tarjeta y no la pantalla entera (medido: de 65 a 42 ms). */
 .room-view.hxg-live > .container { will-change: transform; }
 /* La cancha borrosa detrás de los paneles: una copia chiquita estirada (ver \`soften\`), que no obliga a recomponer la pantalla. */
 /* Una copia chica y borrosa detrás de cada panel, con el velo ya mezclado: el panel queda sin fondo propio. */
 .hxg-soft { display: none; }
-.hxg-soft.is-on { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-.tvm-noanim .hxg-soft.is-on { animation: none; }
-@media (prefers-reduced-motion: reduce) { .hxg-soft.is-on { animation: none; } }
-.hxg-soft canvas { position: fixed; z-index: 0; pointer-events: none; }
+${['h1','.header-btns','.teams .player-list-view','.teams > .tools','.settings > div','.controls'].map((x) => `.room-view > .container.hxg-live.hxg-softon > ${x}`).join(', ')} { background: none !important; }
+.hxg-live > .hxg-soft { display: block; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; pointer-events: none; }
+.room-view.hxg-live > .container { animation: none; }
+.room-view.hxg-in { animation: hxgOpen .2s cubic-bezier(.16, 1, .3, 1) both; } .tvm-noanim .room-view.hxg-in { animation: none; }
+@media (prefers-reduced-motion: reduce) { .room-view.hxg-in { animation: none; } }
+.hxg-soft canvas { position: absolute; max-width: none; }
 .aubg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .aubg canvas, .aubg__g, .aubg__s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .aubg__g { opacity: .4; }
 .aubg__s { display: none; } .aubg.is-stars .aubg__s { display: block; }
 .aubg__s i { position: absolute; background: #fff3fb; will-change: transform, opacity; clip-path: polygon(50% 0, 53.5% 41%, 59% 46.5%, 100% 50%, 59% 53.5%, 53.5% 59%, 50% 100%, 46.5% 59%, 41% 53.5%, 0 50%, 41% 46.5%, 46.5% 41%); }
-.room-view.hxg-wait > * { visibility: hidden; animation: none; }
 .hxg-lobby > .top-section { z-index: 0; }
 .hxg-lobby > .bottom-section { z-index: 1; }
 .hxg-lobby > [data-hook="popups"] { z-index: 5; }
@@ -215,14 +219,13 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 .aulogo { position: relative; display: block; } .aulogo canvas { position: absolute; }
 .aufx { position: absolute; z-index: 0; pointer-events: none; }
 
-${R} { position: relative; z-index: 1; box-sizing: border-box; width: min(1090px, calc(100% - 32px)); max-width: none; min-width: 0; height: min(700px, calc(100% - 48px)); min-height: 0; max-height: none; margin: 0; padding: 0; overflow: visible; display: flex; flex-flow: row wrap; align-content: space-between; align-items: center; gap: 18px 22px; flex: 0 1 auto; border: 0; border-radius: 0; background: none; box-shadow: none; animation: hxgOpen .26s cubic-bezier(.2, .9, .25, 1) both; font-family: ${FONT}; }
+${R} { position: relative; z-index: 1; box-sizing: border-box; width: min(1090px, calc(100% - 32px)); max-width: none; min-width: 0; height: min(700px, calc(100% - 48px)); min-height: 0; max-height: none; margin: 0; padding: 0; overflow: visible; display: flex; flex-flow: row wrap; align-content: space-between; align-items: center; gap: 18px 22px; flex: 0 1 auto; border: 0; border-radius: 0; background: none; box-shadow: none; animation: hxgOpen .2s cubic-bezier(.16, 1, .3, 1) both; font-family: ${FONT}; }
 /* El menú deja libre lo que ocupan el chat y el ping de abajo. */
 ${R}.room-low { height: min(700px, calc(100% - var(--hxg-low, 190px))); }
 ${R}::before, ${R}::after { content: ""; flex: 0 0 100%; order: 2; height: 0; margin: -18px 0 0; }
 ${R}::after { order: 4; }
 ${R} > h1, ${R} > .header-btns, ${T} .player-list-view, ${T} > .tools, ${R} > .settings > div { position: relative; background: ${veil}; }
 .hxg-live > h1, .hxg-live > .header-btns, .hxg-live > .teams .player-list-view, .hxg-live > .teams > .tools, .hxg-live > .settings > div, .hxg-live > .controls { background: ${veilLive}; }
-${['h1','.header-btns','.teams .player-list-view','.teams > .tools','.settings > div','.controls'].map((x) => `${R}.hxg-live.hxg-softon > ${x}`).join(', ')} { background: none; }
 ${edge(`${R} > h1, ${R} > .header-btns, ${T} .player-list-view.t-spec, ${T} > .tools, ${R} > .settings > div, .hxg-live > .controls`)}
 ${edge(`${T} .player-list-view.t-red`, 'rgba(222, 138, 126, .46)')}
 ${edge(`${T} .player-list-view.t-blue`, 'rgba(126, 158, 224, .46)')}
@@ -571,61 +574,65 @@ function goalStop(doc) {
 /** El fondo del menú de la sala. Con el partido en juego el logo queda quieto: ahí manda la cancha. */
 /*
  * La cancha borrosa detrás del menú en pleno partido. Un desenfoque de verdad (backdrop-filter) obliga
- * a recalcular media pantalla en cada cuadro del juego. Esto es una copia de 240 px de ancho, veinte
- * veces por segundo y sólo con el menú abierto, estirada y recortada a la forma de los paneles.
+ * a recalcular media pantalla en cada cuadro del juego. Esto es una copia chica, estirada y repartida en
+ * un canvas por panel. Van al lado del menú, y lo que se anima al abrir es el padre de los dos: entran
+ * pegados, sin una segunda animación que tenga que ir a la par. (Probado: adentro del menú, o una sola
+ * capa recortada con la forma de los paneles, pesaba un 20 % más.)
  */
 const SOFT = [240, 135];
 const PANELS = ':scope > h1, :scope > .header-btns, :scope > .teams .player-list-view, :scope > .teams > .tools, :scope > .settings > div, :scope > .controls';
 function soften(doc, box, on) {
   const e = engine(doc), win = doc.defaultView;
-  if (!on || e.noSoft) {
-    if (e.softT) { win.clearInterval(e.softT); e.softT = 0; }
-    if (e.soft) { e.soft.remove(); e.soft = null; }
-    if (box) box.classList.remove('hxg-softon');
-    return;
-  }
-  if (!e.soft) { e.soft = doc.createElement('div'); e.soft.className = 'hxg-soft'; e.soft.setAttribute('aria-hidden', 'true'); }
-  const view = box.parentElement, wrap = e.soft;
-  if (!e.softSrc) { e.softSrc = doc.createElement('canvas'); [e.softSrc.width, e.softSrc.height] = SOFT; }
-  const g = e.softSrc.getContext('2d', { alpha: false });
-  // Se achica en dos pasos sin suavizado caro: pedirle a la cancha entera una reducción fina en cada copia se nota en los FPS.
-  if (!e.softMid) { e.softMid = doc.createElement('canvas'); e.softMid.width = SOFT[0] * 2; e.softMid.height = SOFT[1] * 2; }
-  const mid = e.softMid.getContext('2d', { alpha: false });
-  if (wrap.parentElement !== view) { wrap.classList.remove('is-on'); box.classList.remove('hxg-softon'); view.prepend(wrap); }
-  if (e.softT) win.clearInterval(e.softT);
-  let n = 0, size = '', spots = [], veil = '';
-  // Dónde va a quedar cada panel, sin mirar el movimiento de entrada: así el desenfoque entra junto con el menú y no después.
-  const still = (x) => { let l = 0, t = 0, q = x; while (q) { l += q.offsetLeft; t += q.offsetTop; q = q.offsetParent; } return { left: l, top: t, width: x.offsetWidth, height: x.offsetHeight }; };
-  const shape = (early) => {
-    const kx = SOFT[0] / win.innerWidth, ky = SOFT[1] / win.innerHeight, next = [];
-    for (const x of [...box.querySelectorAll(PANELS), ...doc.querySelectorAll('.chatbox-view-contents')]) {
-      const b = early && box.contains(x) ? still(x) : x.getBoundingClientRect(); if (b.width < 4 || b.height < 4) continue;
-      const cv = wrap.children[next.length] || wrap.appendChild(doc.createElement('canvas'));
-      const w = Math.max(2, Math.round(b.width * kx)), v = Math.max(2, Math.round(b.height * ky));
-      if (cv.width !== w || cv.height !== v) { cv.width = w; cv.height = v; }
-      cv.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;border-radius:${win.getComputedStyle(x).borderTopLeftRadius}`;
-      next.push({ g: cv.getContext('2d', { alpha: false }), x: b.left * kx, y: b.top * ky, w: b.width * kx, h: b.height * ky, cw: w, ch: v, veil: box.contains(x) });
+  if (e.softT) { win.clearTimeout(e.softT); e.softT = 0; }
+  if (!on || e.noSoft) { if (e.soft) e.soft.remove(); if (box) box.classList.remove('hxg-softon'); return; }
+  if (!e.soft) { e.soft = doc.createElement('div'); e.soft.className = 'hxg-soft'; e.soft.setAttribute('aria-hidden', 'true'); e.softSrc = doc.createElement('canvas'); [e.softSrc.width, e.softSrc.height] = SOFT; }
+  const wrap = e.soft, all = e.softSrc, g = all.getContext('2d', { alpha: false });
+  let src = null, L = 0, T = 0, W = 1, H = 1, wait = 90, n = 0, size = 0, veil = '', base = '#14111f', spots = [];
+  /** Dónde va cada panel dentro del menú, medido sin contar la animación de entrada. */
+  const fit = () => {
+    const all4 = [], next = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const x of box.querySelectorAll(PANELS)) {
+      const w = x.offsetWidth, h = x.offsetHeight; if (w < 4 || h < 4) continue;
+      let l = 0, t = 0; for (let q = x; q && q !== box; q = q.offsetParent) { l += q.offsetLeft; t += q.offsetTop; }
+      all4.push([x, l, t, w, h]); x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, l + w); y1 = Math.max(y1, t + h);
+    }
+    if (!all4.length) return;
+    // Lo que se copia es justo lo que ocupan los paneles: en ventanas bajas se salen de la caja del menú.
+    W = x1 - x0; H = y1 - y0; L = x0; T = y0; for (let q = box; q; q = q.offsetParent) { L += q.offsetLeft; T += q.offsetTop; }
+    const kx = SOFT[0] / W, ky = SOFT[1] / H;
+    for (const [x, l, t, w, h] of all4) {
+      const cv = wrap.children[next.length] || wrap.appendChild(doc.createElement('canvas')), cw = Math.max(2, Math.round(w * kx)), ch = Math.max(2, Math.round(h * ky));
+      if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+      const css = `left:${box.offsetLeft + l}px;top:${box.offsetTop + t}px;width:${w}px;height:${h}px;border-radius:${win.getComputedStyle(x).borderTopLeftRadius}`; if (cv._css !== css) { cv._css = css; cv.style.cssText = css; }
+      next.push({ g: cv.getContext('2d', { alpha: false }), x: (l - x0) * kx, y: (t - y0) * ky, w: w * kx, h: h * ky, cw, ch });
     }
     while (wrap.children.length > next.length) wrap.lastChild.remove();
     spots = next;
   };
+  const field = () => { src = null; for (const x of doc.querySelectorAll('.game-state-view canvas')) if (x.width > 200 && x.offsetWidth && (!src || x.width * x.height > src.width * src.height)) src = x; for (let q = src; q; q = q.parentElement) { const c = win.getComputedStyle(q).backgroundColor; if (c && !/^(transparent|rgba\(.*, 0\))$/.test(c)) { base = c; break; } } };
   const copy = () => {
-    if (!wrap.isConnected) { soften(doc, box, false); return; }
-    let src = null; for (const x of doc.querySelectorAll('.game-state-view canvas')) if (x.width > 200 && x.offsetWidth && !wrap.contains(x) && (!src || x.width * x.height > src.width * src.height)) src = x;
-    if (!src) return;
-    n++;
-    const z = `${win.innerWidth}x${win.innerHeight}`, first = !spots.length;
-    if (first || z !== size || n % 12 === 6) { size = z; if (first) veil = win.getComputedStyle(box.querySelector(':scope > h1') || box).backgroundColor; shape(n < 6); }
-    mid.imageSmoothingQuality = 'low'; g.imageSmoothingQuality = 'low'; g.filter = 'blur(2.5px)';
-    try { mid.drawImage(src, 0, 0, SOFT[0] * 2, SOFT[1] * 2); g.drawImage(e.softMid, -6, -4, SOFT[0] + 12, SOFT[1] + 8); } catch (x) { e.noSoft = true; soften(doc, box, true); return; }
-    for (const s of spots) { s.g.drawImage(e.softSrc, s.x, s.y, s.w, s.h, 0, 0, s.cw, s.ch); if (s.veil) { s.g.fillStyle = veil; s.g.fillRect(0, 0, s.cw, s.ch); } }
-    if (first) { const c = win.getComputedStyle(box), q = still(box); wrap.style.transformOrigin = `${q.left + q.width / 2}px ${q.top + q.height / 2}px`; wrap.style.animation = `${c.animationName} ${c.animationDuration} ${c.animationTimingFunction} both`; wrap.classList.add('is-on'); box.classList.add('hxg-softon'); }
+    e.softT = 0; if (!box.isConnected || wrap.parentElement !== box.parentElement) return;
+    if (!src || !src.isConnected || !src.offsetWidth) field();
+    if (src) {
+      if (!veil) veil = win.getComputedStyle(box.querySelector(':scope > h1') || box).backgroundColor; // se lee antes de sacarle el fondo a los paneles
+      const z = win.innerWidth * 1e4 + win.innerHeight; if (n % 6 === 0 || z !== size) { size = z; fit(); }
+      // La parte de la cancha que queda justo detrás del menú, con el velo ya mezclado. Donde la cancha es transparente va el color que tiene atrás.
+      const b = src.getBoundingClientRect(), kx = src.width / b.width, ky = src.height / b.height;
+      try {
+        g.filter = 'none'; g.fillStyle = base; g.fillRect(0, 0, SOFT[0], SOFT[1]); g.filter = 'blur(2.5px)'; g.imageSmoothingQuality = 'low';
+        const mx = W * .05, my = H * .07; g.drawImage(src, (L - mx - b.left) * kx, (T - my - b.top) * ky, (W + 2 * mx) * kx, (H + 2 * my) * ky, -SOFT[0] * .05, -SOFT[1] * .07, SOFT[0] * 1.1, SOFT[1] * 1.14); g.filter = 'none'; g.fillStyle = veil; g.fillRect(0, 0, SOFT[0], SOFT[1]);
+        for (const s of spots) s.g.drawImage(all, s.x, s.y, s.w, s.h, 0, 0, s.cw, s.ch);
+      } catch (x) { e.noSoft = true; soften(doc, box, true); return; }
+      if (!n) box.classList.add('hxg-softon');
+      n++;
+    }
+    e.softT = win.setTimeout(copy, wait);
   };
-  box.classList.remove('hxg-softon'); wrap.classList.remove('is-on');
-  copy(); e.softT = win.setInterval(copy, 80);
+  if (wrap.parentElement !== box.parentElement) { box.classList.remove('hxg-softon'); box.before(wrap); }
+  copy();
   // Si la PC viene justa, la copia se renueva más espaciada: el fondo es borroso y los FPS valen más.
-  const mine = e.softT; let f = 0; const t0 = win.performance.now();
-  const count = () => { if (e.softT !== mine) return; const d = win.performance.now() - t0; f++; if (d < 900) { win.requestAnimationFrame(count); return; } if (f * 1000 / d < 90) { win.clearInterval(mine); e.softT = win.setInterval(copy, 400); } };
+  const turn = e.softN = (e.softN || 0) + 1, t0 = win.performance.now(); let f = 0;
+  const count = () => { if (e.softN !== turn || !wrap.isConnected) return; const d = win.performance.now() - t0; f++; if (d < 700) { win.requestAnimationFrame(count); return; } const fps = f * 1000 / d; wait = fps < 75 ? 500 : fps < 120 ? 220 : 90; };
   win.requestAnimationFrame(count);
 }
 
@@ -669,11 +676,11 @@ function roomStage(doc) {
   }
   if (!box) {
     const o = engines.get(doc);
-    if (o && o.box) { soften(doc, null, false); o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
+    if (o && o.box) { o.inside = false; clearTimeout(o.inT); o.box.parentElement && o.box.parentElement.classList.remove('hxg-in'); soften(doc, null, false); if (o.stage) { clearTimeout(o.bye); o.stage.remove(); o.stage.classList.remove('is-out'); } o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
     if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); doc.documentElement.classList.remove('hxg-idle');
     return;
   }
-  const view = box.parentElement, e = engine(doc);
+  const view = box.parentElement, e = engine(doc), win = doc.defaultView;
   /*
    * El fondo, el logo y el título con efecto son sólo de la sala sin partido, y se arman una vez:
    * HaxBall rehace el menú cada vez que se abre, y ellos se mudan al nuevo. En pleno partido no se
@@ -689,38 +696,38 @@ function roomStage(doc) {
     if (e.stage.parentElement !== view) view.prepend(e.stage);
     if (e.mark.parentElement !== box) box.append(e.mark);
   };
+  /*
+   * ¿Hay partido? El botón «Menú» de HaxBall se apaga cuando no hay, y se entera en el acto aunque el
+   * menú esté cerrado. «Parar» se actualiza recién un cuadro después de abrirlo, y mientras tanto
+   * recordaba la vez anterior: de ahí salían el fondo viejo sobre la cancha y la cancha verde vacía.
+   */
+  const menuB = doc.querySelector('.game-view > .buttons [data-hook="menu"]');
   const paint = () => {
-    const stop = box.querySelector('[data-hook="stop-btn"]'), live = !!stop && !stop.hidden;
+    const stop = box.querySelector('[data-hook="stop-btn"]'), live = menuB ? !menuB.disabled : !!stop && !stop.hidden;
     for (const n of [box, view]) if (n.classList.contains('hxg-live') !== live) n.classList.toggle('hxg-live', live);
     if (game && game.classList.contains('hxg-lobby') !== !live) game.classList.toggle('hxg-lobby', !live);
     const top = doc.documentElement; if (top.classList.contains('hxg-idle') !== !live) top.classList.toggle('hxg-idle', !live);
     if (e.lobby === !live && e.box === box) return;
+    const seen = e.box === box && e.lobby; // ¿estaba a la vista el fondo de «sin partido»?
     e.lobby = !live; e.box = box;
     { const ch = doc.querySelector('.chatbox-view-contents'), b = ch && ch.getBoundingClientRect(), low = b && b.height > 4 ? doc.defaultView.innerHeight - b.top : 78; box.style.setProperty('--hxg-low', `${Math.round(Math.min(doc.defaultView.innerHeight * .5, Math.max(78, low) * 2 + 20))}px`); box.classList.add('room-low'); }
+    // La entrada con partido la hace la pantalla entera del menú, con el desenfoque incluido.
+    if (live && !seen && !e.inside) { view.classList.add('hxg-in'); win.clearTimeout(e.inT); e.inT = win.setTimeout(() => view.classList.remove('hxg-in'), 260); } e.inside = true;
     soften(doc, box, live);
-    if (live) { if (e.stage) { e.stage.remove(); e.mark.remove(); } } else dress();
+    // Al arrancar con el menú abierto el fondo se desvanece y aparece la cancha; al parar, al revés.
+    win.clearTimeout(e.bye); e.bye = 0;
+    if (!live) { dress(); e.stage.classList.remove('is-out'); }
+    else if (e.stage) { e.mark.remove(); if (seen && e.stage.parentElement === view) { e.stage.classList.add('is-out'); e.bye = win.setTimeout(() => { e.stage.remove(); e.stage.classList.remove('is-out'); }, 260); } else e.stage.remove(); }
     if (e.logo && e.logo.anim) { if (live) e.logo.anim.pause(); else e.logo.anim.play(); }
     e.a.rest(live); if (!live) e.a.wake(0, true);
   };
-  /*
-   * HaxBall avisa que hay partido mostrando «Parar», y eso es un atributo: nadie lo miraba y el
-   * logo quedaba hasta la próxima vuelta (un segundo). Ahora se mira ese botón y el cambio entra
-   * antes de que se dibuje. Al abrirse el menú, HaxBall lo completa recién en su cuadro siguiente:
-   * hasta entonces no se muestra, para no pintar el fondo de «sin partido» en medio de uno.
-   */
   if (!box._hxg) {
-    const win = doc.defaultView;
-    box._hxg = 'wait';
-    view.classList.add('hxg-wait');
-    // HaxBall vuelve a escribir «hidden» en cada cuadro aunque no cambie: se mira sólo «Parar» y se actúa sólo si cambió.
-    const stopB = box.querySelector('[data-hook="stop-btn"]'); let was = null;
-    const eye = new win.MutationObserver(() => { if (stopB.hidden === was) return; was = stopB.hidden; if (box._hxg === 'on') paint(); });
-    if (stopB) eye.observe(stopB, { attributes: true, attributeFilter: ['hidden'] });
-    const ready = () => { if (box._hxg === 'on') return; box._hxg = 'on'; paint(); view.classList.remove('hxg-wait'); };
-    win.requestAnimationFrame(() => win.requestAnimationFrame(ready));
-    win.setTimeout(ready, 80);
-    return;
+    // HaxBall reescribe estos atributos en cada cuadro aunque no cambien: se actúa sólo si cambiaron.
+    const mark = menuB || box.querySelector('[data-hook="stop-btn"]'), key = menuB ? 'disabled' : 'hidden'; let was = mark ? mark[key] : null;
+    const eye = new win.MutationObserver(() => { if (mark[key] === was) return; was = mark[key]; if (box.isConnected) box._paint(); });
+    if (mark) eye.observe(mark, { attributes: true, attributeFilter: [key] });
   }
+  box._hxg = 'on'; box._paint = paint;
   if (box._hxg === 'on') paint();
 }
 
