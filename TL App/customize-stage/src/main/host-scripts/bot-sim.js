@@ -122,7 +122,7 @@
     if (kick) { if (!s[k]) s[k + 1] = 1; s[k] = 1; } else { s[k] = 0; s[k + 1] = 0; }
     if (s[k + 1]) {
       var x = s[0] - s[i], y = s[1] - s[i + 1], l = Math.sqrt(x * x + y * y);
-      if (l - W.br - W.pr < 4) { x /= l; y /= l; s[2] += x * W.ks * W.bm; s[3] += y * W.ks * W.bm; if (W.kb) { s[i + 2] -= x * W.kb * W.pm; s[i + 3] -= y * W.kb * W.pm; } s[k + 1] = 0; hit = true; }
+      if (l - W.br - W.pr < 4) { x /= l; y /= l; s[2] += x * W.ks * W.bm; s[3] += y * W.ks * W.bm; if (W.kb) { s[i + 2] -= x * W.kb * W.pm; s[i + 3] -= y * W.kb * W.pm; } s[k + 1] = 0; hit = true; W.hit = 1; }
     }
     var a = s[k + 1] ? W.pka : W.pa; s[i + 2] += DX[dir] * a; s[i + 3] += DY[dir] * a;
     return hit;
@@ -139,7 +139,7 @@
   }
   /** Un cuadro entero. Devuelve 1 si es gol del rojo, 2 si es del azul, 0 si sigue. */
   function step(W, s, d1, k1, d2, k2) {
-    act(W, s, 0, d1, k1); act(W, s, 1, d2, k2);
+    W.hit = 0; act(W, s, 0, d1, k1); act(W, s, 1, d2, k2); // `hit`: alguien le dio con la X en este cuadro
     var x = s[0], y = s[1]; move(W, s);
     for (var i = 0; i < W.goals.length; i++) { // ¿cruzó la línea?
       var g = W.goals[i], gx = g.a[0]; if ((x < gx) === (s[0] < gx)) continue;

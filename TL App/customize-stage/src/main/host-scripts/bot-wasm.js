@@ -66,6 +66,9 @@
   Core.prototype.from = function (s, q, tail, last, N) { this.S.set(s); this.x.setdirt(this.B.dirt); this.last = last; this.N = N; this.put(250, { k: 15, q: q, o: 0, then: tail }); return this.x.climb0(last, N); };
   Core.prototype.climb = function (tries) { return this.x.climb(tries, this.last, this.N); };
   Core.prototype.found = function (n) { var L = [], k, c = this.x.npool(), m = this.pi[250 * 32 + 21]; for (k = 0; k < c && k < n; k++) L.push(Array.from(this.pool.subarray(k * 8, k * 8 + m))); return L; };
+  /** Piensa: una levantada o un amague que termine en un remate al que nadie llega. Lista de teclas (una cada 3 cuadros) o null. */
+  Core.prototype.ponder = function (s, tries, ops) { this.S.set(s); this.x.setdirt(this.B.dirt); this.put(252, { k: 20 }); var o = ops.map(this.id, this), n = this.x.ponder(tries, o[0], o.length > 1 ? o[1] : -1, o.length > 2 ? o[2] : -1); return n ? Array.from(new Int32Array(this.x.memory.buffer, this.x.think_keys(), n)) : null; };
+  Core.prototype.check = function (s, L, ops) { this.S.set(s); this.x.setdirt(this.B.dirt); new Int32Array(this.x.memory.buffer, this.x.ask_keys(), 13).set(L.slice(0, 13)); var o = ops.map(this.id, this); return this.x.still_on(L.length, o[0], o.length > 1 ? o[1] : -1, o.length > 2 ? o[2] : -1) === 1; };
   /** Tu copia en texto, para guardarla; y volver a ponerla. */
   Core.prototype.you = function () { var n = 0, at = 0, k, a, t = ''; this.parts.forEach(function (p) { n += p.length; }); a = new Float32Array(n); this.parts.forEach(function (p) { a.set(p, at); at += p.length; }); a = new Uint8Array(a.buffer); for (k = 0; k < a.length; k++) t += String.fromCharCode(a[k]); return btoa(t); };
   Core.prototype.sit = function (text) {

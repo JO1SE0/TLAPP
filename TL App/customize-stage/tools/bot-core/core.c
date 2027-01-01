@@ -36,10 +36,11 @@ static void walls(D*s,int i,D r,D bc,int K){
   for(k=0;k<nV[K];k++){D*a=V[K][k];x=s[i]-a[0];if(x>r||x<-r)continue;y=s[i+1]-a[1];l=x*x+y*y;if(l>0&&l<=r*r){l=sq(l);x/=l;y/=l;d=r-l;s[i]+=x*d;s[i+1]+=y*d;v=x*s[i+2]+y*s[i+3];if(v<0){v*=bc*a[2]+1;s[i+2]-=x*v;s[i+3]-=y*v;}}}
 }
 static inline void pair(D*s,int i,int j,D ri,D rj,D bi,D bj,D mi,D mj){D x=s[i]-s[j],y=s[i+1]-s[j+1],e=ri+rj,f=x*x+y*y;if(f<=0||f>e*e)return;f=sq(f);x/=f;y/=f;D c=mi/(mi+mj);e-=f;D g=e*c;s[i]+=x*g;s[i+1]+=y*g;e-=g;s[j]-=x*e;s[j+1]-=y*e;e=x*(s[i+2]-s[j+2])+y*(s[i+3]-s[j+3]);if(e<0){e*=bi*bj+1;c*=e;s[i+2]-=x*c;s[i+3]-=y*c;c=e-c;s[j+2]+=x*c;s[j+3]+=y*c;}}
+static int pegada; /* en este cuadro alguien le dio con la X: eso también es tocarla, aunque no haya contacto */
 static inline void key(D*s,int p,int dir,int kick){int i=4+p*4,k=12+p*2;if(kick){if(!s[k])s[k+1]=1;s[k]=1;}else{s[k]=0;s[k+1]=0;}
-  if(s[k+1]){D x=s[0]-s[i],y=s[1]-s[i+1],l=sq(x*x+y*y);if(l-C[br]-C[pr]<4){x/=l;y/=l;s[2]+=x*C[ks]*C[bm];s[3]+=y*C[ks]*C[bm];if(C[kb]){s[i+2]-=x*C[kb]*C[pm];s[i+3]-=y*C[kb]*C[pm];}s[k+1]=0;}}
+  if(s[k+1]){D x=s[0]-s[i],y=s[1]-s[i+1],l=sq(x*x+y*y);if(l-C[br]-C[pr]<4){x/=l;y/=l;s[2]+=x*C[ks]*C[bm];s[3]+=y*C[ks]*C[bm];if(C[kb]){s[i+2]-=x*C[kb]*C[pm];s[i+3]-=y*C[kb]*C[pm];}s[k+1]=0;pegada=1;}}
   D a=s[k+1]?C[pka]:C[pa];s[i+2]+=DX[dir]*a;s[i+3]+=DY[dir]*a;}
-static int stepc(D*s,int d1,int k1,int d2,int k2){
+static int stepc(D*s,int d1,int k1,int d2,int k2){pegada=0;
   key(s,0,d1,k1);key(s,1,d2,k2);D x=s[0],y=s[1],dr=s[13]?C[pkd]:C[pd],db=s[15]?C[pkd]:C[pd];
   s[0]+=s[2];s[1]+=s[3];s[2]*=C[bd];s[3]*=C[bd];s[4]+=s[6];s[5]+=s[7];s[6]*=dr;s[7]*=dr;s[8]+=s[10];s[9]+=s[11];s[10]*=db;s[11]*=db;
   pair(s,0,4,C[br],C[pr],C[bb],C[pb_],C[bm],C[pm]);pair(s,0,8,C[br],C[pr],C[bb],C[pb_],C[bm],C[pm]);walls(s,0,C[br],C[bb],0);pair(s,4,8,C[pr],C[pr],C[pb_],C[pb_],C[pm],C[pm]);walls(s,4,C[pr],C[pb_],1);walls(s,8,C[pr],C[pb_],1);
@@ -64,11 +65,12 @@ static void layer(const F*M,const F*x,int n,const F*B,F*o,int k,int sqz){int K=(
 static D fexp(D x){ if(x<-40)return 0; int n=fl(x*1.4426950408889634+.5);D r=x-n*0.6931471805599453,t=1+r*(1+r*(.5+r*(1./6+r*(1./24+r*(1./120+r*(1./720+r/5040))))));union{D d;unsigned long long u;}c;c.u=(unsigned long long)(n+1023)<<52;return t*c.d;}
 static int dirty,wallGoal;
 static inline D wall(D y,D lim){for(int q=0;q<3;q++){if(y>lim)y=lim-(y-lim)*C[re_];else if(y<-lim)y=-lim-(y+lim)*C[re_];else break;}return y;}
-static D fate(const D*s){int hit=dirty;wallGoal=0;if(s[2]*s[2]+s[3]*s[3]<6)return 0;D x=s[0],y=s[1],vx=s[2],vy=s[3],lim=C[top]-C[br],R=C[pr]+C[br]-2,dir=vx>0?1:-1,k=pwb(4),c=(1-k)/(1-C[bd]);int mine=(dir>0)==(C[me_]==0);
+static D Fr=-2,Ff=.95,Fg=3; /* alcance del rival y margen del palo: normal, o exigente cuando tiene que ser gol seguro */
+static D fate(const D*s){int hit=dirty;wallGoal=0;if(s[2]*s[2]+s[3]*s[3]<6)return 0;D x=s[0],y=s[1],vx=s[2],vy=s[3],lim=C[top]-C[br],R=C[pr]+C[br]+Fr,dir=vx>0?1:-1,k=pwb(4),c=(1-k)/(1-C[bd]);int mine=(dir>0)==(C[me_]==0);
   if(ab(vx)/(1-C[bd])<C[gx]-x*dir)return 0;
   for(int t=4;t<=190;t+=4){x+=vx*c;y+=vy*c;vx*=k;vy*=k;if(y>lim||y<-lim){y=wall(y,lim);vy*=-C[re_];hit=1;}
-    if(x*dir>=C[gx]){y-=vy/vx*(x-C[gx]*dir);int in=ab(y)<C[gh]-3;if(mine&&hit&&in)wallGoal=1;return in?(mine?(hit?-.25:1):(hit?-.5:-1))*T9985[t]:0;}
-    D q=KG[t],r=R+MX(0,KV[t])*.95;for(int p=0;p<2;p++){int i=4+p*4;D u=x-s[i]-s[i+2]*q,v=y-s[i+1]-s[i+3]*q;if(u*u+v*v<r*r)return 0;}}
+    if(x*dir>=C[gx]){y-=vy/vx*(x-C[gx]*dir);int in=ab(y)<C[gh]-Fg;if(mine&&hit&&in)wallGoal=1;return in?(mine?(hit?-.25:1):(hit?-.5:-1))*T9985[t]:0;}
+    D q=KG[t],r=R+MX(0,KV[t])*Ff;for(int p=0;p<2;p++){int i=4+p*4;D u=x-s[i]-s[i+2]*q,v=y-s[i+1]-s[i+3]*q;if(u*u+v*v<r*r)return 0;}}
   return 0;}
 static inline D wallq(D y,D lim){return y<=lim&&y>=-lim?y:wall(y,lim);}
 static int reachc(const D*s,int i){const D R=C[pr]+C[br],lim=C[top]-C[br],dx=s[0]-s[i];int t;for(t=0;t<90;t+=3){D k=KB[t],g=KG[t],r=KV[t]+R;if(r<=0)continue;D x=dx+s[2]*k-s[i+2]*g;if(ab(x)>=r)continue;D y=wallq(s[1]+s[3]*k,lim)-s[i+1]-s[i+3]*g;if(x*x+y*y<r*r)break;}return t;}
@@ -149,7 +151,7 @@ static D value(const D*s){D e=fate(s);const D*w=C+w0;if(e)return e*(w[7]*100-190
   if(dm<30&&dr<130){D qx=rx-bx,qy=s[j+1]-by,ql=hyp(qx,qy),cx=mx-bx,cy=s[i+1]-by,c=hyp(cx,cy);if(!ql)ql=1;if(!c)c=1;v+=w[10]*MX(-.3,(qx*cx+qy*cy)/(ql*c));}
   if(C[rf_]&&dm<32&&dr>45&&C[top]-C[br]-ab(by)<20&&(by-s[i+1])*(by>0?1:-1)>12&&mx<bx&&bx>-X*.35&&bx<X*.8)v+=w[9];return v*100;}
 static D worth(const D*s){fate(s);if(wallGoal)return -220;if(C[vstar]){runx(4,s,(int)C[me_],dirty);D v=NO[0]>1?1:NO[0]<-1?-1:NO[0];return v*900*C[vstar]+(C[vstar]<1?value(s)*(1-C[vstar]):0);}if(!C[hasnet])return value(s);run(0,s,(int)C[me_]);return tanhr(NO[0])*900*C[vm]+value(s)*(1-C[vm]);}
-static inline int bounced(const D*s,D vy,int was){D R=C[pr]+C[br]+.6,a=s[0]-s[4],b=s[1]-s[5];if(a*a+b*b<R*R)return 0;a=s[0]-s[8];b=s[1]-s[9];if(a*a+b*b<R*R)return 0;return vy*s[3]<0&&ab(vy)>.3&&ab(s[1])>C[top]-C[br]-9?1:was;}
+static inline int bounced(const D*s,D vy,int was){if(pegada)was=0;D R=C[pr]+C[br]+.6,a=s[0]-s[4],b=s[1]-s[5];if(a*a+b*b<R*R)return 0;a=s[0]-s[8];b=s[1]-s[9];if(a*a+b*b<R*R)return 0;return vy*s[3]<0&&ab(vy)>.3&&ab(s[1])>C[top]-C[br]-9?1:was;}
 static D ST[16]; EX(state) D*state(void){return IN;} static int dirt; EX(setdirt) void setdirt(int d){dirt=d;}
 EX(roll) D roll(int pl,int op,int N){D*s=ST;rdirt=dirt;int m=C[me_],a=0,b=0,d=dirt,mi=4+m*4,oi=8-m*4,slow=(PL[op].k==17?PL[PL[op].then].k:PL[op].k)>=16;D risk=0,own_=0;for(int k=0;k<16;k++)s[k]=IN[k];dirty=0;
   for(int t=0;t<N;t++){if(t%3==0)a=act(s,m,pl,t);if((t%3==1&&(t<30||!slow||t%6==1))||!t)b=act(s,1-m,op,t);
@@ -159,6 +161,30 @@ EX(roll) D roll(int pl,int op,int N){D*s=ST;rdirt=dirt;int m=C[me_],a=0,b=0,d=di
     if(t%9==8&&hyp(s[0]-s[oi],s[1]-s[oi+1])<27&&gap(s,m?C[gx]:-C[gx],mi))risk+=1-t/130.;}
   dirty=d;D v=(C[hasnet]?worth(s)*T996[N]:value(s))-risk*C[w0+12]*100*(1-C[vm])+own_*C[hold];dirty=0;return v;}
 EX(actc) int actc(int p,int pl,int t){rdirt=dirt;return act(IN,p,pl,t);} EX(worthc) D worthc(int d){dirty=d;D v=worth(IN);dirty=0;return v;} EX(stepx) int stepx(int a,int b,int c,int d){return stepc(IN,a,b,c,d);}
+/* ¿esta X terminaría en un gol de pared? entonces no se tira: en x1 no vale */
+EX(dirtyshot) int dirtyshot(void){int m=C[me_],i=4+m*4;D z[16];for(int k=0;k<16;k++)z[k]=IN[k];D x=z[0]-z[i],y=z[1]-z[i+1],l=sq(x*x+y*y);if(l==0||l-C[pr]-C[br]>=4)return 0;z[2]+=x/l*C[ks]*C[bm];z[3]+=y/l*C[ks]*C[bm];dirty=0;Fr=-9;Ff=.6;Fg=0;fate(z);int r=wallGoal;Fr=-2;Ff=.95;Fg=3;return r;}
+/* ---- pensar: levantarla y definir ----
+ * Busca teclas para el próximo medio segundo que terminen en un remate al que NADIE llega. El rival
+ * se mueve como dice cada una de sus copias (la tecla que tiene apretada y después lo que haría él),
+ * y la jugada tiene que servir contra todas. Si no hay ninguna segura, no dice nada y juega la red. */
+static unsigned RS2=424242; static inline unsigned r2(void){RS2^=RS2<<13;RS2^=RS2>>17;RS2^=RS2<<5;return RS2;}
+static int TK[64],TB_[64],tl,tbl; EX(think_keys) int*think_keys(void){return TB_;}
+/* juega `n` teclas (una cada 3 cuadros, soltando la X en el tercero) y dice en qué cuadro patear al arco es gol seguro; -1 si no */
+static int sure(const D*from,const int*q,int n,int op,int d0,int*when){D s[16];for(int i=0;i<16;i++)s[i]=from[i];int m=C[me_],i=4+m*4,d=d0,b=0;D R=C[pr]+C[br];
+ for(int t=0;t<n*3;t++){if(t%3==0){rdirt=d;b=act(s,1-m,op,t);}
+  /* ¿y si le pego ahora? */D x=s[0]-s[i],y=s[1]-s[i+1],l=sq(x*x+y*y);if(t%3==0&&l-R<3.9&&l>0){D z[16];for(int k=0;k<16;k++)z[k]=s[k];z[2]+=x/l*C[ks]*C[bm];z[3]+=y/l*C[ks]*C[bm];D g=m?-1:1;if(z[2]*g>3){dirty=0;Fr=4;Ff=1.02;Fg=9;D f=fate(z);Fr=-2;Ff=.95;Fg=3;if(f>.5){*when=t;return 1;}}}
+  int a=q[t/3],ak=a>>4&&t%3!=2,bk=b>>4&&t%3!=2;D vy=s[3];int r=m?stepc(s,b&15,bk,a&15,ak):stepc(s,a&15,ak,b&15,bk);if(r)return 0;d=bounced(s,vy,d);
+  /* si se la saca, no sirve */D u=hyp(s[0]-s[8-m*4],s[1]-s[9-m*4])-R;if(u<1&&t>3)return 0;}
+ return 0;}
+EX(still_on) int still_on(int n,int o1,int o2,int o3){int ops[3]={o1,o2,o3};for(int o=0;o<3;o++){if(ops[o]<0)continue;int w=0;int q[13];for(int i=0;i<13;i++)q[i]=i<n?TK[i]&15|(i<n-1?TK[i]&16:0):0;if(!sure(IN,q,MN(12,n+1),ops[o],dirt,&w))return 0;}return 1;}
+EX(ask_keys) int*ask_keys(void){return TK;}
+/* devuelve cuántas teclas tiene la jugada (en think_keys), o 0. `ops` copias del rival, `tries` intentos */
+EX(ponder) int ponder(int tries,int o1,int o2,int o3){int ops[3]={o1,o2,o3},m=C[me_];D s[16];for(int i=0;i<16;i++)s[i]=IN[i];int best=8;tbl=0;/* más largo que esto nunca sale: el rival ya hizo otra cosa */int base[12];
+ {/* la red, para tener de dónde partir */D z[16];for(int i=0;i<16;i++)z[i]=s[i];int d=dirt;for(int t=0;t<36;t++){if(t%3==0){rdirt=d;base[t/3]=act(z,m,252,t);}int a=base[t/3],b=t%3==0?act(z,1-m,ops[0],t):0;static int bb;if(t%3==0)bb=b;D vy=z[3];if(m?stepc(z,bb&15,bb>>4&&t%3!=2,a&15,a>>4&&t%3!=2):stepc(z,a&15,a>>4&&t%3!=2,bb&15,bb>>4&&t%3!=2)){for(int k=t/3+1;k<12;k++)base[k]=0;break;}d=bounced(z,vy,d);}}
+ for(int k=0;k<tries;k++){int q[12];for(int i=0;i<12;i++)q[i]=base[i];if(k){if(k<10){for(int i=0;i<12;i++)q[i]=k-1;}else if(k<19){for(int i=0;i<12;i++)q[i]=k-10;q[0]|=KICK;}else{int cuts=1+r2()%3;while(cuts--){int j=r2()%8,len=1+r2()%4,d=r2()%9,x=r2()%3==0?KICK:0;while(len--&&j<12){q[j]=d|x;x=0;j++;}}}}
+  int n=MN(12,best),w=0,ok=1,wm=0;for(int o=0;o<3&&ok;o++){if(ops[o]<0)continue;ok=sure(s,q,n,ops[o],dirt,&w);if(w>wm)wm=w;if(o&&w!=wm){/* tiene que ser en el mismo momento */}}
+  if(ok&&wm/3<best){best=wm/3;for(int i=0;i<best;i++)TB_[i]=q[i];/* y el remate */TB_[best]=q[MN(11,best)]|KICK;tbl=best+1;if(best==0)break;}}
+ return tbl;}
 /* ---- inventar ---- */
 static unsigned RS=12345; EX(seed) void seed(unsigned x){RS=x?x:1;} static inline D rnd(void){RS^=RS<<13;RS^=RS>>17;RS^=RS<<5;return RS/4294967296.;}
 static inline int twist(int a,int b){a&=15;b&=15;if(!a||!b||a==b)return 0;int d=a>b?a-b:b-a;d=MN(d,8-d);return d<2?0:d==2?1:3;}

@@ -103,7 +103,7 @@
     this.dirt = this.dirty = 0; this.seenBall = null; this.edge = 0;
      this.key = null; this.lastKey = 0; this.pica = 45; this.calm = 12; this.br4 = 8;
     this.vm = this.vnet ? opt && opt.vm != null ? opt.vm : 0.3 : 0; this.selfW = opt && opt.selfW != null ? opt.selfW : 1;
-    this.useBase = !(opt && opt.noBase); this.useNet = !(opt && opt.noNet); this.pend = []; this.done = []; this.lastNote = -99; this.load(mem); this.tried = 0; this.thinks = 0; this.spent = 0; this.ax = 0; this.ay = 0; this.still = 0; this.shake = 0; this.macro = null; this.lag = opt && opt.lag || 0; this.every = opt && opt.every || 4; this.fast = opt && opt.fast || 1; this.star = unstar(opt && opt.star !== undefined ? opt.star : STAR); this.seeHe = opt && opt.seeHe != null ? opt.seeHe : 8; this.vs = opt && opt.vs != null ? opt.vs : 1; this.models = this.star ? [MAN, HOLD, YOU, ACE, PERSON] : MODELS; this.M = this.models; this.slow = !!(opt && opt.slow); this.lead = opt && opt.lead || 0; this.ace = !!(opt && opt.ace); this.ideas = opt && opt.ideas != null ? opt.ideas : 120; this.budget = opt && opt.budget || 14; this.rf = opt && opt.rf != null ? opt.rf : 1;
+    this.useBase = !(opt && opt.noBase); this.useNet = !(opt && opt.noNet); this.pend = []; this.done = []; this.lastNote = -99; this.load(mem); this.tried = 0; this.thinks = 0; this.spent = 0; this.ax = 0; this.ay = 0; this.still = 0; this.shake = 0; this.macro = null; this.lag = opt && opt.lag || 0; this.every = opt && opt.every || 4; this.fast = opt && opt.fast || 1; this.star = unstar(opt && opt.star !== undefined ? opt.star : STAR); this.seeHe = opt && opt.seeHe != null ? opt.seeHe : 8; this.vs = opt && opt.vs != null ? opt.vs : 1; this.models = this.star ? [MAN, HOLD, YOU, ACE, PERSON] : MODELS; this.M = this.models; this.slow = !!(opt && opt.slow); this.lead = opt && opt.lead || 0; this.ace = !!(opt && opt.ace); this.deep = opt && opt.deep != null ? opt.deep : 260; this.idea = null; this.ideas = opt && opt.ideas != null ? opt.ideas : 120; this.budget = opt && opt.budget || 14; this.rf = opt && opt.rf != null ? opt.rf : 1;
     this.top = 170; var t = 1e9; W.P[0].forEach(function (p) { if (Math.abs(p[1]) > 0.9) t = Math.min(t, Math.abs(p[2])); }); if (t < 1e9) this.top = t;
     // Con cuánta fuerza vuelve la pelota de la pared. En HaxBall pierde más de la mitad: sin esto la iba a buscar a otro lado.
     this.re = W.bb; W.P[0].forEach(function (p) { if (Math.abs(p[1]) > 0.9) this.re = p[3] * W.bb; }, this); this.vt = W.pa * W.pd / (1 - W.pd);
@@ -468,11 +468,12 @@
    * rebote; se limpia cuando alguien la toca. Un gol así, para él, es regalar la pelota.
    */
   Brain.prototype.bounced = function (s, vx, vy, was) {
+    if (this.W.hit) was = 0; // la X también es tocarla, aunque pegue a unos píxeles
     var R = this.W.pr + this.W.br + 0.6, a = s[0] - s[4], b = s[1] - s[5]; if (a * a + b * b < R * R) return 0; a = s[0] - s[8]; b = s[1] - s[9]; if (a * a + b * b < R * R) return 0;
     return vy * s[3] < 0 && Math.abs(vy) > 0.3 && Math.abs(s[1]) > this.top - this.W.br - 9 ? 1 : was;
   };
   /** Mira la pelota de verdad, cuadro por cuadro. */
-  Brain.prototype.track = function (s) { var q = this.seenBall; if (q && hyp(s[0] - q[0] - q[2], s[1] - q[1] - q[3]) < 12) this.dirt = this.bounced(s, q[2], q[3], this.dirt); else this.dirt = 0; this.seenBall = [s[0], s[1], s[2], s[3]]; };
+  Brain.prototype.track = function (s) { var q = this.seenBall, bd = this.W.bd; this.W.hit = q && hyp(s[2] / bd - q[2], s[3] / bd - q[3]) > 3.5 && Math.min(hyp(q[0] - s[4], q[1] - s[5]), hyp(q[0] - s[8], q[1] - s[9])) < this.W.pr + this.W.br + 9 ? 1 : 0; if (q && hyp(s[0] - q[0] - q[2], s[1] - q[1] - q[3]) < 12) this.dirt = this.bounced(s, q[2], q[3], this.dirt); else this.dirt = 0; this.seenBall = [s[0], s[1], s[2], s[3]]; };
   /** Con un rifle en marcha, la tecla de este cuadro; si no, -1. */
   Brain.prototype.next = function (s) {
     if (s) this.track(s);
@@ -603,8 +604,21 @@
     // Nada de quedarse esperando: si la pelota no se movió en un segundo va a buscarla, y si está trabada la saca jugando.
     if (hyp(s[0] - this.ax, s[1] - this.ay) > 9) { this.ax = s[0]; this.ay = s[1]; this.still = 0; } else this.still++;
     if (this.still > 20 && this.still < 1e6) { k = this.core.act(z, this.me, hyp(s[0] - z[i], s[1] - z[i + 1]) > 34 ? MEET : this.still % 40 < 20 ? HOLD : ACE, 0); return this.lastKey = k; }
-    k = this.core.act(z, this.me, ACE, 0); return this.lastKey = k;
+    // Pensar: con la pelota cerca y en campo para definir, busca una levantada que termine en gol seguro contra lo que harías vos.
+    if (this.deep && !this.lag) {
+      var g = this.me ? -1 : 1; if (this.idea && this.idea.length) { // tiene una en marcha: la revisa con la cancha de ahora antes de seguir
+        k = this.idea; if (this.holds(z, k)) { this.hits = (this.hits || 0) + 1; return this.lastKey = this.idea.shift(); } this.idea = null;
+      }
+      if (hyp(s[0] - z[i], s[1] - z[i + 1]) < 44 && s[0] * g > -this.gx * 0.75) {
+        this.idea = this.core.ponder(z, this.deep, this.foes()); if (this.idea) { this.ideas2 = (this.ideas2 || 0) + 1; return this.lastKey = this.idea.shift(); }
+      }
+    }
+    k = this.core.act(z, this.me, ACE, 0); if (k & KICK) { this.core.S.set(z); if (this.core.x.dirtyshot()) k &= 15; } return this.lastKey = k;
   };
+  /** Las copias tuyas contra las que tiene que servir una jugada: la que aprende de vos, el que te sale a cortar y el que se queda. */
+  Brain.prototype.foes = function () { return this.M === this.models ? [YOU, MEET, KEEP] : [this.M[2], FOE2, FOE3].map(function (m, i) { return i ? { k: 17, d: this.key ? this.key.d : 0, n: HOLDK, then: m } : m; }, this); };
+  /** ¿La jugada que venía haciendo todavía termina en gol? */
+  Brain.prototype.holds = function (z, L) { var q = this.core.check(z, L, this.foes()); return q; };
   Brain.prototype.think = function (s, now, held) {
     if (this.ace) { this.arm(); if (this.core && this.star) return this.reflex(s, now); }
     var t0 = clock(); this.arm();
@@ -649,7 +663,7 @@
     }
     this.plan = best; this.score = bv; return this.lastKey = this.act(s, this.me, best, 0);
   };
-  var HOLDK = 8;
+  var HOLDK = 8, FOE2 = MEET, FOE3 = KEEP;
   var MODELS = [MAN, HOLD, NET, SELF, PERSON];
   var WEIGHTS = [0.9, 0.8, 0.48, 1.05, 0.97, 0.28, 0.3, 9, 3, 0.5, 0.45, 1.8, 0.2];
   /* Reflejos de cada nivel: cada cuántos cuadros decide, con cuánto atraso ve y cada cuánto se equivoca. */
