@@ -45,6 +45,10 @@ module.exports = function bot(check) {
   a.ps.splice(1); a.room.onPlayerLeave(); const mem = a.out.filter((e) => e[0] === 'learn').pop();
   check('bot: guarda lo que aprendió', !!mem && mem[1].mem.a.length === 340 && mem[1].mem.b.length === 200 && mem[1].mem.n > 1000);
   const b = sala('auto', mem && mem[1].mem); b.join(); check('bot: se acuerda al volver', b.said.some((t) => /acuerdo de cómo jugás/.test(t)) && b.said.some((t) => /se adapta/.test(t)), b.said.join('|'));
+  check('bot: se acuerda de qué jugadas le sirven', !!mem && Object.keys(mem[1].mem.exp).length > 3 && mem[1].mem.err.length === 3);
+  { const src = fs.readFileSync(path.join(DIR, '../host.js'), 'utf8'), f = new Function(src.slice(src.indexOf('  function botMem(raw)'), src.indexOf('  function readBot()')) + 'return botMem;')(), m = mem && JSON.parse(JSON.stringify(mem[1].mem));
+    const ok = m && f(m), malo = m && f({ ...m, exp: { '__proto__x<b>': [1, 1], remateb0: [99, 999], x: 'no' }, err: ['a'] });
+    check('bot: lo guardado vuelve entero y lo raro se descarta', ok && Object.keys(ok.exp).length === Object.keys(m.exp).length && Object.keys(malo.exp).join() === 'remateb0' && malo.exp.remateb0[0] === 1 && malo.err === undefined, ok && [Object.keys(ok.exp).length, Object.keys(m.exp).filter((k) => !ok.exp[k]).join()].join()); }
   b.room.onTeamGoal(1); check('bot: si le hacés un gol, sube de nivel', b.said.some((t) => /Paso a Difícil/.test(t)));
   check('bot: !nivel lo cambia', b.room.onPlayerChat(b.ps[1], '!nivel fácil') === false && b.said.some((t) => t === 'Nivel Fácil.'));
   const f = sala('facil'); f.join(); const gf = f.play(3600 * 3, humano); check('bot: en fácil se le puede ganar', gf[0] >= gf[1], gf.join());

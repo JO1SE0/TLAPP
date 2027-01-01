@@ -13105,7 +13105,7 @@ function paintBot(info) {
   for (const b of $$('#botLevels [data-lv]')) { const on = b.dataset.lv === botLevel; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
   if (!info) return;
   const mins = Math.round(info.samples / 1200);
-  $('#botInfo').textContent = info.samples > 900 ? `Te estudió ${mins < 1 ? 'menos de un minuto' : mins === 1 ? '1 minuto' : mins + ' minutos'} de juego.` : 'Todavía no te conoce.';
+  $('#botInfo').textContent = info.samples > 900 ? `Te estudió ${mins < 1 ? 'menos de un minuto' : mins === 1 ? '1 minuto' : mins + ' minutos'} de juego y se acuerda de ${info.plays || 0} jugadas.` : 'Todavía no te conoce.';
   $('#botForget').hidden = !(info.samples > 0);
 }
 function bindBot() {

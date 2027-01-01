@@ -13,6 +13,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const skin = require('./host-skin');
 
 const HEADLESS = 'https://html5.haxball.com/headless';
 const BUILTIN = path.join(__dirname, 'host-scripts', 'room.js');
@@ -88,7 +89,7 @@ function loadMaps(dirs, picked) {
 }
 
 function create(deps) {
-  const { BrowserWindow, ipcMain, onReplay, onState, mapDirs, botMemory } = deps;
+  const { BrowserWindow, ipcMain, onReplay, onState, mapDirs, botMemory, icon } = deps;
   let win = null;
   let cfg = null;
   let state = { running: false, starting: false, size: '', link: '', players: 0, name: '', error: '', custom: false, bot: '' };
@@ -128,10 +129,16 @@ function create(deps) {
   /** Lo que el bot aprendió: números y nada más. Lo que no tenga esa forma se descarta. */
   function botMem(raw) {
     const list = (v, n) => Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(x) && Math.abs(x) < 1000);
-    return raw && list(raw.a, 340) && list(raw.b, 200) && Number.isFinite(raw.n) ? { v: 1, n: raw.n, acc: Number(raw.acc) || 0, a: raw.a, b: raw.b } : null;
+    return raw && list(raw.a, 340) && list(raw.b, 200) && Number.isFinite(raw.n) ? { v: 1, n: raw.n, acc: Number(raw.acc) || 0, a: raw.a, b: raw.b, exp: plays(raw.exp), err: list(raw.err, 3) ? raw.err : undefined } : null;
+  }
+  /** Qué jugadas le funcionan contra vos: nombre corto → [qué tan bien, cuántas veces]. */
+  function plays(raw) {
+    const out = {}; if (!raw || typeof raw !== 'object') return out;
+    for (const k of Object.keys(raw).slice(0, 300)) { const v = raw[k]; if (/^[\wáéíóú ]{2,24}$/.test(k) && Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) out[k] = [Math.max(-1, Math.min(1, v[0])), Math.max(0, Math.min(60, v[1]))]; }
+    return out;
   }
   function readBot() { try { return botMem(JSON.parse(fs.readFileSync(botMemory, 'utf8'))); } catch { return null; } }
-  function botInfo() { const m = botMemory ? readBot() : null; return { samples: m ? m.n : 0 }; }
+  function botInfo() { const m = botMemory ? readBot() : null; return { samples: m ? m.n : 0, plays: m ? Object.values(m.exp || {}).reduce((a, v) => a + Math.round(v[1]), 0) : 0 }; }
   function botForget() { try { fs.unlinkSync(botMemory); } catch { /* no había */ } return botInfo(); }
 
   function readScript(c) {
@@ -150,7 +157,10 @@ function create(deps) {
     if (!ours(event)) return;
     if (type === 'link' && typeof data === 'string') {
       set({ link: data.slice(0, 200), starting: false, running: true, error: '' });
+      if (win) skin.ready(win);
       if (!cfg.token && win) { try { win.hide(); } catch { /* ya cerrada */ } }
+    } else if (type === 'hide') {
+      try { win.hide(); } catch { /* ya cerrada */ }
     } else if (type === 'error' && typeof data === 'string') {
       set({ error: 'El script falló: ' + data.slice(0, 300), starting: false });
     } else if (type === 'players' && data) {
@@ -173,7 +183,7 @@ function create(deps) {
     if (c.bot) { cfg.bot = { level: c.bot.level, mem: readBot() }; cfg.botMap = fs.readFileSync(BOT_MAP, 'utf8'); cfg.customPath = ''; }
     set({ running: false, starting: true, size: 'x' + c.size, link: '', players: 0, name: c.name, error: '', custom: !c.bot && !!c.customPath, bot: c.bot ? c.bot.level : '' });
     win = new BrowserWindow({
-      width: 520, height: 640, show: true, autoHideMenuBar: true, title: 'Sala Haxtral — ' + c.name,
+      width: 560, height: 720, minWidth: 460, minHeight: 640, show: true, frame: false, backgroundColor: '#0c0818', autoHideMenuBar: true, title: c.name, icon: icon && icon(),
       webPreferences: {
         preload: path.join(__dirname, 'host-preload.js'),
         partition: 'persist:tl-host',
@@ -185,7 +195,9 @@ function create(deps) {
     const mine = win;
     mine.webContents.setWindowOpenHandler && mine.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     mine.webContents.on('will-navigate', (e, url) => { if (!/^https:\/\/(www\.)?(html5\.)?haxball\.com\//i.test(url)) e.preventDefault(); });
+    mine.on('page-title-updated', (e) => e.preventDefault());
     mine.webContents.once('dom-ready', () => {
+      skin.dress(mine, c.name, !!c.bot);
       mine.webContents.executeJavaScript(wrap(source)).catch((err) => set({ error: 'No se pudo iniciar el script: ' + (err && err.message || err), starting: false }));
     });
     mine.on('closed', () => {

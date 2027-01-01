@@ -3302,6 +3302,7 @@ handle('presence:roster', async () => liveRoster);
 const hostSession = hostRoom.create({
   BrowserWindow, ipcMain,
   // Primero la carpeta del usuario (se puede pisar un mapa), después la que viene con la app.
+  icon: () => { try { return clubImage(); } catch { return undefined; } },
   botMemory: path.join(app.getPath('userData'), 'bot-aprendizaje.json'),
   mapDirs: [path.join(app.getPath('userData'), 'mapas'), path.join(__dirname, 'host-scripts', 'maps')],
   onState: (st) => send('host:state', st),

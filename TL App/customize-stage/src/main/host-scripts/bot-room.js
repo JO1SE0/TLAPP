@@ -20,7 +20,7 @@
   var ME = 1, HOST = 0, brain = new Bot.Brain(W, ME, OPT.mem || null), rival = null, tick = 0, seen = [], queue = 0, gx = 0, gy = 0;
   var key = new Float64Array(16), last = null, kicked = false, streak = 0, held = 0, rec = { g: 0, c: 0 }, savedAt = 0;
   var say = function (m, id) { try { room.sendAnnouncement(m, id == null ? null : id, 0xCDB0FF, 'normal', 1); } catch (e) { /* sin chat */ } };
-  var save = function (force) { var n = Date.now(); if (!force && n - savedAt < 15000) return; savedAt = n; if (brain.net.n > 300) BR.emit('learn', { mem: brain.net.save() }); };
+  var save = function (force) { var n = Date.now(); if (!force && n - savedAt < 15000) return; savedAt = n; if (brain.net.n > 300) BR.emit('learn', { mem: brain.save() }); };
 
   room.setCustomStadium(map); room.setScoreLimit(5); room.setTimeLimit(0); room.setTeamsLock(true);
   room.onRoomLink = function (u) { BR.emit('link', u); };
@@ -33,11 +33,12 @@
     say('Nivel ' + (auto ? 'que se adapta a vos' : NAMES[Bot.LEVELS[lv].id]) + '. Cambialo con !nivel facil, medio, dificil, pro, imbatible o auto.' + (brain.net.n > 900 ? ' Ya me acuerdo de cómo jugás.' : ''), rival);
   }
   room.onPlayerJoin = setup; room.onPlayerLeave = function () { save(true); setup(); };
-  room.onPositionsReset = function () { seen.length = 0; queue = 0; last = null; key.fill(0); brain.plan = null; brain.macro = null; brain.pend.length = 0; gx = gy = NaN; };
+  room.onPositionsReset = function () { seen.length = 0; queue = 0; last = null; key.fill(0); brain.plan = null; brain.macro = null; brain.pend.length = 0; brain.done.length = 0; brain.lastNote = -99; gx = gy = NaN; };
   room.onGameStart = room.onPositionsReset;
   room.onGameStop = function () { save(true); BR.emit('bot', { level: Bot.LEVELS[lv].id, rec: rec }); setTimeout(function () { if (rival != null && !room.getScores()) { room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame(); } }, 2500); };
   room.onPlayerBallKick = function (p) { if (p.id === rival) kicked = true; };
   room.onTeamGoal = function (t) {
+    brain.goal(t === 2);
     if (t === 2) { rec.g++; streak = streak < 0 ? streak - 1 : -1; } else { rec.c++; streak = streak > 0 ? streak + 1 : 1; }
     if (auto) { var was = lv; if (streak >= 1 && t === 1) lv = Math.min(Bot.LEVELS.length - 1, lv + 1); else if (streak <= -3) { lv = Math.max(0, lv - 1); } if (was !== lv) { streak = 0; say('Paso a ' + NAMES[Bot.LEVELS[lv].id] + '.'); } }
     save(false);
@@ -58,9 +59,9 @@
       if (a < W.pa * 1.25) brain.net.learn(last, 0, a < W.pa * 0.3 ? 0 : Bot.aim(ax * 100, ay * 100), kicked || (a > W.pa * 0.3 && a < (W.pa + W.pka) / 2) ? 1 : 0);
       kicked = false;
     }
-    last = s; seen.push(s); if (seen.length > 40) seen.shift();
+    last = s; seen.push(s); brain.note(s, tick); if (seen.length > 40) seen.shift();
     // Un rifle en marcha se termina cuadro por cuadro; recién después vuelve a pensar.
-    var L = Bot.LEVELS[lv], mk = brain.next(), fresh = mk < 0 && tick % L.every === 0; brain.rf = L.rf;
+    var L = Bot.LEVELS[lv], mk = brain.next(), fresh = mk < 0 && tick % L.every === 0; brain.rf = L.rf; brain.lag = Math.min(L.see, seen.length - 1);
     if (fresh) { var o = seen[Math.max(0, seen.length - 1 - L.see)]; brain.check(o, tick); queue = Math.random() < L.err ? Math.floor(Math.random() * 9) : brain.think(o, s, held); if (brain.macro) mk = queue; }
     var dir = (mk >= 0 ? mk : queue) & 15, kick = mk >= 0 ? mk >> 4 : queue >> 4 && tick % L.every < L.every - 1 ? 1 : 0; held = kick; if (mk >= 0) queue = dir; tick++;
     // La patada la resuelve el mismo simulador: misma distancia y misma fuerza que la de un jugador.
