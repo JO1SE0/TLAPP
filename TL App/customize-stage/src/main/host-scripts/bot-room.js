@@ -16,7 +16,18 @@
   for (var q = 0; q < texts.length && !W; q++) { try { map = texts[q]; W = Sim.load(JSON.parse(map)); if (W.goals.length < 2) W = null; } catch (e) { W = null; } }
   if (!W) throw new Error('No se pudo leer la cancha de x1');
 
-  var room = HBInit({ roomName: String(CFG.name || 'Entrenamiento'), playerName: 'Haxtral Bot', maxPlayers: 4, public: false, password: CFG.password || undefined, token: CFG.token || undefined });
+  /*
+   * La sala da un paso cada 50 ms. Acá se le pide que lo dé cada 8: avanza de a un cuadro, el bot
+   * reacciona como una persona y a vos las órdenes te llegan más parejas. Se toca sólo ese reloj,
+   * sólo mientras se crea esta sala; si no se puede, el bot juega igual con lo que haya.
+   */
+  function fine(make) {
+    var homes = [window], back = [], i; try { homes.push(HBInit.constructor('return window')()); } catch (e) { /* la página no deja */ }
+    try { var F = document.querySelectorAll('iframe'); for (i = 0; i < F.length; i++) { try { if (F[i].contentWindow.setInterval) homes.push(F[i].contentWindow); } catch (e) { /* de otro sitio (el captcha) */ } } } catch (e) { /* sin página */ }
+    homes.forEach(function (h) { if (!h || !h.setInterval || h.setInterval.hxFine) return; var old = h.setInterval, f = function (fn, ms) { var a = Array.prototype.slice.call(arguments); if (ms === 50) a[1] = 8; return old.apply(h, a); }; f.hxFine = true; try { h.setInterval = f; back.push(function () { h.setInterval = old; }); } catch (e) { /* no se deja tocar */ } });
+    try { return make(); } finally { setTimeout(function () { back.forEach(function (b) { b(); }); }, 3000); }
+  }
+  var room = fine(function () { return HBInit({ roomName: String(CFG.name || 'Entrenamiento'), playerName: 'Haxtral Bot', maxPlayers: 4, public: false, password: CFG.password || undefined, token: CFG.token || undefined }); });
   var ME = 1, HOST = 0, brain = new Bot.Brain(W, ME, null), rival = null, tick = 0, seen = [], queue = 0, gx = 0, gy = 0;
   var key = new Float64Array(16), last = null, kicked = false, streak = 0, held = 0, rec = { g: 0, c: 0 }, savedAt = 0;
   var say = function (m, id) { try { room.sendAnnouncement(m, id == null ? null : id, 0xCDB0FF, 'normal', 1); } catch (e) { /* sin chat */ } };
@@ -122,68 +133,71 @@
     clearTimeout(again); again = setTimeout(go, 400);
     say(on ? 'Práctica de rifles: atajá si podés. Para volver a jugar, !jugar.' : 'Volvemos a jugar.');
   }
-  function drillTick(s, p) {
+  function drillTick(s) {
     if (DR.wait > 0) { DR.wait--; return; }
     if (DR.shot) { // ya tiró: espera el gol o que se pase el tiempo
       if (!brain.macro && --DR.left <= 0) { DR.shot = false; DR.n++; DR.wait = 20; tally(); } return;
     }
     if (DR.set) { // ya están puestos y quietos: elige el rifle con lo que ve
-      DR.set = false; var M = brain.drill(p, DR.miss > 90 ? -1e9 : 300, 500, 0); if (!M) { DR.miss++; return; }
+      DR.set = false; var M = brain.drill(s, DR.miss > 90 ? -1e9 : 300, 500, 0); if (!M) { DR.miss++; return; }
       DR.miss = 0; DR.shot = true; DR.left = 130; brain.macro = M; return;
     }
     var R = W.pr + W.br, x = -280 + Math.random() * 540, a = (30 + Math.random() * 100) * Math.PI / 180, h = Math.random() < 0.5 ? 1 : -1, z = Float64Array.from(s);
     z[0] = -x; z[1] = h * (brain.top - W.br - Math.random() * 12); z[2] = z[3] = 0; z[8] = -(x - Math.cos(a) * (R + 1)); z[9] = z[1] - h * Math.sin(a) * (R + 1); z[10] = z[11] = 0;
     if (Math.hypot(z[4] - z[8], z[5] - z[9]) < 60) return; if (!brain.drill(z, DR.miss > 90 ? -1e9 : 300, 200, 0)) { DR.miss++; return; }
-    DR.set = true; DR.wait = LAG + 4; room.setDiscProperties(0, { x: z[0], y: z[1], xspeed: 0, yspeed: 0 }); room.setPlayerDiscProperties(HOST, { x: z[8], y: z[9], xspeed: 0, yspeed: 0 });
+    DR.set = true; DR.wait = 5; room.setDiscProperties(0, { x: z[0], y: z[1], xspeed: 0, yspeed: 0 }); room.setPlayerDiscProperties(HOST, { x: z[8], y: z[9], xspeed: 0, yspeed: 0 });
   }
   function tally() { if (DR.n % 10 === 0) say('Rifles: ' + DR.g + ' goles de ' + DR.n + '.'); }
   /*
-   * Las órdenes llegan tarde. HaxBall aplica lo que manda la sala 2 cuadros después, y al empuje
-   * de una ficha lo suma recién después de moverla: en total, lo que el bot decide ahora se ve
-   * 3 cuadros más adelante. Sin saberlo pateaba dos veces la misma pelota (salía con el doble
-   * de fuerza) y corría tarde. Acá lleva la cuenta de lo que ya mandó, calcula cómo va a estar
-   * la cancha cuando llegue la próxima orden, y decide sobre eso.
+   * Cómo maneja la sala el tiempo: HaxBall junta cuadros (3 cada 50 ms), avisa de cada uno y
+   * recién al terminar la tanda aplica, todo junto, lo que el script ordenó. Decidir adentro del
+   * aviso era manejar a ciegas: las órdenes llegaban tarde y se pisaban entre ellas (de ahí la
+   * patada doble y el temblor). Por eso:
+   *  - la sala avanza de a un cuadro (ver `fine`), como la pantalla de cualquiera;
+   *  - el bot decide cuando la tanda terminó, con la cancha exacta de ese momento, y lo que
+   *    ordena vale desde el cuadro siguiente. No hay nada que adivinar.
    *
-   * La patada suma siempre la misma fuerza que la de un jugador. Si estás cerca de la pelota va
-   * como un empujón, que no borra la que le hayas dado vos; si no, como la velocidad exacta, que
-   * en tu pantalla se ve más limpia.
+   * La patada se calcula sobre la velocidad real de la pelota: suma una vez la fuerza de un
+   * jugador, nunca más.
    */
-  var LAG = 2, votes = [0, 0, 0, 0, 0, 0], kicks = [], RING = 32, acc = new Float64Array(RING * 2), imp = new Float64Array(RING * 2), exact = new Uint8Array(RING), bx = 0, by = 0, raw = null, over = false;
-  function forget() { acc.fill(0); imp.fill(0); exact.fill(0); kicks.length = 0; raw = null; gx = gy = bx = by = NaN; }
-  function push(x, y) { if (x !== gx || y !== gy) { gx = x; gy = y; room.setPlayerDiscProperties(HOST, { xgravity: x / W.pd, ygravity: y / W.pd }); } }
-  function shove(x, y) { if (x !== bx || y !== by) { bx = x; by = y; try { room.setDiscProperties(0, { xgravity: x / W.bd, ygravity: y / W.bd }); } catch (e) { /* se fue la cancha */ } } }
-  /** Mide el atraso con sus propias patadas, por si HaxBall lo cambia. */
-  function clockLag(s) {
-    if (!raw || !kicks.length) return; var dx = s[2] / W.bd - raw[2], dy = s[3] / W.bd - raw[3], k, q, n;
-    for (k = 0; k < kicks.length; k++) { q = kicks[k]; n = tick - q.t - 1; if (n > 5) { kicks.splice(k--, 1); continue; } if (n >= 0 && Math.hypot(dx - q.x, dy - q.y) < 0.6) { votes[n]++; kicks.splice(k, 1); if (votes[n] > votes[LAG] + 2) { LAG = n; acc.fill(0); imp.fill(0); } break; } }
+  var queued = false, steps = 0, batch = 1, T = 0, thoughtAt = -99, before = null, over = false;
+  function forget() { before = null; gx = gy = 0; T += 200; thoughtAt = -99; }
+  /** Mueve la ficha como si apretara una tecla. HaxBall suma el empuje después de mover: la velocidad ya lleva el primero puesto. */
+  function press(x, y, vx, vy) { if (x !== gx || y !== gy) { gx = x; gy = y; room.setPlayerDiscProperties(HOST, { xspeed: vx + x, yspeed: vy + y, xgravity: x / W.pd, ygravity: y / W.pd }); } }
+  function look() {
+    var b = room.getDiscProperties(0), me = room.getPlayerDiscProperties(HOST), he = room.getPlayerDiscProperties(rival); if (!b || !me || !he) return null;
+    var s = new Float64Array(16); s[0] = b.x; s[1] = b.y; s[2] = b.xspeed; s[3] = b.yspeed; s[4] = he.x; s[5] = he.y; s[6] = he.xspeed; s[7] = he.yspeed; s[8] = me.x; s[9] = me.y; s[10] = me.xspeed; s[11] = me.yspeed; return s;
   }
   room.onGameTick = function () {
-    if (rival == null) return;
-    var b = room.getDiscProperties(0), me = room.getPlayerDiscProperties(HOST), he = room.getPlayerDiscProperties(rival); if (!b || !me || !he) return;
-    if (over) { push(0, 0); shove(0, 0); return; } // después de un gol, quieto hasta el saque
-    var s = new Float64Array(16), k = tick % RING * 2, N = LAG + 1, f, q, press = null; s[0] = b.x; s[1] = b.y; s[2] = b.xspeed; s[3] = b.yspeed; s[4] = he.x; s[5] = he.y; s[6] = he.xspeed; s[7] = he.yspeed; s[8] = me.x; s[9] = me.y; s[10] = me.xspeed; s[11] = me.yspeed;
-    clockLag(s); raw = Float64Array.from(s);
-    // Lo que mandó para este cuadro ya está sumado en las velocidades: se lo saca, así no cuenta dos veces.
-    s[2] -= imp[k]; s[3] -= imp[k + 1]; s[10] -= acc[k]; s[11] -= acc[k + 1];
-    // Qué tecla tenés apretada se deduce de cuánto aceleró tu ficha.
-    if (last) {
-      var ax = s[6] / W.pd - last[6], ay = s[7] / W.pd - last[7], a = Math.hypot(ax, ay), x1 = a > W.pa * 0.3 && a < (W.pa + W.pka) / 2;
-      if (a < W.pa * 1.25) { press = { d: a < W.pa * 0.3 ? 0 : Bot.aim(ax * 100, ay * 100), x: x1 }; if (!DR && tick % 3 === 0 && Math.hypot(s[2], s[3]) > 0) { brain.net.learn(last, 0, press.d, kicked || x1 ? 1 : 0); kicked = false; } }
-    }
-    var L = Bot.LEVELS[lv]; if (!press || L.keys) { if (press) brain.press(press.d, press.x); } else brain.press(-1);
-    last = s; seen.push(s); if (!DR) brain.note(s, tick); if (seen.length > 40) seen.shift();
-    // La cancha de acá a N cuadros, con lo que ya mandó y lo que estás apretando.
-    var p = Float64Array.from(s), W3 = brain.mix(), op = brain.M[W3.indexOf(Math.max(W3[0], W3[1], W3[2], W3[3]))], o = 0; p[12] = p[13] = brain.key && brain.key.x ? 1 : 0;
-    for (f = 0; f < N; f++) { q = (tick + f) % RING * 2; if (f % 3 === 0) o = brain.act(p, 0, op, f); p[2] += imp[q]; p[3] += imp[q + 1]; if (f === N - 1 && exact[q / 2]) { exact[q / 2] = 0; try { room.setDiscProperties(0, { xspeed: p[2], yspeed: p[3] }); } catch (e) { /* se fue la cancha */ } } p[10] += acc[q]; p[11] += acc[q + 1]; Sim.act(W, p, 0, o & 15, o >> 4); Sim.move(W, p); }
-    p[12] = p[13] = p[14] = p[15] = 0; acc[k] = acc[k + 1] = imp[k] = imp[k + 1] = 0; q = (tick + N) % RING * 2;
-    if (DR) { drillTick(s, p); if (!brain.macro) { acc[q] = acc[q + 1] = imp[q] = imp[q + 1] = 0; push(0, 0); shove(0, 0); tick++; return; } }
-    // Un rifle en marcha se termina cuadro por cuadro; recién después vuelve a pensar.
-    var mk = brain.next(p), fresh = mk < 0 && tick % L.every === 0; brain.rf = L.rf; brain.lag = L.see ? Math.min(L.see, seen.length - 1) + N : 0; brain.every = L.every;
-    if (fresh) { brain.check(seen[Math.max(0, seen.length - 1 - L.see)], tick); if (Math.random() < L.err) { queue = Math.floor(Math.random() * 9); brain.plan = null; jobId++; tips = []; /* un error a propósito no cuenta como jugada */ } else { brain.tips = tips.length ? tips : null; queue = brain.think(L.see ? seen[Math.max(0, seen.length - 1 - L.see)] : p, p, held); ask(p, L.every); } if (brain.macro) mk = queue; }
-    var dir = (mk >= 0 ? mk : queue) & 15, kick = mk >= 0 ? mk >> 4 : queue >> 4 && tick % L.every < L.every - 1 ? 1 : 0; held = kick; if (mk >= 0) queue = dir;
-    // La patada la resuelve el mismo simulador: misma distancia y misma fuerza que la de un jugador.
-    key.set(p.subarray(0, 12)); if (Sim.act(W, key, ME, dir, kick)) { imp[q] = key[2] - p[2]; imp[q + 1] = key[3] - p[3]; BR.emit('kick'); kicks.push({ t: tick, x: imp[q], y: imp[q + 1] }); } else imp[q] = imp[q + 1] = 0;
-    var m = key[15] ? W.pka : W.pa; acc[q] = Sim.DX[dir] * m; acc[q + 1] = Sim.DY[dir] * m; push(acc[q], acc[q + 1]); exact[q / 2] = (imp[q] || imp[q + 1]) && Math.hypot(p[0] - p[4], p[1] - p[5]) > 50 ? 1 : 0; if (exact[q / 2]) shove(0, 0); else shove(imp[q], imp[q + 1]); tick++;
+    if (rival == null) return; steps++; before = look(); // cómo estaba antes de este cuadro
+    if (!queued) { queued = true; Promise.resolve().then(turn); }
   };
+  function turn() {
+    var n = steps, s; queued = false; steps = 0; if (rival == null || !(s = look())) return; T += n; batch += (n - batch) * 0.02;
+    s[10] -= gx; s[11] -= gy; if (over) { press(0, 0, s[10], s[11]); return; } // después de un gol, quieto hasta el saque
+    // Qué tecla tenés apretada se deduce de cuánto aceleró tu ficha en el último cuadro.
+    var L = Bot.LEVELS[lv], key1 = null;
+    if (before) {
+      var ax = s[6] / W.pd - before[6], ay = s[7] / W.pd - before[7], a = Math.hypot(ax, ay), x1 = a > W.pa * 0.3 && a < (W.pa + W.pka) / 2;
+      if (a < W.pa * 1.25) { key1 = { d: a < W.pa * 0.3 ? 0 : Bot.aim(ax * 100, ay * 100), x: x1 }; if (!DR && T % 3 < n && Math.hypot(s[2], s[3]) > 0) { brain.net.learn(before, 0, key1.d, kicked || x1 ? 1 : 0); kicked = false; } }
+    }
+    if (!L.keys) brain.press(-1); else if (key1) brain.press(key1.d, key1.x);
+    seen.push({ t: T, s: s }); while (seen.length > 40) seen.shift(); if (!DR) brain.note(s, T);
+    if (DR) { drillTick(s); if (!brain.macro) { press(0, 0, s[10], s[11]); return; } }
+    // Los toques cuadro por cuadro (rifles) sólo salen si la sala avanza de a uno.
+    brain.rf = batch < 1.5 ? L.rf : 0; brain.every = Math.max(L.every, Math.round(batch));
+    var mk = brain.next(s), i; for (i = 1; i < n && mk >= 0; i++) mk = brain.next(s);
+    if (mk < 0 && T - thoughtAt >= brain.every) {
+      thoughtAt = T; var o = seen[0]; for (i = seen.length - 1; i >= 0; i--) if (seen[i].t <= T - L.see) { o = seen[i]; break; } if (!L.see) o = seen[seen.length - 1];
+      brain.lag = Math.min(L.see, T - o.t); brain.check(o.s, o.t);
+      if (Math.random() < L.err) { queue = Math.floor(Math.random() * 9); brain.plan = null; jobId++; tips = []; /* un error a propósito no cuenta como jugada */ }
+      else { brain.tips = tips.length ? tips : null; queue = brain.think(o.s, s, held); ask(s, brain.every); }
+      if (brain.macro) mk = queue;
+    }
+    var dir = (mk >= 0 ? mk : queue) & 15, kick = mk >= 0 ? mk >> 4 : queue >> 4 && T - thoughtAt < brain.every - 1 ? 1 : 0; held = kick; if (mk >= 0) queue = dir;
+    // La patada la resuelve el mismo simulador: misma distancia y misma fuerza que la de un jugador.
+    key.set(s.subarray(0, 12)); if (Sim.act(W, key, ME, dir, kick)) { try { room.setDiscProperties(0, { xspeed: key[2], yspeed: key[3] }); BR.emit('kick'); } catch (e) { /* se fue la cancha */ } }
+    var f = key[15] ? W.pka : W.pa; press(Sim.DX[dir] * f, Sim.DY[dir] * f, s[10], s[11]);
+  }
   BR.emit('ready', { size: 'bot' });
 })();

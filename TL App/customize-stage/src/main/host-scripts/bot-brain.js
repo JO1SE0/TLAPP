@@ -85,7 +85,7 @@
     this.gx = W.goals.reduce(function (a, g) { return Math.max(a, Math.abs(g.a[0])); }, 0); var g0 = W.goals[0]; this.gh = Math.abs(g0.a[1] - g0.b[1]) / 2;
     this.setNet(opt && opt.val !== undefined ? opt.val : Math.abs(this.gx - 370) < 25 ? VALUE : null); // aprendida en la cancha de x1
     this.near370 = Math.abs(this.gx - 374) < 8;
-    this.M = MODELS; this.key = null; this.lastKey = 0; this.pica = +(typeof process !== 'undefined' && process.env && process.env.PIC || 10); this.calm = +(typeof process !== 'undefined' && process.env && process.env.CALM || 3); this.br4 = +(typeof process !== 'undefined' && process.env && process.env.BR4 || 8);
+    this.M = MODELS; this.key = null; this.lastKey = 0; this.pica = 10; this.calm = 5; this.br4 = 8;
     this.vm = this.vnet ? opt && opt.vm != null ? opt.vm : 0.3 : 0; this.selfW = opt && opt.selfW != null ? opt.selfW : 1;
     this.useBase = !(opt && opt.noBase); this.useNet = !(opt && opt.noNet); this.pend = []; this.done = []; this.lastNote = -99; this.load(mem); this.tried = 0; this.thinks = 0; this.spent = 0; this.ax = 0; this.ay = 0; this.still = 0; this.shake = 0; this.macro = null; this.lag = opt && opt.lag || 0; this.every = opt && opt.every || 4; this.ideas = opt && opt.ideas != null ? opt.ideas : 120; this.budget = opt && opt.budget || 14; this.rf = opt && opt.rf != null ? opt.rf : 1;
     this.top = 170; var t = 1e9; W.P[0].forEach(function (p) { if (Math.abs(p[1]) > 0.9) t = Math.min(t, Math.abs(p[2])); }); if (t < 1e9) this.top = t;
@@ -563,7 +563,7 @@
     }
     this.plan = best; this.score = bv; return this.lastKey = this.act(s, this.me, best, 0);
   };
-  var HOLDK = +(typeof process !== 'undefined' && process.env && process.env.HK) || 4;
+  var HOLDK = 8;
   var MODELS = [MAN, HOLD, NET, SELF, PERSON];
   var WEIGHTS = [0.9, 0.8, 0.48, 1.05, 0.97, 0.28, 0.3, 9, 3, 0.5, 0.45, 1.8, 0.2];
   /* Reflejos de cada nivel: cada cuántos cuadros decide, con cuánto atraso ve y cada cuánto se equivoca. */
