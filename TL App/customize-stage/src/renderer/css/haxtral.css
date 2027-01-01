@@ -847,3 +847,6 @@ html:not(#_#_#_) #pv .hxmore .row:hover { background: none; }
 .hxmt__l span { background: none !important; display: flex; align-items: center; gap: 6px; } .hxmt__l span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: #a88bff; } .hxmt__l .is-a::before { background: #ffc46b; }
 .hxmt__no { margin: 0; font-size: 14px; color: var(--hx-t2, #d5cbe8); }
 html:not(#_#_#_#_) .undopill button { background: #5a2fc2 !important; color: #fff !important; border-radius: 8px; } html:not(#_#_#_#_) .undopill button * { color: inherit !important; }
+html:not(#_#_#_) #pv .hxmore .row__text { flex: 1 0 112px; } html:not(#_#_#_) #pv .hxmore .row__ctl { flex: 0 1 auto; min-width: 0; }
+html:not(#_#_#_) #pv .hxmore .row__val { min-width: 44px; width: auto; flex: none; }
+html:not(#_#_#_) #pv .hxmore .row__val + .btn:disabled { display: none; } html:not(#_#_#_) #pv .hxmore .row__val + .btn { padding: 0 8px; font-size: 12px; }
