@@ -15,7 +15,7 @@ function sala(level, mem) {
     setDiscProperties: (_i, v) => { s[2] = v.xspeed; s[3] = v.yspeed; }, setPlayerDiscProperties: (_id, v) => { grav.x = v.xgravity; grav.y = v.ygravity; calls.n++; amax = Math.max(amax, Math.hypot(v.xgravity, v.ygravity)); } };
   function reset() { s.fill(0); s[4] = -180; s[8] = 180; grav.x = grav.y = 0; }
   const w = { __TL_HOST: { bot: { level, people: mem ? { miclo: mem } : {} }, botMap: map }, TLHost: { emit: (t, d) => out.push([t, d]) } }; w.window = w; w.HBInit = () => room; w.setTimeout = (f) => f(); Object.assign(w, { Math, Date });
-  vm.createContext(w); for (const f of ['bot-sim.js', 'bot-base.js', 'bot-brain.js', 'bot-room.js']) vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), w);
+  vm.createContext(w); for (const f of ['bot-sim.js', 'bot-base.js', 'bot-value.js', 'bot-brain.js', 'bot-room.js']) vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), w);
   return { room, ps, out, said, s, g, calls, join: () => { ps.push({ id: 1, name: 'Miclo', team: 0 }); room.onPlayerJoin(ps[1]); }, max: () => ({ vmax, amax }),
     play: (ticks, think) => { let a = 0; for (let t = 0; t < ticks; t++) {
       if (t % 5 === 0) a = think(s); if (Sim.act(W, s, 0, a & 15, a >> 4 && t % 5 < 4 ? 1 : 0)) room.onPlayerBallKick(ps[1]);

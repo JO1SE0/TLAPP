@@ -55,12 +55,35 @@
       put(Q, m, [d.pos[0], d.pos[1], num(get(d, 'radius'), 10), num(get(d, 'bCoef'), 0.5), num(get(d, 'invMass'), 1)]);
     });
     W.P = P; W.S = S; W.V = V; W.Q = Q;
+    W.near = [grid(W, 0, W.br), grid(W, 1, W.pr)];
     return W;
   }
 
+  /*
+   * Mapa de «acá no hay nada cerca»: cuadrados de 16 donde un disco de radio `r` no puede tocar
+   * ninguna pared. Casi toda la cancha es así, y ahí no hace falta revisar cada línea.
+   */
+  var CELL = 16, GX = 60, GY = 40;
+  function grid(W, kind, r) {
+    var G = new Uint8Array(GX * GY), i, j, k, x, y, a, n, reach = r + CELL * 0.7072 + 0.01, hit, t, d, dx, dy, q;
+    for (i = 0; i < GX; i++) for (j = 0; j < GY; j++) {
+      x = (i - GX / 2 + 0.5) * CELL; y = (j - GY / 2 + 0.5) * CELL; hit = i === 0 || j === 0 || i === GX - 1 || j === GY - 1;
+      for (k = 0; k < W.P[kind].length && !hit; k++) { a = W.P[kind][k]; hit = a[2] - (a[0] * x + a[1] * y) + reach > 0; }
+      for (k = 0; k < W.Q[kind].length && !hit; k++) { a = W.Q[kind][k]; hit = Math.hypot(x - a[0], y - a[1]) < a[2] + reach; }
+      for (k = 0; k < W.V[kind].length && !hit; k++) { a = W.V[kind][k]; hit = Math.hypot(x - a[0], y - a[1]) < reach; }
+      for (k = 0; k < W.S[kind].length && !hit; k++) {
+        n = W.S[kind][k]; if (n.bias) { d = Math.abs(n.bias); } else d = 0;
+        if (n.arc) hit = Math.abs(Math.hypot(x - n.cx, y - n.cy) - n.r) < reach + d;
+        else { dx = n.x1 - n.x0; dy = n.y1 - n.y0; q = dx * dx + dy * dy || 1; t = Math.max(0, Math.min(1, ((x - n.x0) * dx + (y - n.y0) * dy) / q)); hit = Math.hypot(x - n.x0 - dx * t, y - n.y0 - dy * t) < reach + d; }
+      }
+      G[i * GY + j] = hit ? 1 : 0;
+    }
+    return G;
+  }
   /** Todo lo fijo de la cancha contra un disco que empieza en `i`. */
   function walls(W, s, i, r, bc, kind) {
     var a, n, k, x, y, d, l, v, L;
+    k = Math.floor(s[i] / CELL) + GX / 2; l = Math.floor(s[i + 1] / CELL) + GY / 2; if (k >= 0 && k < GX && l >= 0 && l < GY && !W.near[kind][k * GY + l]) return;
     L = W.Q[kind];
     for (k = 0; k < L.length; k++) { a = L[k]; x = s[i] - a[0]; y = s[i + 1] - a[1]; l = x * x + y * y; d = a[2] + r; if (l > 0 && l <= d * d) { l = Math.sqrt(l); x /= l; y /= l; d -= l; s[i] += x * d; s[i + 1] += y * d; v = x * s[i + 2] + y * s[i + 3]; if (v < 0) { v *= bc * a[3] + 1; s[i + 2] -= x * v; s[i + 3] -= y * v; } } }
     L = W.P[kind];

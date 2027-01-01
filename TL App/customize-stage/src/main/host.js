@@ -18,7 +18,7 @@ const skin = require('./host-skin');
 const HEADLESS = 'https://html5.haxball.com/headless';
 const BUILTIN = path.join(__dirname, 'host-scripts', 'room.js');
 /** El bot de entrenamiento: el simulador, el cerebro y la sala, en ese orden. */
-const BOT = ['bot-sim.js', 'bot-base.js', 'bot-brain.js', 'bot-room.js'].map((f) => path.join(__dirname, 'host-scripts', f));
+const BOT = ['bot-sim.js', 'bot-base.js', 'bot-value.js', 'bot-brain.js', 'bot-room.js'].map((f) => path.join(__dirname, 'host-scripts', f));
 const BOT_MAP = path.join(__dirname, 'host-scripts', 'maps', 'x1.hbs');
 const BOT_LEVELS = ['facil', 'medio', 'dificil', 'pro', 'imbatible', 'auto'];
 const MAX_SCRIPT = 512 * 1024;
@@ -129,7 +129,7 @@ function create(deps) {
   /** Lo que el bot aprendió: números y nada más. Lo que no tenga esa forma se descarta. */
   function botMem(raw) {
     const list = (v, n) => Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(x) && Math.abs(x) < 1000);
-    return raw && list(raw.a, 340) && list(raw.b, 200) && Number.isFinite(raw.n) ? { v: 1, n: raw.n, acc: Number(raw.acc) || 0, a: raw.a, b: raw.b, exp: plays(raw.exp), err: list(raw.err, 3) ? raw.err : undefined } : null;
+    return raw && list(raw.a, 340) && list(raw.b, 200) && Number.isFinite(raw.n) ? { v: 1, n: raw.n, acc: Number(raw.acc) || 0, a: raw.a, b: raw.b, exp: plays(raw.exp), err: list(raw.err, 3) ? raw.err : undefined, errI: Number(raw.errI) || undefined } : null;
   }
   /** Qué jugadas le funcionan contra vos: nombre corto → [qué tan bien, cuántas veces]. */
   function plays(raw) {
@@ -161,7 +161,10 @@ function create(deps) {
   }
 
   function readScript(c) {
-    if (c.bot) return BOT.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
+    if (c.bot) { // los ayudantes que piensan en otros núcleos necesitan el cerebro como texto
+      const src = BOT.map((f) => fs.readFileSync(f, 'utf8')), room = src.pop();
+      return [...src, `window.__HX_BRAIN = ${JSON.stringify(src.join('\n;\n'))};`, room].join('\n;\n');
+    }
     if (!c.customPath) return fs.readFileSync(BUILTIN, 'utf8');
     if (!/\.js$/i.test(c.customPath)) throw new Error('El script tiene que ser un archivo .js');
     const st = fs.statSync(c.customPath);
