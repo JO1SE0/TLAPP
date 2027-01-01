@@ -3306,6 +3306,8 @@ const hostSession = hostRoom.create({
   botMemory: path.join(app.getPath('userData'), 'bot-aprendizaje.json'),
   mapDirs: [path.join(app.getPath('userData'), 'mapas'), path.join(__dirname, 'host-scripts', 'maps')],
   onState: (st) => send('host:state', st),
+  // El bot empuja la pelota sin apretar la X, así que HaxBall no avisa su patada: la hace sonar la app.
+  onKick: (name) => { for (const [contents] of tabInfo) { try { if (!contents.isDestroyed()) contents.send('game:bot-kick', name); } catch { /* pestaña cerrada */ } } },
   onReplay: async (name, data) => {
     const dir = store.get().replays.folder;
     const safe = name.replace(/[^\w.\-]+/g, '_').replace(/^\.+/, '') || 'partido';

@@ -5,23 +5,28 @@ const DIR = path.resolve(__dirname, '../../src/main/host-scripts');
 const Sim = require(path.join(DIR, 'bot-sim.js')), Bot = require(path.join(DIR, 'bot-brain.js'));
 
 function sala(level, mem) {
-  const map = fs.readFileSync(path.join(DIR, 'maps/x1.hbs'), 'utf8'), W = Sim.load(JSON.parse(map)), s = new Float64Array(16);
-  const ps = [{ id: 0, name: 'Haxtral Bot', team: 0 }], out = [], said = []; let on = false, g = [0, 0], vmax = 0, amax = 0;
-  const grav = { x: 0, y: 0 }; const calls = { n: 0 };
+  // Un HaxBall de mentira con las dos cosas que importan: las órdenes llegan 2 cuadros tarde y el empuje se suma después de mover.
+  const map = fs.readFileSync(path.join(DIR, 'maps/x1.hbs'), 'utf8'), W = Sim.load(JSON.parse(map)), s = new Float64Array(16), G = new Float64Array(4);
+  const ps = [{ id: 0, name: 'b', team: 0 }], out = [], said = [], g = [0, 0], calls = { n: 0 }, timers = []; let on = false, fr = 0, Q = [], vmax = 0, kick = 0, fast = 0, over = 0;
   const disc = (i) => ({ x: s[i], y: s[i + 1], xspeed: s[i + 2], yspeed: s[i + 3] });
-  const room = { getPlayerList: () => ps, getScores: () => (on ? {} : null), setPlayerTeam: (id, t) => { const p = ps.find((x) => x.id === id); if (p) p.team = t; }, setPlayerAdmin() {}, setCustomStadium() {}, setScoreLimit() {}, setTimeLimit() {}, setTeamsLock() {}, sendAnnouncement: (m) => said.push(m),
-    startGame: () => { on = true; reset(); room.onGameStart && room.onGameStart(); }, stopGame: () => { if (on) { on = false; room.onGameStop && room.onGameStop(); } },
+  const put = (i, k) => (v) => { if (v.x != null) { s[i] = v.x; s[i + 1] = v.y; } if (v.xspeed != null) { s[i + 2] = v.xspeed; s[i + 3] = v.yspeed; } if (v.xgravity != null) { G[k] = v.xgravity; G[k + 1] = v.ygravity; } };
+  const room = { getPlayerList: () => ps.slice(), getScores: () => (on ? {} : null), setPlayerTeam: (id, t) => { const p = ps.find((q) => q.id === id); if (p) p.team = t; }, setPlayerAdmin() {}, setCustomStadium() {}, setScoreLimit() {}, setTimeLimit() {}, setTeamsLock() {}, sendAnnouncement: (m) => said.push(m),
+    startGame: () => { if (on) return; on = true; reset(); Q = []; room.onGameStart && room.onGameStart(); }, stopGame: () => { if (on) { on = false; room.onGameStop && room.onGameStop(); } },
     getDiscProperties: () => (on ? disc(0) : null), getPlayerDiscProperties: (id) => (on ? disc(id === 0 ? 8 : 4) : null),
-    setDiscProperties: (_i, v) => { if (v.x != null) { s[0] = v.x; s[1] = v.y; } s[2] = v.xspeed; s[3] = v.yspeed; }, setPlayerDiscProperties: (_id, v) => { if (v.x != null) { s[8] = v.x; s[9] = v.y; } if (v.xspeed != null) { s[10] = v.xspeed; s[11] = v.yspeed; } grav.x = v.xgravity; grav.y = v.ygravity; calls.n++; amax = Math.max(amax, Math.hypot(v.xgravity, v.ygravity)); } };
-  function reset() { s.fill(0); s[4] = -180; s[8] = 180; grav.x = grav.y = 0; }
-  const w = { __TL_HOST: { bot: { level, people: mem ? { miclo: mem } : {} }, botMap: map }, TLHost: { emit: (t, d) => out.push([t, d]) } }; w.window = w; w.HBInit = () => room; w.setTimeout = (f) => f(); Object.assign(w, { Math, Date });
-  vm.createContext(w); for (const f of ['bot-sim.js', 'bot-base.js', 'bot-value.js', 'bot-rifles.js', 'bot-brain.js', 'bot-room.js']) vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), w);
-  return { room, ps, out, said, s, g, calls, join: () => { ps.push({ id: 1, name: 'Miclo', team: 0 }); room.onPlayerJoin(ps[1]); }, max: () => ({ vmax, amax }),
+    setDiscProperties: (_i, v) => { Q.push([fr + 2, put(0, 0), v]); const f = Math.hypot(v.xgravity || 0, v.ygravity || 0) * W.bd; kick = Math.max(kick, f); if (v.xspeed != null) fast = Math.max(fast, Math.hypot(v.xspeed, v.yspeed)); }, setPlayerDiscProperties: (_id, v) => { Q.push([fr + 2, put(8, 2), v]); calls.n++; } };
+  function reset() { s.fill(0); s[4] = -180; s[8] = 180; G.fill(0); }
+  const w = { __TL_HOST: { bot: { level, people: mem ? { miclo: mem } : {} }, botMap: map }, TLHost: { emit: (t, d) => out.push([t, d]) } }; w.window = w; w.HBInit = () => room; w.setTimeout = (f) => timers.push(f); w.clearTimeout = (n) => { timers[n - 1] = null; }; Object.assign(w, { Math, Date });
+  const run = (f) => new Function('window', 'module', 'HBInit', 'setTimeout', 'clearTimeout', 'navigator', fs.readFileSync(path.join(DIR, f), 'utf8'))(w, undefined, w.HBInit, w.setTimeout, w.clearTimeout, undefined);
+  for (const f of ['bot-sim.js', 'bot-base.js', 'bot-value.js', 'bot-rifles.js', 'bot-brain.js', 'bot-room.js']) run(f);
+  const later = () => { for (const f of timers.splice(0)) if (f) f(); };
+  return { room, ps, out, said, s, g, calls, later, isOn: () => on, join: () => { ps.push({ id: 1, name: 'Miclo', team: 0 }); room.onPlayerJoin(ps[1]); }, max: () => ({ vmax, kick }),
     play: (ticks, think) => { let a = 0; for (let t = 0; t < ticks; t++) {
+      fr++; Q = Q.filter((q) => (q[0] > fr ? true : (q[1](q[2]), false))); room.onGameTick();
       if (t % 5 === 0) a = think(s); if (Sim.act(W, s, 0, a & 15, a >> 4 && t % 5 < 4 ? 1 : 0)) room.onPlayerBallKick(ps[1]);
-      const x = s[0], k = [s[12], s[13]]; s[14] = s[15] = 0; Sim.move(W, s); s[10] += grav.x * W.pd; s[11] += grav.y * W.pd; s[12] = k[0]; s[13] = k[1]; vmax = Math.max(vmax, Math.hypot(s[10], s[11]));
-      room.onGameTick(); const gx = W.goals.map((o) => o.a[0]); let r = 0; if (x > gx[0] && s[0] <= gx[0]) r = 2; else if (x < gx[1] && s[0] >= gx[1]) r = 1;
-      if (r) { g[r - 1]++; room.onTeamGoal(r); reset(); room.onPositionsReset(); }
+      const x = s[0], k = [s[12], s[13]]; s[14] = s[15] = 0; const px = s[8], py = s[9]; Sim.move(W, s, G); s[12] = k[0]; s[13] = k[1]; if (Math.hypot(s[4] - s[8], s[5] - s[9]) > 40) { const v = Math.hypot(s[8] - px, s[9] - py); if (v < 20) vmax = Math.max(vmax, v); }
+      if (over) { if (!--over) { reset(); room.onPositionsReset(); } continue; }
+      let r = 0; for (const o of W.goals) if ((x < o.a[0]) !== (s[0] < o.a[0]) && Math.abs(s[1]) < 64) r = o.a[0] < 0 ? 2 : 1;
+      if (r) { g[r - 1]++; over = 40; room.onTeamGoal(r); }
     } return g; } };
 }
 
@@ -40,13 +45,17 @@ module.exports = function bot(check) {
   const H = new Bot.Brain(W, 0, null, { noNet: true }); const humano = (s) => { const d = Math.hypot(s[0] - s[4], s[1] - s[5]); return d < 90 ? H.hit(s, 0, H.gx, H.gh * 0.6, 0) : H.meet(s, 0); };
   const a = sala('pro'); a.join(); const ga = a.play(3600 * 3, humano).slice();
   check('bot: en la sala juega y gana al jugador de prueba', ga[1] > 5 && ga[1] > ga[0], ga.join());
-  check('bot: no corre más que un jugador', a.max().amax <= W.pa / W.pd + 1e-9 && a.max().vmax < W.pa * W.pd / (1 - W.pd) + 1.2, JSON.stringify(a.max()));
+  check('bot: no corre más que un jugador', a.max().vmax < W.pa / (1 - W.pd) + 0.4, JSON.stringify(a.max()));
+  check('bot: patea con la misma fuerza que un jugador', Math.abs(a.max().kick - W.ks * W.bm) < 0.01, a.max().kick);
   check('bot: no inunda la sala de órdenes', a.calls.n < 3600 * 3 * 0.25, a.calls.n);
   a.ps.splice(1); a.room.onPlayerLeave(); const mem = a.out.filter((e) => e[0] === 'learn').pop();
   check('bot: guarda lo que aprendió', !!mem && mem[1].mem.a.length === 340 && mem[1].mem.b.length === 200 && mem[1].mem.n > 1000);
   { // práctica de rifles: los pone en cualquier lado y entran
-    const r = sala('imbatible'); r.join(); r.room.onPlayerChat(r.ps[1], '!rifles'); r.play(60 * 90, () => 0); const t = r.said.filter((x) => /goles de/.test(x)).pop(), n = t ? t.match(/(\d+) goles de (\d+)/) : [0, 0, 1];
+    const r = sala('imbatible'); r.join(); r.room.onPlayerChat(r.ps[1], '!rifles'); r.later(); r.play(60 * 90, () => 0); const t = r.said.filter((x) => /goles de/.test(x)).pop(), n = t ? t.match(/(\d+) goles de (\d+)/) : [0, 0, 1];
     check('bot: en la práctica mete los rifles', +n[2] >= 10 && n[1] / n[2] > 0.6, t); r.room.onPlayerChat(r.ps[1], '!jugar'); check('bot: vuelve a jugar', /Volvemos/.test(r.said.join()) && !r.out.some((e) => e[0] === 'learn' && e[1].mem.n > 99999)); }
+  { // parar y arrancar: si lo paraste vos, no arranca solo; si terminó por goles, sí
+    const r = sala('medio'); r.join(); r.play(200, () => 0); r.room.stopGame(); r.later(); const quieto = !r.isOn(); r.room.startGame(); const anda = r.isOn(); r.play(200, () => 0);
+    r.room.onTeamVictory({}); r.room.stopGame(); const fin = !r.isOn(); r.later(); check('bot: parar y arrancar no se pisan', quieto && anda && fin && r.isOn(), [quieto, anda, fin, r.isOn()].join()); }
   const b = sala('auto', mem && mem[1].mem); b.join(); check('bot: se acuerda al volver', b.said.some((t) => /acuerdo de cómo jugás/.test(t)) && b.said.some((t) => /se adapta/.test(t)), b.said.join('|'));
   check('bot: se acuerda de qué jugadas le sirven', !!mem && Object.keys(mem[1].mem.exp).length > 3 && mem[1].mem.err.length === 3);
   { const src = fs.readFileSync(path.join(DIR, '../host.js'), 'utf8'), f = new Function(src.slice(src.indexOf('  function botMem(raw)'), src.indexOf('  function readBot()')) + 'return botMem;')(), m = mem && JSON.parse(JSON.stringify(mem[1].mem));

@@ -8963,6 +8963,11 @@ function installTracking(view) {
     } catch (e) { /* una patada sin sonido adelantado suena igual al confirmarse */ }
   };
 
+  /* La patada del bot de entrenamiento. El aviso sale cuando la decide y se ve unos 3 cuadros después. */
+  view.__hxgBotKick = (name) => {
+    if (state.background || (state.view !== 'game' && state.view !== 'room') || !state.roomName || String(state.roomName).trim() !== String(name).trim()) return;
+    setTimeout(() => ownKickSound(), 45);
+  };
   view.__tvmKick = (player, room) => {
     // El motor habló: el parche de sonidos está puesto en este documento. Ver
     // `engineSaidGoal`.
@@ -15827,6 +15832,8 @@ function boot() {
    * La ventana se minimizó o volvió. Minimizada, la cancha baja a 60: ver
    * `frameBudgetMs()` y el comentario de `minimize` en main.js.
    */
+  ipcRenderer.on('game:bot-kick', (_e, name) => safe(() => { const d = gameDocument(), v = d && d.defaultView; if (v && v.__hxgBotKick) v.__hxgBotKick(name); }));
+
   ipcRenderer.on('game:minimized', (_e, minimizada) => {
     state.minimized = !!minimizada;
     refreshFrameBudget();

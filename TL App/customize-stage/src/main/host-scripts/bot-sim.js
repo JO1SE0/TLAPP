@@ -127,11 +127,13 @@
     var a = s[k + 1] ? W.pka : W.pa; s[i + 2] += DX[dir] * a; s[i + 3] += DY[dir] * a;
     return hit;
   }
-  function move(W, s) {
+  /** `g`, si viene, son empujes de fichas (pelota y azul): HaxBall los suma después de mover. */
+  function move(W, s, g) {
     var dr = s[13] ? W.pkd : W.pd, db = s[15] ? W.pkd : W.pd;
     s[0] += s[2]; s[1] += s[3]; s[2] *= W.bd; s[3] *= W.bd;
     s[4] += s[6]; s[5] += s[7]; s[6] *= dr; s[7] *= dr;
     s[8] += s[10]; s[9] += s[11]; s[10] *= db; s[11] *= db;
+    if (g) { s[2] += g[0] * W.bd; s[3] += g[1] * W.bd; s[10] += g[2] * db; s[11] += g[3] * db; }
     pair(s, 0, 4, W.br, W.pr, W.bb, W.pb, W.bm, W.pm); pair(s, 0, 8, W.br, W.pr, W.bb, W.pb, W.bm, W.pm); walls(W, s, 0, W.br, W.bb, 0);
     pair(s, 4, 8, W.pr, W.pr, W.pb, W.pb, W.pm, W.pm); walls(W, s, 4, W.pr, W.pb, 1); walls(W, s, 8, W.pr, W.pb, 1);
   }

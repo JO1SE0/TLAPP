@@ -193,7 +193,9 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 /* La cancha borrosa detrás de los paneles: una copia chiquita estirada (ver \`soften\`), que no obliga a recomponer la pantalla. */
 /* Una copia chica y borrosa detrás de cada panel, con el velo ya mezclado: el panel queda sin fondo propio. */
 .hxg-soft { display: none; }
-.hxg-soft.is-on { display: block; }
+.hxg-soft.is-on { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.tvm-noanim .hxg-soft.is-on { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hxg-soft.is-on { animation: none; } }
 .hxg-soft canvas { position: fixed; z-index: 0; pointer-events: none; }
 .aubg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .aubg canvas, .aubg__g, .aubg__s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
@@ -592,10 +594,12 @@ function soften(doc, box, on) {
   if (wrap.parentElement !== view) { wrap.classList.remove('is-on'); box.classList.remove('hxg-softon'); view.prepend(wrap); }
   if (e.softT) win.clearInterval(e.softT);
   let n = 0, size = '', spots = [], veil = '';
-  const shape = () => {
+  // Dónde va a quedar cada panel, sin mirar el movimiento de entrada: así el desenfoque entra junto con el menú y no después.
+  const still = (x) => { let l = 0, t = 0, q = x; while (q) { l += q.offsetLeft; t += q.offsetTop; q = q.offsetParent; } return { left: l, top: t, width: x.offsetWidth, height: x.offsetHeight }; };
+  const shape = (early) => {
     const kx = SOFT[0] / win.innerWidth, ky = SOFT[1] / win.innerHeight, next = [];
     for (const x of [...box.querySelectorAll(PANELS), ...doc.querySelectorAll('.chatbox-view-contents')]) {
-      const b = x.getBoundingClientRect(); if (b.width < 4 || b.height < 4) continue;
+      const b = early && box.contains(x) ? still(x) : x.getBoundingClientRect(); if (b.width < 4 || b.height < 4) continue;
       const cv = wrap.children[next.length] || wrap.appendChild(doc.createElement('canvas'));
       const w = Math.max(2, Math.round(b.width * kx)), v = Math.max(2, Math.round(b.height * ky));
       if (cv.width !== w || cv.height !== v) { cv.width = w; cv.height = v; }
@@ -609,14 +613,13 @@ function soften(doc, box, on) {
     if (!wrap.isConnected) { soften(doc, box, false); return; }
     let src = null; for (const x of doc.querySelectorAll('.game-state-view canvas')) if (x.width > 200 && x.offsetWidth && !wrap.contains(x) && (!src || x.width * x.height > src.width * src.height)) src = x;
     if (!src) return;
-    // El menú entra con un movimiento de un cuarto de segundo: la forma se toma cuando ya está quieto.
-    n++; if (n < 5) return;
-    const z = `${win.innerWidth}x${win.innerHeight}`, first = n === 5;
-    if (first || z !== size || n % 12 === 0) { size = z; if (first) veil = win.getComputedStyle(box.querySelector(':scope > h1') || box).backgroundColor; shape(); }
+    n++;
+    const z = `${win.innerWidth}x${win.innerHeight}`, first = !spots.length;
+    if (first || z !== size || n % 12 === 6) { size = z; if (first) veil = win.getComputedStyle(box.querySelector(':scope > h1') || box).backgroundColor; shape(n < 6); }
     mid.imageSmoothingQuality = 'low'; g.imageSmoothingQuality = 'low'; g.filter = 'blur(2.5px)';
     try { mid.drawImage(src, 0, 0, SOFT[0] * 2, SOFT[1] * 2); g.drawImage(e.softMid, -6, -4, SOFT[0] + 12, SOFT[1] + 8); } catch (x) { e.noSoft = true; soften(doc, box, true); return; }
     for (const s of spots) { s.g.drawImage(e.softSrc, s.x, s.y, s.w, s.h, 0, 0, s.cw, s.ch); if (s.veil) { s.g.fillStyle = veil; s.g.fillRect(0, 0, s.cw, s.ch); } }
-    if (first) { wrap.classList.add('is-on'); box.classList.add('hxg-softon'); }
+    if (first) { const c = win.getComputedStyle(box), q = still(box); wrap.style.transformOrigin = `${q.left + q.width / 2}px ${q.top + q.height / 2}px`; wrap.style.animation = `${c.animationName} ${c.animationDuration} ${c.animationTimingFunction} both`; wrap.classList.add('is-on'); box.classList.add('hxg-softon'); }
   };
   box.classList.remove('hxg-softon'); wrap.classList.remove('is-on');
   copy(); e.softT = win.setInterval(copy, 80);

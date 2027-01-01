@@ -89,7 +89,7 @@ function loadMaps(dirs, picked) {
 }
 
 function create(deps) {
-  const { BrowserWindow, ipcMain, onReplay, onState, mapDirs, botMemory, icon } = deps;
+  const { BrowserWindow, ipcMain, onKick, onReplay, onState, mapDirs, botMemory, icon } = deps;
   let win = null;
   let cfg = null;
   let state = { running: false, starting: false, size: '', link: '', players: 0, name: '', error: '', custom: false, bot: '' };
@@ -129,7 +129,7 @@ function create(deps) {
   /** Lo que el bot aprendió: números y nada más. Lo que no tenga esa forma se descarta. */
   function botMem(raw) {
     const list = (v, n) => Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(x) && Math.abs(x) < 1000);
-    return raw && list(raw.a, 340) && list(raw.b, 200) && Number.isFinite(raw.n) ? { v: 1, n: raw.n, acc: Number(raw.acc) || 0, a: raw.a, b: raw.b, exp: plays(raw.exp), err: list(raw.err, 3) ? raw.err : undefined, errI: Number(raw.errI) || undefined } : null;
+    return raw && list(raw.a, 340) && list(raw.b, 200) && Number.isFinite(raw.n) ? { v: 1, n: raw.n, acc: Number(raw.acc) || 0, a: raw.a, b: raw.b, exp: plays(raw.exp), err: list(raw.err, 3) ? raw.err : undefined, errI: Number(raw.errI) || undefined, errP: Number(raw.errP) || undefined } : null;
   }
   /** Qué jugadas le funcionan contra vos: nombre corto → [qué tan bien, cuántas veces]. */
   function plays(raw) {
@@ -182,6 +182,8 @@ function create(deps) {
       if (!cfg.token && win) { try { win.hide(); } catch { /* ya cerrada */ } }
     } else if (type === 'error' && typeof data === 'string') {
       set({ error: 'El script falló: ' + data.slice(0, 300), starting: false });
+    } else if (type === 'kick') {
+      if (cfg.bot && onKick) onKick(cfg.name);
     } else if (type === 'players' && data) {
       set({ players: Math.max(0, Math.min(99, Number(data.count) || 0)) });
     } else if (type === 'mode' && data && typeof data.mode === 'string') {
