@@ -794,6 +794,15 @@ function windowPalette() {
   return p.skipGame ? themes.palette('haxtral') : p;
 }
 
+/** Lo que se eligió para los paneles de la sala y el cuadro del ping (Personalización › Sala y ping). */
+function roomLook() {
+  const v = state.config.visual || {};
+  return {
+    borde: ['color', 'white', 'none'].includes(v.roomBorder) ? v.roomBorder : 'color', velo: clampNum(v.roomDark, 0, 0.8, 0.27), chat: !(Number(v.chatBg) >= 0),
+    box: !v.statsStyle || v.statsStyle === 'default', size: v.statsSize, graph: v.statsGraph, fps: v.statsFps !== false, pos: v.statsPos, hud: Math.min(1.4, Math.max(0.8, Number(state.config.appearance.hudScale) || 1))
+  };
+}
+
 /** Viste las ventanas que HaxBall tenga abiertas. Se llama al cambiar de pantalla y después de un clic. */
 function dressWindows(doc, opts) {
   if (!doc) return;
@@ -812,7 +821,7 @@ function applyGameTheme(doc) {
   if (!mount) return;
 
   const css = themes.gameCss(currentPalette(), { hudScale: state.config.appearance.hudScale, scoreboard: state.config.appearance.scoreboard, scoreboardScale: state.config.appearance.scoreboardScale, scoreboardPos: state.config.appearance.scoreboardPos })
-    + winUi.css(windowPalette());
+    + winUi.css(windowPalette(), roomLook());
   let style = doc.getElementById('tvm-theme');
   if (!css) {
     if (style) style.remove();
@@ -825,6 +834,7 @@ function applyGameTheme(doc) {
   }
   style.textContent = css;
   safe(winUi.tint, doc, windowPalette(), state.config.appearance.animations === false || state.config.appearance.auraBg === false);
+  safe(winUi.pingBox, doc, roomLook());
   safe(checkScoreboardBottom, doc);
 }
 

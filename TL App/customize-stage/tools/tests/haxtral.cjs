@@ -16,7 +16,7 @@ function loadMain(file) {
 module.exports = async function run(check, browser, { page, fixture, mock, tidy }) {
   // La configuración vieja pasa a la interfaz nueva una sola vez.
   const store = loadMain('store.js');
-  check('interfaz: Haxtral viene de fábrica', store.DEFAULTS.appearance.layout === 'haxtral' && store.DEFAULTS.appearance.sparks === false && store.DEFAULTS.version === 37);
+  check('interfaz: Haxtral viene de fábrica', store.DEFAULTS.appearance.layout === 'haxtral' && store.DEFAULTS.appearance.sparks === false && store.DEFAULTS.version === 39);
 
   const open = async (size) => {
     const p = await browser.newPage({ viewport: size || { width: 1280, height: 800 } });

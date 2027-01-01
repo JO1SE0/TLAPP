@@ -38,7 +38,13 @@ function win(css) {
   });
 }
 
-function css(p) {
+/**
+ * Lo que se elige de la sala (Personalización): `borde` color · white · none, `velo` 0 a 0.8,
+ * `chat` false si el chat tiene fondo propio, y el cuadro del ping.
+ */
+const ROOM = { borde: 'color', velo: 0.27, chat: true, box: true, size: 'min', graph: 'line', fps: true, pos: 'bl', hud: 1 };
+function css(p, opt) {
+  const o = Object.assign({}, ROOM, opt);
   const own = p && p.label === 'Haxtral';
   // El menú de la sala es siempre oscuro: con un tema claro las letras oscuras del tema no se veían.
   const c = own || (p && p.dark === false) ? S : { ink: p.bg, paper: p.text, panel: p.bg1, deep: p.bg, soft: p.panelTop, dim: p.dim, sub: p.dim, bad: S.bad, card: p.panel || p.bg1, inp: p.panelTop, inp2: p.accent2 || p.panelTop, on: p.accent, onx: p.bg, page: p.bg, glow: p.panelTop };
@@ -49,6 +55,14 @@ function css(p) {
   const t = aura.tint({ accent: p && p.accent, home: own });
   // Las ventanas de adentro del juego, con los mismos tonos que el menú de la sala.
   const D = { panel: t('#140d26'), paper: '#ffffff', ink: t('#160a30'), sub: t('#cfc6e2'), dim: t('#ada3c4'), soft: 'rgba(255, 255, 255, .1)', deep: 'rgba(0, 0, 0, .3)', bad: c.bad, line: t('#e2ceff', .13), on: t('#a98bff', .32), cta: `linear-gradient(100deg, ${t('#e3c4f6')}, ${t('#ab90ff')} 58%, ${t('#8f8cff')})` };
+  /*
+   * Todo flota: cada parte lleva apenas un velo y, si se quiere, un borde muy tenue que sólo se
+   * ve en dos esquinas y se apaga antes de cerrarse. Con partido el velo es un poco más firme.
+   */
+  const veil = `rgba(9, 5, 22, ${o.velo})`, veilLive = `rgba(9, 5, 22, ${Math.min(0.86, Math.max(o.velo, 0.05) * 1.6).toFixed(3)})`;
+  const LINE = o.borde === 'none' ? '' : o.borde === 'white' ? 'rgba(255, 255, 255, .26)' : t('#b296e0', 0.36);
+  const edge = (sel, col) => (LINE ? `${sel.split(',').map((x) => `${x.trim()}::before`).join(', ')} { content: ""; display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; width: auto; height: auto; margin: 0; border: 1.5px solid ${o.borde === 'white' ? LINE : col || LINE}; border-radius: inherit; background: none; pointer-events: none; -webkit-mask: radial-gradient(ellipse at 0 0, #000 12%, transparent 72%) 0 0 / 62% 72% no-repeat, radial-gradient(ellipse at 100% 100%, #000 12%, transparent 72%) 100% 100% / 62% 72% no-repeat; }` : '');
+  const HV = '.game-view:not(.replayer):not(.chat-bg-full)', h = (n) => `${Math.round(n * o.hud)}px`;
   const keys = `
 @keyframes hxgOpen { from { opacity: 0; transform: translateY(22px) scale(.96); } }
 @keyframes hxgDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -83,9 +97,10 @@ function css(p) {
 .tvm-noanim .hxg-stage *, .tvm-noanim .player-list-view, .tvm-noanim .hxg-art *, .tvm-noanim .dialog, .tvm-noanim .room-view > .container { animation-duration: .001s !important; animation-delay: 0s !important; }
 `;
   const small = `
-@media (max-width: 900px) { html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::after { display: none !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::before { margin: 0 !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg] { padding: 0 12px !important; } html:not(#_#_#_#_) .room-view > .container > .settings { gap: 5px !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div { padding: 0 5px 0 10px !important; gap: 7px !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div > .val { max-width: 90px !important; } html:not(#_#_#_#_) .room-view > .container > .controls button { padding: 0 15px !important; } }
-@media (max-width: 700px) { html:not(#_#_#_#_) .room-view > .container > .settings > div > .lbl { font-size: 12px !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div:nth-child(3) > .lbl { display: none !important; } html:not(#_#_#_#_) .room-view > .container .player-list-view .buttons button[data-hook="join-btn"] { font-size: 13px !important; padding: 0 4px !important; } }
-@media (max-height: 620px) { html:not(#_#_#_#_) .room-view > .container { height: calc(100% - 16px) !important; margin: 0 !important; grid-template-rows: 58px minmax(0, 1fr) auto !important; } html:not(#_#_#_#_) .hxg-logo { display: none !important; } html:not(#_#_#_#_) .room-view > .container > h1 { max-width: calc(100% - 340px) !important; } html:not(#_#_#_#_) .room-view > .container > .teams > .tools > button, html:not(#_#_#_#_) .room-view > .container > .teams > .tools .tvm-tools__row[data-team="all"] button.tvm-act { height: 34px !important; } html:not(#_#_#_#_) .room-view > .container > .teams > .tools, html:not(#_#_#_#_) .room-view > .container > .teams > .tools .tvm-tools__row { gap: 4px !important; } html:not(#_#_#_#_) .room-view > .container > .settings, html:not(#_#_#_#_) .room-view > .container > .controls { margin-top: 9px !important; } }
+html:not(#_#_#_#_) .room-view > .container > .settings > div:nth-child(3) > .lbl { display: none !important; } 
+@media (max-width: 1150px) { html:not(#_#_#_#_) .room-view > .container > .settings > div > .val { max-width: 120px !important; } html:not(#_#_#_#_) .room-view > .container .player-list-view .buttons button[data-hook="join-btn"] { font-size: 17px !important; } }
+@media (max-width: 900px) { html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::after { display: none !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::before { margin: 0 !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg] { padding: 0 11px !important; } html:not(#_#_#_#_) .room-view > .container > h1 { font-size: 23px !important; max-width: calc(100% - 180px) !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div > .lbl { display: none !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div { padding-left: 6px !important; } html:not(#_#_#_#_) .room-view > .container > .teams > .tools { gap: 0 !important; } html:not(#_#_#_#_) .room-view > .container > .controls button { padding: 0 18px !important; font-size: 15px !important; } html:not(#_#_#_#_) .hxg-logo { display: none !important; } }
+@media (max-height: 760px) { html:not(#_#_#_#_) .room-view > .container { gap: 12px !important; } html:not(#_#_#_#_) .room-view > .container:not(.room-low) { height: calc(100% - 20px) !important; } html:not(#_#_#_#_) .room-view > .container .player-list-view { height: calc(100% - 128px) !important; } html:not(#_#_#_#_) .room-view > .container > h1, html:not(#_#_#_#_) .room-view > .container > .header-btns { height: 52px !important; } }
 html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not(#_#_#_#_) body > div, html.tvm-over:not(#_#_#_#_) :is(.roomlist-view, .connecting-view, .disconnected-view, .room-password-view, .choose-nickname-view, .simple-dialog-view, .create-room-view, .view-wrapper) { background: transparent !important; }
 `;
   return keys + small + win(`
@@ -174,7 +189,12 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 .hxg-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; overflow: hidden; pointer-events: none; background: ${t('#05030c')}; }
 .hxg-live .hxg-stage { display: none; }
 /* Con partido, el menú va en su propia capa y sin sombra: abrirlo dibuja sólo la tarjeta y no la pantalla entera (medido: de 65 a 42 ms). */
-.room-view.hxg-live > .container { will-change: transform; box-shadow: none; outline: 1px solid rgba(255, 255, 255, .12); }
+.room-view.hxg-live > .container { will-change: transform; }
+/* La cancha borrosa detrás de los paneles: una copia chiquita estirada (ver \`soften\`), que no obliga a recomponer la pantalla. */
+/* Una copia chica y borrosa detrás de cada panel, con el velo ya mezclado: el panel queda sin fondo propio. */
+.hxg-soft { display: none; }
+.hxg-soft.is-on { display: block; }
+.hxg-soft canvas { position: fixed; z-index: 0; pointer-events: none; }
 .aubg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .aubg canvas, .aubg__g, .aubg__s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .aubg__g { opacity: .4; }
@@ -185,22 +205,31 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 .hxg-lobby > .bottom-section { z-index: 1; }
 .hxg-lobby > [data-hook="popups"] { z-index: 5; }
 .hxg-lobby .chatbox-view { opacity: 1; }
-.hxg-lobby .chatbox-view-contents { background-color: rgba(8, 4, 20, .82); }
 .hxg-lobby .chatbox-view-contents > .log .log-contents p { opacity: 1; }
 .hxg-lobby .chatbox-view-contents > .log .log-contents p.notice { color: #cdbfe6; }
 
 /* El logo flota arriba, en el medio. */
-.hxg-logo { position: absolute; left: 50%; top: -52px; z-index: 3; width: 118px; height: 104px; margin: 0 0 0 -59px; pointer-events: none; }
+.hxg-logo { position: absolute; left: 50%; top: -6px; z-index: 3; width: 84px; height: 74px; margin: 0 0 0 -42px; pointer-events: none; }
 .aulogo { position: relative; display: block; } .aulogo canvas { position: absolute; }
 .aufx { position: absolute; z-index: 0; pointer-events: none; }
 
-${R} { position: relative; z-index: 1; box-sizing: border-box; width: min(960px, calc(100% - 32px)); max-width: none; min-width: 0; height: min(600px, calc(100% - 78px)); min-height: 0; max-height: none; margin: 46px 0 0; padding: 0 18px 16px; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); grid-template-rows: 74px minmax(0, 1fr) auto; gap: 0 10px; flex: 0 1 auto; border: 0; border-radius: 22px; background: radial-gradient(34% 17% at 50% -3%, ${t('#ffdef6', 0.72)}, transparent 74%), radial-gradient(54% 32% at 50% -6%, ${t('#b274ff', 0.78)}, transparent 76%), radial-gradient(96% 62% at 50% -12%, ${t('#343ed6', 0.6)}, transparent 78%), ${t('#0d091a', 0.95)}; box-shadow: 0 34px 90px rgba(2, 0, 12, .6), inset 0 0 0 1px ${t('#e2ceff', 0.13)}; animation: hxgOpen .26s cubic-bezier(.2, .9, .25, 1) both; font-family: ${FONT}; }
-${R} > h1 { position: relative; grid-column: 1 / -1; grid-row: 1; align-self: center; justify-self: start; box-sizing: border-box; max-width: calc(50% - 74px); margin: 0; padding: 0 4px; border: 0; background: none; font: 400 27px/1.3 ${DELA}; letter-spacing: -.02em; word-spacing: .14em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffffff; }
-${R} > h1::before { display: none; }
+${R} { position: relative; z-index: 1; box-sizing: border-box; width: min(1090px, calc(100% - 32px)); max-width: none; min-width: 0; height: min(700px, calc(100% - 48px)); min-height: 0; max-height: none; margin: 0; padding: 0; overflow: visible; display: flex; flex-flow: row wrap; align-content: space-between; align-items: center; gap: 18px 22px; flex: 0 1 auto; border: 0; border-radius: 0; background: none; box-shadow: none; animation: hxgOpen .26s cubic-bezier(.2, .9, .25, 1) both; font-family: ${FONT}; }
+/* El menú deja libre lo que ocupan el chat y el ping de abajo. */
+${R}.room-low { height: min(700px, calc(100% - var(--hxg-low, 190px))); }
+${R}::before, ${R}::after { content: ""; flex: 0 0 100%; order: 2; height: 0; margin: -18px 0 0; }
+${R}::after { order: 4; }
+${R} > h1, ${R} > .header-btns, ${T} .player-list-view, ${T} > .tools, ${R} > .settings > div { position: relative; background: ${veil}; }
+.hxg-live > h1, .hxg-live > .header-btns, .hxg-live > .teams .player-list-view, .hxg-live > .teams > .tools, .hxg-live > .settings > div, .hxg-live > .controls { background: ${veilLive}; }
+${['h1','.header-btns','.teams .player-list-view','.teams > .tools','.settings > div','.controls'].map((x) => `${R}.hxg-live.hxg-softon > ${x}`).join(', ')} { background: none; }
+${edge(`${R} > h1, ${R} > .header-btns, ${T} .player-list-view.t-spec, ${T} > .tools, ${R} > .settings > div, .hxg-live > .controls`)}
+${edge(`${T} .player-list-view.t-red`, 'rgba(222, 138, 126, .46)')}
+${edge(`${T} .player-list-view.t-blue`, 'rgba(126, 158, 224, .46)')}
+${R} > h1 { order: 1; flex: 0 1 auto; box-sizing: border-box; height: 62px; max-width: calc(50% - 64px); margin: 0; padding: 0 26px 3px 22px; border: 0; border-radius: 18px; font: 400 30px/59px ${DELA}; letter-spacing: -.02em; word-spacing: .1em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffffff; text-shadow: 0 2px 16px rgba(4, 1, 14, .55); }
+.hxg-live > h1 { max-width: calc(100% - 420px); }
 
 /* Arriba a la derecha: grabar, link y salir. */
-${R} > .header-btns { position: static; grid-column: 1 / -1; grid-row: 1; justify-self: end; align-self: center; z-index: 2; display: flex; gap: 6px; margin: 0; }
-${R} > .header-btns button { position: static; box-sizing: border-box; flex: none; width: auto; min-width: 0; height: 38px; margin: 0; padding: 0 14px 0 11px; display: flex; align-items: center; justify-content: center; gap: 0; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .08); box-shadow: none; color: ${c.paper}; font-size: 0; line-height: 0; transform: none; overflow: hidden; cursor: pointer; transition: background-color .14s, transform .12s; }
+${R} > .header-btns { order: 1; top: auto; right: auto; box-sizing: border-box; height: 62px; margin: 0 0 0 auto; padding: 0 9px; z-index: 2; display: flex; align-items: center; gap: 4px; border-radius: 18px; }
+${R} > .header-btns button { position: static; box-sizing: border-box; flex: none; width: auto; min-width: 0; height: 42px; margin: 0; padding: 0 14px 0 11px; display: flex; align-items: center; justify-content: center; gap: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: ${c.paper}; font-size: 0; line-height: 0; transform: none; overflow: hidden; cursor: pointer; transition: background-color .14s, transform .12s; }
 ${R} > .header-btns button:hover:not(:disabled) { background: rgba(255, 255, 255, .17); transform: none; }
 ${R} > .header-btns button:active:not(:disabled), ${T} > .tools button:active:not(:disabled) { transform: scale(.96); }
 ${R} > .header-btns button > *, ${T} > .tools > button > *, ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act > * { display: none; }
@@ -220,45 +249,48 @@ ${R} > .header-btns [data-hook="rec-btn"].active { background: ${c.bad}; color: 
 ${R} > .header-btns [data-hook="leave-btn"] { color: #ffab9b; }
 ${R} > .header-btns [data-hook="leave-btn"]:hover:not(:disabled) { background: ${c.bad}; color: #ffffff; }
 
-/* Las herramientas a la izquierda: sólo el dibujo, y el nombre al pasar. */
-${T} { grid-column: 1 / -1; grid-row: 2; min-height: 0; display: flex; flex-direction: row; gap: 0; margin: 0; padding: 0; }
+/* Las tres columnas y las herramientas entran sueltas en la misma grilla que lo demás. */
+${T} { display: contents; }
 ${T} > .spacer { display: none; }
-${T} > .tools { position: static; flex: none; width: 42px; min-width: 0; height: auto; display: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; margin: 0 12px 0 0; padding: 0; background: none; overflow: visible; }
+/* Las herramientas: sólo el dibujo, sin fondo, y el nombre al pasar. */
+${T} > .tools { top: auto; right: auto; order: 6; flex: none; box-sizing: border-box; width: auto; min-width: 0; height: 50px; display: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0; margin: 0 0 0 -14px; padding: 0 5px; border-radius: 15px; overflow: visible; }
 ${R}.hxg-adm > .teams > .tools { display: flex; }
-.tvm-tools { position: static; display: block; width: auto; margin: 8px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
-.tvm-tools__row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 0; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.tvm-tools { position: static; display: block; width: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.tvm-tools__row { display: flex; flex-direction: row; align-items: center; gap: 2px; min-height: 0; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .tvm-tools__row[data-team="red"], .tvm-tools__row[data-team="blue"], .tvm-tools__row[data-team="spec"], .tvm-tools__head, .tvm-tools__row .tvm-tools__who { display: none; }
-${T} > .tools > button, ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act { position: relative; box-sizing: border-box; flex: none; width: 42px; min-width: 0; height: 42px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .08); box-shadow: none; color: ${c.paper}; font-size: 0; line-height: 0; transform: none; overflow: visible; cursor: pointer; transition: background-color .14s, color .14s, transform .12s; }
+${T} > .tools > button, ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act { position: relative; box-sizing: border-box; flex: none; width: 40px; min-width: 0; height: 40px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 11px; background: none; box-shadow: none; color: ${c.paper}; font-size: 0; line-height: 0; transform: none; overflow: visible; cursor: pointer; transition: background-color .14s, color .14s, transform .12s; }
 ${T} > .tools > button:hover:not(:disabled) { background: rgba(255, 255, 255, .17); transform: none; }
 ${T} > .tools [data-hxg]::before { width: 21px; height: 21px; margin: 0; }
-${T} > .tools [data-hxg]::after { position: absolute; left: 50px; top: 6px; z-index: 60; height: 30px; padding: 0 12px; border-radius: 9px; background: #faf7ff; color: #12091f; font: 600 14px/30px ${FONT}; opacity: 0; transform: translateX(-6px); pointer-events: none; transition: opacity .12s, transform .16s; }
-${T} > .tools [data-hxg]:hover::after, ${T} > .tools [data-hxg]:focus-visible::after { opacity: 1; transform: none; }
+${T} > .tools [data-hxg]::after { position: absolute; left: 50%; bottom: 48px; z-index: 60; height: 30px; padding: 0 12px; border-radius: 9px; background: #faf7ff; color: #12091f; font: 600 14px/30px ${FONT}; opacity: 0; transform: translate(-50%, 6px); pointer-events: none; transition: opacity .12s, transform .16s; }
+${T} > .tools [data-hxg]:hover::after, ${T} > .tools [data-hxg]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 ${T} > .tools > button.hxg-on { background: ${t('#cdb0ff')}; color: ${t('#160a30')}; }
 ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act { color: #ffab9b; }
 ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act:hover:not(:disabled), ${T} > .tools .tvm-tools__row[data-team="all"] button.tvm-act.is-armed { background: ${c.bad}; color: #ffffff; }
 ${T} > .tools button:disabled { opacity: .4; cursor: default; }
 
-/* Las tres columnas, unidas. */
-${T} .player-list-view { --c: ${t('#a89fbb')}; flex: 1 1 0; box-sizing: border-box; min-width: 0; min-height: 0; width: auto; height: auto; margin: 0; padding: 0; display: flex; flex-direction: column; border: 0; border-radius: 0; background: rgba(6, 3, 16, .62); }
-${T} .player-list-view.t-red { --c: #ff7a61; border-radius: 15px 0 0 15px; }
-${T} .player-list-view.t-blue { --c: #6ea0ff; border-radius: 0 15px 15px 0; }
-${T} .player-list-view.t-spec { border-left: 1px solid rgba(255, 255, 255, .1); border-right: 1px solid rgba(255, 255, 255, .1); }
+/* Las tres columnas, cada una suelta. */
+${T} .player-list-view { --c: ${t('#a89fbb')}; order: 3; flex: 1 1 30%; box-sizing: border-box; min-width: 0; min-height: 0; width: auto; height: calc(100% - 148px); margin: 0; padding: 8px 6px 6px; display: flex; flex-direction: column; border: 0; border-radius: 20px; overflow: hidden; }
+${T} .player-list-view.t-red { --c: #ffb7a5; }
+${T} .player-list-view.t-blue { --c: #b4ceff; }
+${T} .player-list-view.t-spec { flex: 0 1 26%; }
 ${T} .player-list-view .buttons { flex: none; display: flex; flex-direction: row; align-items: center; gap: 0; height: 54px; margin: 0; padding: 0 6px; border: 0; background: none; }
 ${T} .player-list-view .buttons button { box-sizing: border-box; height: 36px; margin: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; transform: none; cursor: pointer; transition: background-color .14s; }
 ${T} .player-list-view .buttons button:hover:not(:disabled) { background: rgba(255, 255, 255, .15); }
-${T} .player-list-view .buttons button[data-hook="join-btn"] { position: relative; flex: 1; order: 0; min-width: 0; padding: 0 9px; display: flex; align-items: center; justify-content: flex-start; font: 400 17px/1 ${DELA}; letter-spacing: -.01em; text-align: left; text-transform: none; text-shadow: none; color: #ffffff; white-space: nowrap; }
-${T} .player-list-view .buttons button[data-hook="join-btn"]::before { content: ""; position: absolute; left: 9px; bottom: -4px; width: 44px; height: 5px; border-radius: 4px; background: linear-gradient(90deg, var(--c), transparent); }
-${T} .player-list-view .buttons button[data-hook="join-btn"]::after { content: attr(data-n); margin-left: 9px; font: 700 14px/1 ${FONT}; color: ${c.sub}; }
+${T} .player-list-view .buttons button[data-hook="join-btn"] { position: relative; flex: 1; order: 0; min-width: 0; padding: 0 9px; display: flex; align-items: center; justify-content: flex-start; font: 400 21px/1.1 ${DELA}; letter-spacing: -.01em; text-align: left; text-transform: none; text-shadow: 0 1px 10px rgba(4, 1, 14, .55); color: var(--c); white-space: nowrap; }
+${T} .player-list-view.t-spec .buttons button[data-hook="join-btn"] { color: #ffffff; }
+${T} .player-list-view .buttons button[data-hook="join-btn"]::before { display: none; }
+${T} .player-list-view .buttons button[data-hook="join-btn"]::after { content: attr(data-n); margin-left: 9px; font: 700 15px/1 ${FONT}; color: ${c.sub}; }
 ${T} .player-list-view .buttons button:not([data-hook="join-btn"]) { flex: none; order: 1; width: 36px; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 0; font-size: 0; line-height: 0; color: ${c.sub}; --ico: ${mask(I.eye)}; }
 ${T} .player-list-view .buttons button:not([data-hook="join-btn"])::before { content: ""; width: 19px; height: 19px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; }
 ${T} .player-list-view .buttons button:not([data-hook="join-btn"]) > * { display: none; }
 ${T} .player-list-view.t-spec .buttons button:not([data-hook="join-btn"]) { display: none; }
-${T} .player-list-view .buttons button:disabled { opacity: .7; cursor: default; }
+${T} .player-list-view .buttons button:disabled { opacity: .88; cursor: default; }
 ${T} .player-list-view .list { flex: 1; box-sizing: border-box; width: auto; height: auto; min-height: 0; margin: 0; padding: 4px 7px 7px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden auto; }
-.room-view .player-list-item { box-sizing: border-box; width: auto; max-width: 100%; min-height: 34px; margin: 0 0 2px; padding: 0 9px; display: flex; align-items: center; border: 0; border-radius: 9px; font: 600 15px/1.2 ${FONT}; color: ${c.paper}; animation: hxgUp .26s cubic-bezier(.2, .9, .25, 1) backwards; }
+.room-view .player-list-item { box-sizing: border-box; width: auto; max-width: 100%; min-height: 38px; margin: 0 0 6px; padding: 0 11px; display: flex; align-items: center; border: 0; border-radius: 11px; font: 650 16px/1.2 ${FONT}; color: ${c.paper}; text-shadow: 0 1px 6px rgba(4, 1, 14, .65); animation: hxgUp .26s cubic-bezier(.2, .9, .25, 1) backwards; }
 /* Las filas con decoración miden lo que mide el nombre: así el dibujo no se estira. */
-.room-view .player-list-item.tvm-peer-row { width: fit-content; margin: 2px 0 4px; }
-.room-view .player-list-item:not(.tvm-peer-row) { background: none; box-shadow: none; }
+.room-view .player-list-item.tvm-peer-row { width: fit-content; margin: 0 0 6px; text-shadow: none; }
+/* Cada jugador en su fila: un fondo apenas visible y una línea fina, para que los nombres no floten sueltos. */
+.room-view .player-list-item:not(.tvm-peer-row) { background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .075); }
 .room-view .player-list-item:not(.tvm-peer-row):hover { background: rgba(255, 255, 255, .12); }
 .room-view .player-list-item [data-hook="name"] { flex: 1 1 auto; min-width: 0; }
 .room-view .player-list-item:not(.tvm-peer-row):not(.admin) [data-hook="name"] { color: #ffffff; }
@@ -272,26 +304,64 @@ ${T} .player-list-view .list { flex: 1; box-sizing: border-box; width: auto; hei
 .room-view .tvm-pa button.tvm-act--danger:hover:not(:disabled), .room-view .tvm-pa button.tvm-act.is-armed { background: ${c.bad}; color: #ffffff; }
 
 /* Abajo, en un renglón: tiempo, goles, estadio y Empezar. */
-${R} > .settings { grid-column: 2; grid-row: 3; box-sizing: border-box; min-width: 0; width: auto; margin: 14px 0 0; padding: 0; display: flex; flex-direction: row; align-items: center; gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; }
-${R} > .settings > div { box-sizing: border-box; flex: 0 1 auto; width: auto; min-width: 0; height: 48px; margin: 0; padding: 0 6px 0 16px; display: flex; align-items: center; gap: 11px; border-radius: 14px; background: rgba(6, 3, 16, .62); text-align: left; }
+${R} > .settings { order: 5; box-sizing: border-box; min-width: 0; width: auto; height: 50px; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: center; gap: 8px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+${R} > .settings > div { box-sizing: border-box; flex: 0 1 auto; width: auto; min-width: 0; height: 50px; margin: 0; padding: 0 7px 0 16px; display: flex; align-items: center; gap: 10px; border-radius: 15px; text-align: left; }
 ${R} > .settings > div:nth-child(n + 4) { display: none; }
-${R} > .settings > div > .lbl { flex: none; width: auto; margin: 0; padding: 0; font: 600 14px ${FONT}; color: ${c.sub}; }
-${R} > .settings > div > .val { flex: 0 1 auto; max-width: 190px; min-width: 0; width: auto; margin: 0; padding: 0 10px 0 0; display: block; font: 700 16px/1.3 ${FONT}; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+${R} > .settings > div > .lbl { flex: none; width: auto; margin: 0; padding: 0; font: 600 15px ${FONT}; color: ${t('#d0c5e6')}; }
+${R} > .settings > div > .val { flex: 0 1 auto; max-width: 128px; min-width: 0; width: auto; margin: 0; padding: 0 10px 0 0; display: block; font: 700 16px/1.3 ${FONT}; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${R} > .settings select { box-sizing: border-box; flex: none; min-width: 0; width: 56px; height: 36px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .1); box-shadow: none; color: #ffffff; font: 800 17px ${FONT}; -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; cursor: pointer; transition: background-color .14s; }
 ${R} > .settings select option { background: ${t('#181029')}; color: #ffffff; }
 ${R} > .settings select:hover:not(:disabled), ${R} > .settings button:hover:not(:disabled) { background: rgba(255, 255, 255, .2); }
 ${R} > .settings select:disabled { background: none; cursor: default; opacity: 1; }
 ${R} > .settings button { box-sizing: border-box; flex: none; width: auto; height: 36px; margin: 0; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .1); box-shadow: none; color: ${c.paper}; font: 700 14px ${FONT}; transition: background-color .14s; }
-${R} > .controls { grid-column: 3; grid-row: 3; box-sizing: border-box; display: flex; justify-content: center; gap: 8px; width: auto; margin: 14px 0 0; padding: 0; }
+${R} > .controls { order: 7; box-sizing: border-box; display: flex; flex-direction: row-reverse; justify-content: flex-start; align-items: center; gap: 8px; width: auto; margin: 0 0 0 auto; padding: 0; }
 ${R}:not(.hxg-adm) > .controls { display: none; }
 .room-view:not(.admin) > .container .admin-only, .room-view:not(.admin):not(#_) > .container > .teams .player-list-view .buttons > button.admin-only { display: none; }
 .game-view.replayer .room-view > .container > .header-btns { display: none; }
-${R} > .controls button { flex: none; width: auto; height: 48px; margin: 0; padding: 0 24px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .1); box-shadow: none; color: ${c.paper}; font: 800 15px ${UNB}; letter-spacing: -.02em; transform: none; filter: none; transition: transform .12s, filter .14s; }
+${R} > .controls button { flex: none; width: auto; height: 52px; margin: 0; padding: 0 20px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 16px; background: none; box-shadow: none; color: ${c.paper}; font: 700 16px ${FONT}; letter-spacing: 0; transform: none; filter: none; transition: transform .12s, filter .14s; }
 ${R} > .controls button[hidden] { display: none; }
+${R} > .controls button > i { display: none; }
+${R} > .controls button:not([data-hook="start-btn"]):not([data-hook="stop-btn"]):hover:not(:disabled) { background: rgba(255, 255, 255, .14); }
+${R} > .controls button[data-hook="start-btn"], ${R} > .controls button[data-hook="stop-btn"] { padding: 0 38px; font: 400 19px/1 ${DELA}; }
 ${R} > .controls button[data-hook="start-btn"] { background: linear-gradient(100deg, ${t('#e3c4f6')}, ${t('#ab90ff')} 58%, ${t('#8f8cff')}); color: ${t('#160a30')}; }
 ${R} > .controls button[data-hook="stop-btn"] { background: ${c.bad}; color: #ffffff; }
+/* Con partido, Pausar y Parar van juntos en su propio panel. */
+${R}.hxg-live > .controls { position: relative; height: 50px; padding: 0 5px; border-radius: 15px; gap: 2px; }
+${R}.hxg-live > .controls button { height: 40px; padding: 0 16px; border-radius: 11px; }
+${R}.hxg-live > .controls button[data-hook="stop-btn"] { padding: 0 26px; font-size: 17px; }
 ${R} > .controls button:hover:not(:disabled) { filter: brightness(1.08); }
 ${R} > .controls button:active:not(:disabled) { transform: scale(.97); }
+
+/* ── Con la sala abierta y jugando: chat, botones de arriba y ping, con el mismo velo ── */
+${HV} .chatbox-view { width: min(740px, 60vw); bottom: 12px; }
+${HV} .chatbox-view-contents > .drag { top: 2px; }
+${o.chat ? `${HV} .chatbox-view-contents { background: ${veilLive}; }` : ''}
+${HV} .chatbox-view-contents { box-sizing: border-box; padding: 3px 12px 6px; border: 0; border-radius: 16px; box-shadow: none; font-family: ${FONT}; }
+${edge(`${HV} .chatbox-view-contents`)}
+${HV} .chatbox-view-contents > .log .log-contents p { text-shadow: 0 1px 4px rgba(4, 1, 14, .8); }
+${HV} .chatbox-view-contents > .input { position: relative; height: 25px; margin: 2px 0 0; padding: 0 5px 0 0; border-radius: 11px; background: rgba(255, 255, 255, .1); }
+${HV} .chatbox-view-contents > .input:focus-within { background: rgba(255, 255, 255, .19); }
+${HV} .chatbox-view-contents > .input input[type="text"], ${HV} .chatbox-view-contents > .input input[type="text"]:focus { height: 100%; padding: 0 12px; border: 0; border-radius: 11px; background: none; box-shadow: none; outline: 0; color: #ffffff; }
+${HV} .chatbox-view-contents > .input button { background: none; box-shadow: none; border: 0; }
+${HV} .chatbox-view-contents > .input .tvm-chatbtn { padding: 3px 7px; border-radius: 7px; }
+${HV} .chatbox-view-contents > .input .tvm-chatbtn:hover { background: rgba(255, 255, 255, .15); }
+${HV} .stats-view-container + .chatbox-view + .bottom-spacer { display: none; }
+.game-view > .buttons { top: ${h(14)}; right: ${h(14)}; height: auto; padding: 0; gap: ${h(8)}; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.game-view > .buttons button { position: relative; min-width: ${h(44)}; height: ${h(40)}; padding: 0 ${h(12)}; border: 0; border-radius: ${h(13)}; background: ${veilLive}; box-shadow: none; color: #ffffff; transition: background-color .14s; }
+.game-view > .buttons button[data-hook="settings"], .game-view > .buttons button[data-hook="sound-btn"] { padding: 0; }
+.game-view > .buttons button:hover:not(:disabled) { background: rgba(74, 52, 128, .86); border: 0; }
+${edge('.game-view > .buttons button')}
+.stats-view > p, .stats-view > div:not(.hxg-ping) { display: none; }
+${HV} .stats-view-container { position: fixed; ${{ bl: 'left: 14px; bottom: 12px', br: 'right: 14px; bottom: 12px', tl: 'left: 14px; top: 14px' }[o.pos] || 'left: 14px; bottom: 12px'}; z-index: 2; margin: 0; pointer-events: none; }
+.stats-view { position: relative; box-sizing: border-box; width: auto; margin: 0; line-height: 1.2; font-size: ${{ min: 13, chico: 15, medio: 18 }[o.size] || 13}px; }
+${o.box ? `${HV} .stats-view { padding: .5em .75em .55em; border: 0; border-radius: 13px; background: ${veilLive}; text-shadow: 0 1px 4px rgba(4, 1, 14, .8); }\n${edge(`${HV} .stats-view`)}` : ''}
+.hxg-ping { position: relative; display: block; font-family: ${FONT}; font-variant-numeric: tabular-nums; color: #ffffff; }
+.hxg-ping > span { display: flex; align-items: baseline; gap: .3em; }
+.hxg-ping b { font: ${o.size === 'min' ? `750 1.2em/1.1 ${FONT}` : `400 1.6em/1.1 ${DELA}`}; }
+.hxg-ping em, .hxg-ping u { font-style: normal; text-decoration: none; font-weight: 600; font-size: .88em; color: #d8cdea; }
+.hxg-ping u { display: ${o.fps ? 'inline' : 'none'}; margin-left: auto; padding-left: .9em; }
+.hxg-ping u strong { font-weight: 750; color: #ffffff; }
+.hxg-ping canvas { display: ${o.graph === 'none' ? 'none' : 'block'}; width: 9.2em; height: 1.7em; margin-top: .35em; }
 
 /* Todo lo que HaxBall muestra antes de estar en la sala flota sobre la lista de Salas. */
 `);
@@ -497,7 +567,90 @@ function goalStop(doc) {
 }
 
 /** El fondo del menú de la sala. Con el partido en juego el logo queda quieto: ahí manda la cancha. */
+/*
+ * La cancha borrosa detrás del menú en pleno partido. Un desenfoque de verdad (backdrop-filter) obliga
+ * a recalcular media pantalla en cada cuadro del juego. Esto es una copia de 240 px de ancho, veinte
+ * veces por segundo y sólo con el menú abierto, estirada y recortada a la forma de los paneles.
+ */
+const SOFT = [240, 135];
+const PANELS = ':scope > h1, :scope > .header-btns, :scope > .teams .player-list-view, :scope > .teams > .tools, :scope > .settings > div, :scope > .controls';
+function soften(doc, box, on) {
+  const e = engine(doc), win = doc.defaultView;
+  if (!on || e.noSoft) {
+    if (e.softT) { win.clearInterval(e.softT); e.softT = 0; }
+    if (e.soft) { e.soft.remove(); e.soft = null; }
+    if (box) box.classList.remove('hxg-softon');
+    return;
+  }
+  if (!e.soft) { e.soft = doc.createElement('div'); e.soft.className = 'hxg-soft'; e.soft.setAttribute('aria-hidden', 'true'); }
+  const view = box.parentElement, wrap = e.soft;
+  if (!e.softSrc) { e.softSrc = doc.createElement('canvas'); [e.softSrc.width, e.softSrc.height] = SOFT; }
+  const g = e.softSrc.getContext('2d', { alpha: false });
+  // Se achica en dos pasos sin suavizado caro: pedirle a la cancha entera una reducción fina en cada copia se nota en los FPS.
+  if (!e.softMid) { e.softMid = doc.createElement('canvas'); e.softMid.width = SOFT[0] * 2; e.softMid.height = SOFT[1] * 2; }
+  const mid = e.softMid.getContext('2d', { alpha: false });
+  if (wrap.parentElement !== view) { wrap.classList.remove('is-on'); box.classList.remove('hxg-softon'); view.prepend(wrap); }
+  if (e.softT) win.clearInterval(e.softT);
+  let n = 0, size = '', spots = [], veil = '';
+  const shape = () => {
+    const kx = SOFT[0] / win.innerWidth, ky = SOFT[1] / win.innerHeight, next = [];
+    for (const x of [...box.querySelectorAll(PANELS), ...doc.querySelectorAll('.chatbox-view-contents')]) {
+      const b = x.getBoundingClientRect(); if (b.width < 4 || b.height < 4) continue;
+      const cv = wrap.children[next.length] || wrap.appendChild(doc.createElement('canvas'));
+      const w = Math.max(2, Math.round(b.width * kx)), v = Math.max(2, Math.round(b.height * ky));
+      if (cv.width !== w || cv.height !== v) { cv.width = w; cv.height = v; }
+      cv.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;border-radius:${win.getComputedStyle(x).borderTopLeftRadius}`;
+      next.push({ g: cv.getContext('2d', { alpha: false }), x: b.left * kx, y: b.top * ky, w: b.width * kx, h: b.height * ky, cw: w, ch: v, veil: box.contains(x) });
+    }
+    while (wrap.children.length > next.length) wrap.lastChild.remove();
+    spots = next;
+  };
+  const copy = () => {
+    if (!wrap.isConnected) { soften(doc, box, false); return; }
+    let src = null; for (const x of doc.querySelectorAll('.game-state-view canvas')) if (x.width > 200 && x.offsetWidth && !wrap.contains(x) && (!src || x.width * x.height > src.width * src.height)) src = x;
+    if (!src) return;
+    // El menú entra con un movimiento de un cuarto de segundo: la forma se toma cuando ya está quieto.
+    n++; if (n < 5) return;
+    const z = `${win.innerWidth}x${win.innerHeight}`, first = n === 5;
+    if (first || z !== size || n % 12 === 0) { size = z; if (first) veil = win.getComputedStyle(box.querySelector(':scope > h1') || box).backgroundColor; shape(); }
+    mid.imageSmoothingQuality = 'low'; g.imageSmoothingQuality = 'low'; g.filter = 'blur(2.5px)';
+    try { mid.drawImage(src, 0, 0, SOFT[0] * 2, SOFT[1] * 2); g.drawImage(e.softMid, -6, -4, SOFT[0] + 12, SOFT[1] + 8); } catch (x) { e.noSoft = true; soften(doc, box, true); return; }
+    for (const s of spots) { s.g.drawImage(e.softSrc, s.x, s.y, s.w, s.h, 0, 0, s.cw, s.ch); if (s.veil) { s.g.fillStyle = veil; s.g.fillRect(0, 0, s.cw, s.ch); } }
+    if (first) { wrap.classList.add('is-on'); box.classList.add('hxg-softon'); }
+  };
+  box.classList.remove('hxg-softon'); wrap.classList.remove('is-on');
+  copy(); e.softT = win.setInterval(copy, 80);
+}
+
+/**
+ * El cuadro del ping. HaxBall ya escribe el ping y los FPS (los FPS, una vez por segundo): esto sólo
+ * escucha cuando los escribe y los acomoda, así que entre medio no corre nada.
+ */
+function pingBox(doc, opt) {
+  const e = engine(doc); if (opt) e.look = opt;
+  const o = Object.assign({}, ROOM, e.look), host = doc.querySelector('.stats-view'); if (!host) return;
+  let k = host._hx;
+  if (!k) {
+    const el = doc.createElement('div'); el.className = 'hxg-ping'; el.innerHTML = '<span><b>–</b><em>ms</em><u><strong>–</strong> FPS</u></span><canvas width="184" height="34"></canvas>'; host.append(el);
+    const pp = host.querySelector('[data-hook="ping"]'), pf = host.querySelector('[data-hook="fps"]'), b = el.querySelector('b'), f = el.querySelector('strong'), cv = el.querySelector('canvas');
+    k = host._hx = { list: [], o };
+    k.draw = () => {
+      if (k.o.graph === 'none') return;
+      const g = cv.getContext('2d'), W = 184, H = 34, L = k.list, col = (v) => (v < 80 ? '#7fe0a3' : v < 150 ? '#ffd35c' : '#ff8a73'), top = Math.max(120, ...L), y = (v) => H - 3 - Math.min(1, v / top) * (H - 7);
+      g.clearRect(0, 0, W, H); if (!L.length) return;
+      if (k.o.graph === 'bars') { L.forEach((v, i) => { const x = W - (L.length - i) * 6; g.fillStyle = col(v); g.fillRect(x, y(v), 4, H - y(v)); }); return; }
+      g.beginPath(); L.forEach((v, i) => g.lineTo(W - 2 - (L.length - 1 - i) * 6, y(v))); g.lineWidth = 3; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = col(L[L.length - 1]); g.stroke();
+    };
+    const read = () => { const v = /(\d+)/.exec(pp ? pp.textContent : ''); if (!v) return; const n = Math.min(999, +v[1]); b.textContent = n; k.list.push(n); if (k.list.length > 31) k.list.shift(); k.draw(); };
+    const fps = () => { const v = /(\d+)/.exec(pf ? pf.textContent : ''); if (v) f.textContent = v[1]; };
+    const MO = doc.defaultView.MutationObserver; if (pp) new MO(read).observe(pp, { childList: true, characterData: true, subtree: true }); if (pf) new MO(fps).observe(pf, { childList: true, characterData: true, subtree: true });
+    read(); fps();
+  }
+  if (k.o.graph !== o.graph) { k.o = o; k.draw(); }
+}
+
 function roomStage(doc) {
+  pingBox(doc);
   const box = doc.querySelector('.room-view > .container');
   const game = doc.querySelector('.game-view');
   /* HaxBall marca la pantalla con una clase al abrir y cerrar el menú. Se mira directo: el aviso general
@@ -509,7 +662,7 @@ function roomStage(doc) {
   }
   if (!box) {
     const o = engines.get(doc);
-    if (o && o.box) { o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
+    if (o && o.box) { soften(doc, null, false); o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
     if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); doc.documentElement.classList.remove('hxg-idle');
     return;
   }
@@ -523,8 +676,8 @@ function roomStage(doc) {
     if (!e.stage) {
       e.stage = doc.createElement('div'); e.stage.className = 'hxg-stage'; e.stage.setAttribute('aria-hidden', 'true');
       e.mark = doc.createElement('div'); e.mark.className = 'hxg-logo'; e.mark.setAttribute('aria-hidden', 'true');
-      e.a.C.calm = true; e.logo = e.a.logo(104, { keep: true }); e.mark.append(e.logo);
-      view.prepend(e.stage); e.bg = e.a.bg(e.stage, { scene: 'gotas', dim: .5 });
+      e.a.C.calm = true; e.logo = e.a.logo(74, { keep: true }); e.mark.append(e.logo);
+      view.prepend(e.stage); e.bg = e.a.bg(e.stage, { scene: 'telas', oc: [.5, .5], dim: .6 });
     }
     if (e.stage.parentElement !== view) view.prepend(e.stage);
     if (e.mark.parentElement !== box) box.append(e.mark);
@@ -536,6 +689,8 @@ function roomStage(doc) {
     const top = doc.documentElement; if (top.classList.contains('hxg-idle') !== !live) top.classList.toggle('hxg-idle', !live);
     if (e.lobby === !live && e.box === box) return;
     e.lobby = !live; e.box = box;
+    { const ch = doc.querySelector('.chatbox-view-contents'), b = ch && ch.getBoundingClientRect(), low = b && b.height > 4 ? doc.defaultView.innerHeight - b.top : 78; box.style.setProperty('--hxg-low', `${Math.round(Math.min(doc.defaultView.innerHeight * .5, Math.max(78, low) * 2 + 20))}px`); box.classList.add('room-low'); }
+    soften(doc, box, live);
     if (live) { if (e.stage) { e.stage.remove(); e.mark.remove(); } } else dress();
     if (e.logo && e.logo.anim) { if (live) e.logo.anim.pause(); else e.logo.anim.play(); }
     e.a.rest(live); if (!live) e.a.wake(0, true);
@@ -591,4 +746,4 @@ function roomTools(doc) {
   }
 }
 
-module.exports = { css, tint, background, goal, goalReady, goalStop, decorate, roomTools, roomStage, reasonOf };
+module.exports = { css, pingBox, tint, background, goal, goalReady, goalStop, decorate, roomTools, roomStage, reasonOf };

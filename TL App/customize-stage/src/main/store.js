@@ -9,7 +9,7 @@ const haxball = require('./haxball-settings');
 const FILE = 'config.json';
 
 const DEFAULTS = {
-  version: 37,
+  version: 39,
   general: {
     gameUrl: 'https://www.haxball.com/play',
     nickname: '',
@@ -566,6 +566,14 @@ const DEFAULTS = {
     chatOpacity: 1,
     statsOpacity: 1,
     statsStyle: 'default',
+    /** El cuadro del ping: tamaño (`min` · `chico` · `medio`), dibujo (`line` · `bars` · `none`), FPS y lugar (`bl` · `br` · `tl`). */
+    statsSize: 'min',
+    statsGraph: 'line',
+    statsFps: true,
+    statsPos: 'bl',
+    /** Los paneles de la sala: borde (`color` · `white` · `none`) y oscuridad del velo. */
+    roomBorder: 'color',
+    roomDark: 0.27,
     /** Sonido del palo cuando la pelota le pega. */
     /** Fondo de los menús: `none` · `club` · `aurora` · `grid`. */
     menuBg: 'none'
@@ -990,10 +998,14 @@ function migrate(stored) {
     next.visual = { ...next.visual, pitchScore: 'white', pitchScoreStyle: 'cancha', pitchScoreMode: 'always', pitchScoreFont: 'default', pitchScoreSize: 1, pitchScorePos: 0.5, pitchScoreOpacity: 0.13, pitchScoreColorR: '', pitchScoreColorB: '' };
   }
 
+  // v39: la sala flotante. El chat y el cuadro del ping toman el mismo velo que los paneles; entra
+  // para todos una sola vez y después cada uno le vuelve a poner el fondo que quiera.
+  if (!(next.version >= 39) && next.visual) next.visual = { ...next.visual, chatBg: -1, statsStyle: 'default', statsOpacity: 1 };
+
   // El cartel y el resumen al terminar el partido se sacaron.
   if (next.pitch) { delete next.pitch.matchSummary; delete next.pitch.matchFull; }
 
-  next.version = 38;
+  next.version = 39;
   return next;
 }
 

@@ -99,7 +99,7 @@ const PANEL_TABS = {
     { id: 'fichas', label: 'tab.discs', hint: 'tab.discsHint',
       secs: ['jugador', 'pelota', 'fichaslook', 'aro', 'nombres'] },
     { id: 'partida', label: 'tab.ingame', hint: 'tab.ingameHint',
-      secs: ['partida', 'hudpartida', 'goles', 'statslook', 'overlay', 'lista'] },
+      secs: ['partida', 'hudpartida', 'goles', 'roomlook', 'statslook', 'overlay', 'lista'] },
     { id: 'controles', label: 'tab.controls', hint: 'tab.controlsHint', secs: ['teclas', 'teclashud'] }
   ],
   ajustes: [
@@ -11631,7 +11631,15 @@ const LOOK_SECTIONS = {
   ],
   lookSound: [
   ],
+  lookRoom: [
+    { key: 'roomBorder', type: 'select', label: 'look.roomBorder', options: [['color', 'look.rb.color'], ['white', 'look.rb.white'], ['none', 'look.rb.none']] },
+    { key: 'roomDark', type: 'range', label: 'look.roomDark', desc: 'look.roomDarkHelp', min: 0, max: 0.8, step: 0.01 }
+  ],
   lookStats: [
+    { key: 'statsSize', type: 'select', label: 'look.statsSize', options: [['min', 'look.sz.min'], ['chico', 'look.sz.chico'], ['medio', 'look.sz.medio']] },
+    { key: 'statsGraph', type: 'select', label: 'look.statsGraph', options: [['line', 'look.sg.line'], ['bars', 'look.sg.bars'], ['none', 'look.sg.none']] },
+    { key: 'statsFps', type: 'switch', label: 'look.statsFps' },
+    { key: 'statsPos', type: 'select', label: 'look.statsPos', options: [['bl', 'look.sp.bl'], ['br', 'look.sp.br'], ['tl', 'look.sp.tl']] },
     { key: 'statsStyle', type: 'select', label: 'look.statsStyle', options: [['default', 'look.opt.none'], ['minimal', 'look.stats.minimal'], ['glass', 'look.stats.glass'], ['solid', 'look.stats.solid'], ['pill', 'look.stats.pill']] },
     { key: 'statsOpacity', type: 'range', label: 'look.statsOpacity', min: 0.1, max: 1, step: 0.05 }
   ],
@@ -11644,7 +11652,7 @@ const LOOK_DEFAULTS = {
   texture: 'none', pitchLight: 'none', pitchBright: 1, pitchContrast: 1, ownRingColor: '', ownRingAlpha: 0.3, ownRingRadius: 25, ownRingSoft: 0, pitchWeather: 'none', pitchWeatherAmount: 0.6, pitchScore: 'white', pitchScoreOpacity: 0.13, pitchScoreStyle: 'cancha', pitchScoreFont: 'default', pitchScoreSize: 1, pitchScorePos: 0.5, pitchScoreMode: 'always', pitchScoreAnim: 'rise', pitchScoreBurst: true, pitchScoreColorR: '', pitchScoreColorB: '', softShadows: false, crest: false, crestOpacity: 0.18, crestSize: 0.45, lineColor: '', postColor: '', postStyle: 'default',
   discStyle: 'default', ballStyle: 'default', ballAura: true, ballTrail: true, ballTrailLen: 1, ballFx: 1, ballColor: '', lineGlow: false, discOutline: '', ballOutline: '', ringStyle: 'default', ringColor: '',
   selfTrail: false, selfTrailColor: '', teamColors: 'room', teamRed: '#e0b04a', teamBlue: '#9aa3b5', teamKeepKits: false, nameScale: 1, nameColor: '', nameOutline: false, nameFont: 'default',
-  chatScale: 1, chatBg: -1, chatFont: 'default', chatOpacity: 1, statsOpacity: 1, statsStyle: 'default', menuBg: 'none'
+  chatScale: 1, chatBg: -1, chatFont: 'default', chatOpacity: 1, statsOpacity: 1, statsStyle: 'default', statsSize: 'min', statsGraph: 'line', statsFps: true, statsPos: 'bl', roomBorder: 'color', roomDark: 0.27, menuBg: 'none'
 };
 
 function lookValue(key) {
@@ -11874,7 +11882,7 @@ function lookRowInner(item) {
 }
 
 /* Con el fondo del chat en «ancho completo» chat y FPS comparten barra: estos ajustes sólo valen en «compacto». */
-const COMPACT_ONLY = new Set(['chatBg', 'chatOpacity', 'statsStyle', 'statsOpacity']);
+const COMPACT_ONLY = new Set(['chatBg', 'chatOpacity', 'statsStyle', 'statsOpacity', 'statsPos']);
 
 function renderLookSections() {
   lookGalleryQueue = [];
