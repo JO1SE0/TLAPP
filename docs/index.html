@@ -179,6 +179,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
 #grande{max-height:460px}.escena{height:clamp(300px,64vw,520px)}}
 @media(max-width:560px){body{font-size:17px}.trae ul{grid-template-columns:minmax(0,1fr);gap:24px}.op{grid-auto-columns:122px;min-height:270px}.op button .mu{width:122px}.todas button{width:92px}.mas{grid-template-columns:minmax(0,1fr)}.mas>div:nth-child(n){margin-top:0}.mas canvas{height:220px}
 .teclado{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr)) 2px minmax(0,1.2fr)}.pie-h .bajar{width:100%}.instalar .bajar{width:100%}}
+.con-dedo{display:none}@media (hover:none) and (pointer:coarse){.con-mouse{display:none}.con-dedo{display:inline}}
 </style>
 </head>
 <body>
@@ -193,7 +194,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;m
 
 <main>
 <section class="papel jugar" id="jugar" aria-label="Partido de prueba">
-  <div class="w cabeza"><h2>Esta cancha se juega</h2><p class="sub">Movete con el mouse y pateá con clic. También van las flechas y la X. Abajo está lo mismo que trae la app: tocá y se cambia en el momento.</p></div>
+  <div class="w cabeza"><h2>Esta cancha se juega</h2><p class="sub"><span class="con-mouse">Movete con el mouse y pateá con clic. También van las flechas y la X.</span><span class="con-dedo">Arrastrá el dedo para moverte y tocá para patear.</span> Abajo está lo mismo que trae la app: tocá y se cambia en el momento.</p></div>
   <canvas class="pase a-noche" aria-hidden="true"></canvas>
   <div class="escena"><div id="tanteo" class="anc"><span id="goles" aria-live="polite">0 a 0</span></div><canvas id="cancha" tabindex="0" role="application" aria-label="Cancha jugable. Flechas para moverte, X o espacio para patear."></canvas></div>
   <div class="w mesa">

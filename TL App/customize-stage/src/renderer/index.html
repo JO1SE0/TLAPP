@@ -1148,6 +1148,17 @@
                 </div>
               </div>
               <div class="rows" id="lookList"></div>
+              <div class="row">
+                <div class="row__text"><span class="row__label" data-i18n="looks.share">Compartir tu diseño</span><span class="row__desc" data-i18n="looks.shareDesc">Copia un código con tu cancha, pelota y fichas para pasarlo por Discord. Tus imágenes propias no viajan.</span></div>
+                <div class="row__ctl"><button class="btn btn--ghost btn--sm" id="lookCopy" type="button" data-i18n="looks.copy">Copiar código</button></div>
+              </div>
+              <div class="row">
+                <div class="row__text"><span class="row__label" data-i18n="looks.paste">Usar el diseño de otro</span></div>
+                <div class="row__ctl">
+                  <input type="text" id="lookCode" spellcheck="false" autocomplete="off" data-i18n-placeholder="looks.pastePh" placeholder="Pegá el código" />
+                  <button class="btn btn--ghost btn--sm" id="lookPaste" type="button" data-i18n="looks.use">Ponérmelo</button>
+                </div>
+              </div>
             </div>
           </section>
 

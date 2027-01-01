@@ -811,7 +811,7 @@ html:not(#_#_#_) #hostTag[hidden] { display: none; }
 .botlv button:hover { background: rgba(255, 255, 255, .11); }
 .botlv b { font-size: 16px; font-weight: 750; }
 .botlv span { font-size: 13px; opacity: .72; }
-.botlv button[aria-checked="true"] { background: var(--accent, #7b55ff); color: #fff; }
+.botlv button[aria-checked="true"] { background: #6636d6; color: #fff; }
 .botlv button[aria-checked="true"] span { opacity: .9; }
 .botlv button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .botgo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -832,3 +832,18 @@ html:not(#_#_#_) #pv .hxmore .favstar { position: absolute; left: -15px; top: 50
 html:not(#_#_#_) #pv .hxmore input[type="range"] { width: 92px; }
 html:not(#_#_#_) #pv[data-kind="partida"] .hxmore { grid-row: 4; }
 html:not(#_#_#_) #pv .hxmore .row:hover { background: none; }
+
+/* ── Perfil: los últimos partidos ── */
+.hxmt { --i: 3; margin: 18px 0 4px; } .hxmt[hidden], .profile .is-edit .hxmt { display: none; }
+.hxmt__h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-bottom: 10px; }
+.hxmt__h h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--hx-tx, #fff); }
+.hxmt__i { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; font-size: 14px; color: var(--hx-t2, #d5cbe8); }
+.hxmt__b { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); align-items: end; gap: 4px; height: 64px; border-bottom: 2px solid rgb(var(--cal, 255 255 255) / 18%); }
+.hxmt__c { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+.hxmt__c i { display: block; min-height: 4px; border-radius: 3px 3px 0 0; } .hxmt__c i + i { border-radius: 0; }
+.hxmt .is-g { background: #a88bff; } .hxmt .is-a { background: #ffc46b; } .hxmt__c .is-0 { height: 3px; min-height: 3px; border-radius: 0; background: rgb(var(--cal, 255 255 255) / 30%); }
+.hxmt__c:hover i { filter: brightness(1.2); }
+.hxmt__l { display: flex; gap: 16px; margin: 8px 0 0; font-size: 13px; color: var(--hx-t2, #d5cbe8); }
+.hxmt__l span { background: none !important; display: flex; align-items: center; gap: 6px; } .hxmt__l span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: #a88bff; } .hxmt__l .is-a::before { background: #ffc46b; }
+.hxmt__no { margin: 0; font-size: 14px; color: var(--hx-t2, #d5cbe8); }
+html:not(#_#_#_#_) .undopill button { background: #5a2fc2 !important; color: #fff !important; border-radius: 8px; } html:not(#_#_#_#_) .undopill button * { color: inherit !important; }

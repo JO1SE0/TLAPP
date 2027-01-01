@@ -746,6 +746,28 @@
     title.textContent = document.getElementById('hostMut').checked ? say(`Mutadores: ${k} de ${all.length}`, `Mutators: ${k} of ${all.length}`) : say('Mutadores', 'Mutators');
   }
 
+  /** Tus últimos veinte partidos: una barra por partido, goles abajo y asistencias arriba. */
+  function matches(box, mine) {
+    const l = mine && typeof matchLog === 'function' ? matchLog().slice(-20) : []; box.hidden = !mine; if (!mine) return;
+    const key = `${l.length}|${l.length ? l[l.length - 1].t : 0}`; if (box.dataset.k === key) return; box.dataset.k = key;
+    const head = el('div', 'hxmt__h'); head.append(el('h2', '', say('Últimos partidos', 'Recent matches')));
+    if (!l.length) { box.replaceChildren(head, el('p', 'hxmt__no', say('Terminá un partido y acá vas a ver cómo venís.', 'Finish a match and your form will show up here.'))); return; }
+    const g = l.reduce((a, m) => a + m.g, 0), known = l.filter((m) => m.w === 0 || m.w === 1); let run = 0; for (let i = l.length - 1; i >= 0 && l[i].g > 0; i--) run++;
+    const info = [say(`${(g / l.length).toFixed(1).replace('.', ',')} goles por partido`, `${(g / l.length).toFixed(1)} goals a match`)];
+    if (run > 1) info.push(say(`${run} seguidos convirtiendo`, `scored in ${run} straight`));
+    if (known.length > 2) info.push(say(`${known.filter((m) => m.w).length} ganados de ${known.length}`, `${known.filter((m) => m.w).length} won of ${known.length}`));
+    const tx = el('p', 'hxmt__i'); for (const x of info) tx.append(el('span', '', x)); head.append(tx);
+    const top = Math.max(3, ...l.map((m) => m.g + m.a)), bars = el('div', 'hxmt__b'); bars.setAttribute('role', 'list');
+    for (const m of l) {
+      const b = el('div', 'hxmt__c'), d = new Date(m.t), say1 = `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}: ${m.g} ${m.g === 1 ? say('gol', 'goal') : say('goles', 'goals')}, ${m.a} ${m.a === 1 ? say('asistencia', 'assist') : say('asistencias', 'assists')}. ${say('Terminó', 'Final')} ${m.r} a ${m.b}`;
+      b.setAttribute('role', 'listitem'); b.setAttribute('aria-label', say1); b.title = say1;
+      for (const [k, v] of [['a', m.a], ['g', m.g]]) if (v) { const i = el('i', `is-${k}`); i.style.height = `${v / top * 100}%`; b.append(i); }
+      if (!m.g && !m.a) b.append(el('i', 'is-0')); bars.append(b);
+    }
+    const leg = el('p', 'hxmt__l'); leg.append(el('span', 'is-g', say('Goles', 'Goals')), el('span', 'is-a', say('Asistencias', 'Assists')));
+    box.replaceChildren(head, bars, leg);
+  }
+
   /* ── Tu perfil: la camiseta colgada ────────────────────────────────────── */
   function profile(who, mine) {
     const card = document.querySelector('#profileModal .profile__card');
@@ -767,7 +789,7 @@
       const mid = el('div', 'hxj__w'); mid.append(num); cloth.append(fold); sh.append(cloth, nm, mid); const fl = el('div', 'hxjf'); fl.append(sh); box.append(el('i', 'hxjb__s'), fl); card.prepend(box);
       const modal = document.getElementById('profileModal');
       modal.addEventListener('pointermove', (e) => { if (still()) return; const r = box.getBoundingClientRect(); sh.style.setProperty('--ry', `${Math.max(-16, Math.min(16, (e.clientX - r.left - r.width / 2) / 38)).toFixed(1)}deg`); sh.style.setProperty('--rx', `${Math.max(-11, Math.min(11, -(e.clientY - r.top - r.height / 2) / 38)).toFixed(1)}deg`); });
-      const nums = el('div', 'hxnums'); card.querySelector('.profile__level').after(nums);
+      const nums = el('div', 'hxnums'); card.querySelector('.profile__level').after(nums); nums.after(el('section', 'hxmt'));
       const nick = el('button', 'hxedit', say('Cambiar nombre', 'Change name')); nick.type = 'button'; nick.dataset.hx = 'nick';
       nick.addEventListener('click', () => { closeProfile(); showStart(null); });
       card.querySelector('.profile__id').after(nick);
@@ -789,6 +811,7 @@
       nums.dataset.k = key;
       nums.replaceChildren(...vals.map(([v, es, e]) => { const q = el('div'); q.append(el('b', '', String(v || 0)), el('span', '', say(es, e))); return q; }));
     }
+    matches(card.querySelector('.hxmt'), mine);
     window.HXScene.sync();
     for (const b of card.querySelectorAll('.hxedit')) b.hidden = !mine || (b.dataset.hx === 'look' && document.getElementById('profileLookEdit').hidden);
     if (!mine && card.classList.contains('is-edit')) card.querySelector('.hxedit[data-hx=look]').click();

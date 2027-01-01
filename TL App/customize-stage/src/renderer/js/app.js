@@ -11984,6 +11984,58 @@ $('#lookSave').addEventListener('click', async () => {
   toast(t('looks.saved', { name }));
 });
 
+/*
+ * Diseños para compartir: un código corto con lo que cambiaste respecto de fábrica. Al leerlo
+ * sólo entran ajustes que existen acá, del mismo tipo y con texto simple: nada más que eso.
+ */
+const DESIGN_TAG = 'HAXTRAL-';
+function designCode(data) {
+  const v = {}, now = data.visual || {};
+  for (const k of Object.keys(LOOK_DEFAULTS)) if (now[k] !== undefined && JSON.stringify(now[k]) !== JSON.stringify(LOOK_DEFAULTS[k])) v[k] = now[k];
+  const bytes = new TextEncoder().encode(JSON.stringify({ v, p: data.pitch || {} }));
+  return DESIGN_TAG + btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function readDesign(text) {
+  const m = /HAXTRAL-([A-Za-z0-9_-]{4,6000})/.exec(String(text || '').replace(/\s+/g, '')); if (!m) return null;
+  let raw; try { raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); } catch (e) { return null; }
+  if (!raw || typeof raw !== 'object') return null;
+  const ok = (x, like) => typeof x === typeof like && (typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 1e5) || (typeof x === 'string' && /^[#\w .,%-]{0,40}$/.test(x)));
+  const visual = {}, pitch = {}, mine = state.config.pitch || {};
+  for (const k of Object.keys(LOOK_DEFAULTS)) { const has = raw.v && Object.prototype.hasOwnProperty.call(raw.v, k); visual[k] = has && ok(raw.v[k], LOOK_DEFAULTS[k]) ? raw.v[k] : LOOK_DEFAULTS[k]; }
+  for (const k of LOOK_PITCH_KEYS) {
+    const x = raw.p && Object.prototype.hasOwnProperty.call(raw.p, k) ? raw.p[k] : undefined; if (x === undefined || mine[k] === undefined) continue;
+    if (ok(x, mine[k])) pitch[k] = x;
+    else if (x && typeof x === 'object' && !Array.isArray(x) && mine[k] && typeof mine[k] === 'object') { const o = {}; for (const q of Object.keys(mine[k])) if (Object.prototype.hasOwnProperty.call(x, q) && ok(x[q], mine[k][q])) o[q] = x[q]; pitch[k] = o; }
+  }
+  return { visual, pitch };
+}
+$('#lookCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(designCode(currentLookData())); toast(t('looks.copied'), 'ok'); } catch (e) { toast(t('looks.copyFail'), 'err'); }
+});
+$('#lookPaste').addEventListener('click', async () => {
+  const input = $('#lookCode'), data = readDesign(input.value);
+  if (!data) { fieldError(input, t('looks.badCode')); return; }
+  // Lo tuyo queda guardado para poder volver de un toque.
+  const keep = t('looks.before'), saved = (((state.config.looks || {}).saved) || []).filter((x) => x.name !== keep), room = saved.length < LOOK_MAX;
+  if (room) saved.push({ name: keep, data: currentLookData() });
+  await lookPatch(room ? { ...data, looks: { saved } } : data);
+  input.value = ''; toast(room ? t('looks.pasted', { name: keep }) : t('looks.pastedFull'), 'ok');
+});
+
+/* Tus últimos partidos: viven en esta PC, los últimos cuarenta. */
+const MATCH_KEY = 'hx_matches', MATCH_MAX = 40;
+function matchLog() {
+  try { const l = JSON.parse(localStorage.getItem(MATCH_KEY) || '[]'); return Array.isArray(l) ? l.filter((m) => m && Number.isFinite(m.t) && Number.isFinite(m.g) && Number.isFinite(m.a)).slice(-MATCH_MAX) : []; } catch (e) { return []; }
+}
+function logMatch(share, score, goals) {
+  const me = (state.config.general.nickname || '').trim(), n = (x) => Math.max(0, Math.min(99, Math.round(Number(x)) || 0));
+  const mine = goals.find((g) => !g.own && (g.scorer === me || g.assist === me)), red = n(score && score.red), blue = n(score && score.blue);
+  // Sin un gol o pase tuyo no se sabe de qué lado jugaste: ahí no se anota si ganaste.
+  const win = mine && red !== blue ? (mine.team === 'Red') === (red > blue) ? 1 : 0 : null;
+  const l = matchLog(); l.push({ t: Date.now(), g: n(share.goals), a: n(share.assists), r: red, b: blue, w: win });
+  try { localStorage.setItem(MATCH_KEY, JSON.stringify(l.slice(-MATCH_MAX))); } catch (e) { /* sin lugar */ }
+}
+
 function renderLook() {
   renderLookSections();
   renderLooks();
@@ -12281,12 +12333,14 @@ async function boot() {
    * (cerrar la app en medio de un partido) también se pierde, que es exactamente
    * lo que se quiere.
    */
-  tvm.game.onMatchEnd((_score, meta) => {
+  tvm.game.onMatchEnd((score, meta) => {
     // Sólo lo que jugaste: una grabación no cuenta ni cuando termina, y un
     // partido que terminó en una pestaña de atrás tampoco — no estabas ahí.
     const { s, active } = tabBucket(meta);
     if (!active || s.gameView !== 'game') return;
-    addStats({ matches: 1, ...myShare(state.liveGoals) });
+    const share = myShare(state.liveGoals);
+    addStats({ matches: 1, ...share });
+    logMatch(share, score, state.liveGoals);
   });
 
   /*
