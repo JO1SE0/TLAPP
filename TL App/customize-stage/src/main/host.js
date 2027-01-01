@@ -157,10 +157,7 @@ function create(deps) {
     if (!ours(event)) return;
     if (type === 'link' && typeof data === 'string') {
       set({ link: data.slice(0, 200), starting: false, running: true, error: '' });
-      if (win) skin.ready(win);
       if (!cfg.token && win) { try { win.hide(); } catch { /* ya cerrada */ } }
-    } else if (type === 'hide') {
-      try { win.hide(); } catch { /* ya cerrada */ }
     } else if (type === 'error' && typeof data === 'string') {
       set({ error: 'El script falló: ' + data.slice(0, 300), starting: false });
     } else if (type === 'players' && data) {
@@ -183,7 +180,7 @@ function create(deps) {
     if (c.bot) { cfg.bot = { level: c.bot.level, mem: readBot() }; cfg.botMap = fs.readFileSync(BOT_MAP, 'utf8'); cfg.customPath = ''; }
     set({ running: false, starting: true, size: 'x' + c.size, link: '', players: 0, name: c.name, error: '', custom: !c.bot && !!c.customPath, bot: c.bot ? c.bot.level : '' });
     win = new BrowserWindow({
-      width: 560, height: 720, minWidth: 460, minHeight: 640, show: true, frame: false, backgroundColor: '#0c0818', autoHideMenuBar: true, title: c.name, icon: icon && icon(),
+      width: 520, height: 680, show: true, autoHideMenuBar: true, title: c.name, icon: icon && icon(),
       webPreferences: {
         preload: path.join(__dirname, 'host-preload.js'),
         partition: 'persist:tl-host',
@@ -197,9 +194,14 @@ function create(deps) {
     mine.webContents.on('will-navigate', (e, url) => { if (!/^https:\/\/(www\.)?(html5\.)?haxball\.com\//i.test(url)) e.preventDefault(); });
     mine.on('page-title-updated', (e) => e.preventDefault());
     mine.webContents.once('dom-ready', () => {
-      skin.dress(mine, c.name, !!c.bot, () => !c.token && !state.running);
       mine.webContents.executeJavaScript(wrap(source)).catch((err) => set({ error: 'No se pudo iniciar el script: ' + (err && err.message || err), starting: false }));
     });
+    // Si algo falla, que se sepa: antes quedaba una ventana vacía y nada más.
+    const fail = (why) => { if (win === mine && !state.running) set({ error: why ? `No se pudo abrir la sala: ${why}. Cerrala y probá de nuevo.` : '' }); };
+    mine.webContents.on('did-fail-load', (_e, code, text, _u, main) => { if (main && code !== -3) fail(`no carga HaxBall (${text || code})`); });
+    mine.webContents.on('render-process-gone', (_e, d) => fail(`la ventana se cerró sola (${d && d.reason})`));
+    mine.on('unresponsive', () => fail('la ventana no responde'));
+    if (!c.token) skin.dress(mine, !!c.bot, () => win === mine && !state.running, fail);
     mine.on('closed', () => {
       if (win === mine) win = null;
       set({ running: false, starting: false, link: '', players: 0 });
