@@ -1861,6 +1861,24 @@
             <h1 class="club__title">Hostear</h1>
           </header>
 
+          <section class="csec botcard" id="botSec">
+            <header class="csec__head"><h2>Entrenar contra el bot</h2></header>
+            <p class="note">Un x1 privado. Marca, corta, remata en carrera y usa las paredes, con la misma velocidad y la misma patada que vos. Mientras más jugás, más te conoce.</p>
+            <div class="botlv" id="botLevels" role="radiogroup" aria-label="Nivel del bot">
+              <button type="button" role="radio" data-lv="facil"><b>Fácil</b><span>Para arrancar</span></button>
+              <button type="button" role="radio" data-lv="medio"><b>Medio</b><span>Ya te exige</span></button>
+              <button type="button" role="radio" data-lv="dificil"><b>Difícil</b><span>Reflejos buenos</span></button>
+              <button type="button" role="radio" data-lv="pro"><b>Pro</b><span>Casi no falla</span></button>
+              <button type="button" role="radio" data-lv="imbatible"><b>Imbatible</b><span>Sin piedad</span></button>
+              <button type="button" role="radio" data-lv="auto"><b>A tu medida</b><span>Sube y baja con vos</span></button>
+            </div>
+            <div class="botgo">
+              <button class="btn btn--primary" id="botGo" type="button">Jugar contra el bot</button>
+              <span class="note" id="botInfo"></span>
+              <button class="btn btn--ghost btn--sm" id="botForget" type="button" hidden>Que se olvide de mí</button>
+            </div>
+          </section>
+
           <section class="csec" id="hostSec">
             <header class="csec__head">
               <h2>Hostear sala</h2>

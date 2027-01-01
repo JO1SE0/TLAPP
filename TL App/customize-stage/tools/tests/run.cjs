@@ -51,6 +51,7 @@ async function open(browser) {
   try { await require('./security.cjs')(check); } catch (e) { check('seguridad sin romperse', false, e.stack.split('\n').slice(0, 3).join(' ')); }
 
   // La app armada para otro club (ver tools/make-club.js)
+  try { require('./bot.cjs')(check); } catch (e) { check('bot sin romperse', false, e.stack.split('\n').slice(0, 3).join(' ')); }
   try { require('./host.cjs')(check); } catch (e) { check('hostear sin romperse', false, e.stack.split('\n').slice(0, 3).join(' ')); }
   try { for (const [n, v, x] of require('./club.cjs')()) check(n, v, x); } catch (e) { check('armado por club', false, e.message); }
 

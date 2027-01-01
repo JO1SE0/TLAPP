@@ -16,6 +16,10 @@ const path = require('path');
 
 const HEADLESS = 'https://html5.haxball.com/headless';
 const BUILTIN = path.join(__dirname, 'host-scripts', 'room.js');
+/** El bot de entrenamiento: el simulador, el cerebro y la sala, en ese orden. */
+const BOT = ['bot-sim.js', 'bot-brain.js', 'bot-room.js'].map((f) => path.join(__dirname, 'host-scripts', f));
+const BOT_MAP = path.join(__dirname, 'host-scripts', 'maps', 'x1.hbs');
+const BOT_LEVELS = ['facil', 'medio', 'dificil', 'pro', 'imbatible', 'auto'];
 const MAX_SCRIPT = 512 * 1024;
 const MAP_KEYS = ['x1', 'x3', 'x4', 'x5', 'x7', 'train'];
 const MAP_EXT = ['.hbs', '.json', '.txt'];
@@ -84,10 +88,10 @@ function loadMaps(dirs, picked) {
 }
 
 function create(deps) {
-  const { BrowserWindow, ipcMain, onReplay, onState, mapDirs } = deps;
+  const { BrowserWindow, ipcMain, onReplay, onState, mapDirs, botMemory } = deps;
   let win = null;
   let cfg = null;
-  let state = { running: false, starting: false, size: '', link: '', players: 0, name: '', error: '', custom: false };
+  let state = { running: false, starting: false, size: '', link: '', players: 0, name: '', error: '', custom: false, bot: '' };
 
   const set = (patch) => { state = { ...state, ...patch }; try { onState && onState({ ...state }); } catch { /* sin panel */ } };
 
@@ -96,7 +100,9 @@ function create(deps) {
   function sanitize(raw) {
     const r = raw || {};
     const size = r.size === 'train' ? 'train' : [1, 3, 4, 5, 7].includes(Number(r.size)) ? Number(r.size) : 3;
+    const bot = r.bot && BOT_LEVELS.includes(r.bot.level) ? { level: r.bot.level } : null;
     return {
+      bot,
       size,
       name: clean(r.name, 40) || 'Sala Haxtral',
       maxPlayers: Math.max(2, Math.min(30, Math.round(Number(r.maxPlayers)) || (typeof size === 'number' ? size * 2 + 4 : 16))),
@@ -119,7 +125,17 @@ function create(deps) {
     };
   }
 
+  /** Lo que el bot aprendió: números y nada más. Lo que no tenga esa forma se descarta. */
+  function botMem(raw) {
+    const list = (v, n) => Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(x) && Math.abs(x) < 1000);
+    return raw && list(raw.a, 340) && list(raw.b, 200) && Number.isFinite(raw.n) ? { v: 1, n: raw.n, acc: Number(raw.acc) || 0, a: raw.a, b: raw.b } : null;
+  }
+  function readBot() { try { return botMem(JSON.parse(fs.readFileSync(botMemory, 'utf8'))); } catch { return null; } }
+  function botInfo() { const m = botMemory ? readBot() : null; return { samples: m ? m.n : 0 }; }
+  function botForget() { try { fs.unlinkSync(botMemory); } catch { /* no había */ } return botInfo(); }
+
   function readScript(c) {
+    if (c.bot) return BOT.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
     if (!c.customPath) return fs.readFileSync(BUILTIN, 'utf8');
     if (!/\.js$/i.test(c.customPath)) throw new Error('El script tiene que ser un archivo .js');
     const st = fs.statSync(c.customPath);
@@ -141,6 +157,9 @@ function create(deps) {
       set({ players: Math.max(0, Math.min(99, Number(data.count) || 0)) });
     } else if (type === 'mode' && data && typeof data.mode === 'string') {
       set({ size: data.mode.slice(0, 4) });
+    } else if (type === 'learn' && data && cfg.bot && botMemory) {
+      const mem = botMem(data.mem);
+      if (mem) fs.writeFile(botMemory, JSON.stringify(mem), () => { /* sin lugar: sigue con lo que tenía */ });
     } else if (type === 'replay' && data && typeof data.data === 'string' && data.data.length < MAX_REPLAY * 1.4 && onReplay) {
       Promise.resolve(onReplay(clean(data.name, 80), Buffer.from(data.data, 'base64'))).catch(() => { /* sin carpeta */ });
     }
@@ -151,7 +170,8 @@ function create(deps) {
     const c = sanitize(raw);
     const source = readScript(c);
     cfg = { ...c, maps: loadMaps(mapDirs || [], c.mapFiles) };
-    set({ running: false, starting: true, size: 'x' + c.size, link: '', players: 0, name: c.name, error: '', custom: !!c.customPath });
+    if (c.bot) { cfg.bot = { level: c.bot.level, mem: readBot() }; cfg.botMap = fs.readFileSync(BOT_MAP, 'utf8'); cfg.customPath = ''; }
+    set({ running: false, starting: true, size: 'x' + c.size, link: '', players: 0, name: c.name, error: '', custom: !c.bot && !!c.customPath, bot: c.bot ? c.bot.level : '' });
     win = new BrowserWindow({
       width: 520, height: 640, show: true, autoHideMenuBar: true, title: 'Sala Haxtral — ' + c.name,
       webPreferences: {
@@ -185,7 +205,7 @@ function create(deps) {
 
   function show() { if (win && !win.isDestroyed()) { win.show(); win.focus(); } return { ...state }; }
 
-  return { start, stop, show, maps: (picked) => Object.keys(loadMaps(mapDirs || [], picked)), state: () => ({ ...state }), isRunning: () => !!(win && !win.isDestroyed()) };
+  return { start, stop, show, botInfo, botForget, maps: (picked) => Object.keys(loadMaps(mapDirs || [], picked)), state: () => ({ ...state }), isRunning: () => !!(win && !win.isDestroyed()) };
 }
 
 module.exports = { create };

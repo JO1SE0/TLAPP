@@ -620,6 +620,10 @@ function soften(doc, box, on) {
   };
   box.classList.remove('hxg-softon'); wrap.classList.remove('is-on');
   copy(); e.softT = win.setInterval(copy, 80);
+  // Si la PC viene justa, la copia se renueva más espaciada: el fondo es borroso y los FPS valen más.
+  const mine = e.softT; let f = 0; const t0 = win.performance.now();
+  const count = () => { if (e.softT !== mine) return; const d = win.performance.now() - t0; f++; if (d < 900) { win.requestAnimationFrame(count); return; } if (f * 1000 / d < 90) { win.clearInterval(mine); e.softT = win.setInterval(copy, 400); } };
+  win.requestAnimationFrame(count);
 }
 
 /**

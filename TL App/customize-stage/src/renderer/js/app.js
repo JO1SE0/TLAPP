@@ -12991,9 +12991,12 @@ function paintHost() {
   if ($('#hostGo')) $('#hostGo').hidden = live;
   if ($('#hostStop')) $('#hostStop').hidden = !live;
   if ($('#hostLiveName')) $('#hostLiveName').textContent = s.name || '';
-  if ($('#hostLiveInfo')) $('#hostLiveInfo').textContent = `${s.size || ''} · ${s.players || 0} adentro` + (s.custom ? ' · script propio' : '');
+  if ($('#hostLiveInfo')) $('#hostLiveInfo').textContent = (s.bot ? 'x1 contra el bot' : `${s.size || ''} · ${s.players || 0} adentro`) + (s.custom ? ' · script propio' : '');
   if ($('#hostLink')) $('#hostLink').value = s.link || (s.starting ? 'esperando que HaxBall la publique…' : '');
   if ($('#hostCopy')) $('#hostCopy').disabled = !s.link;
+  if ($('#botSec')) $('#botSec').hidden = live;
+  // La sala del bot se abre para jugarla vos: en cuanto tiene link, entrás.
+  if (s.bot && s.running && s.link && botJoin) { botJoin = false; joinRoom(s.link); }
   const err = $('#hostErr');
   if (err) { err.textContent = s.error || ''; err.hidden = !s.error; }
 }
@@ -13042,8 +13045,36 @@ async function loadHostMaps() {
   window.HX.hostSize();
 }
 
+let botJoin = false;
+let botLevel = 'auto';
+function paintBot(info) {
+  for (const b of $$('#botLevels [data-lv]')) { const on = b.dataset.lv === botLevel; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
+  if (!info) return;
+  const mins = Math.round(info.samples / 1200);
+  $('#botInfo').textContent = info.samples > 900 ? `Te estudió ${mins < 1 ? 'menos de un minuto' : mins === 1 ? '1 minuto' : mins + ' minutos'} de juego.` : 'Todavía no te conoce.';
+  $('#botForget').hidden = !(info.samples > 0);
+}
+function bindBot() {
+  if (!$('#botSec') || !window.tvm.host || !window.tvm.host.botInfo) return;
+  const ids = $$('#botLevels [data-lv]').map((b) => b.dataset.lv);
+  try { const l = localStorage.getItem('tl_bot_level'); if (ids.includes(l)) botLevel = l; } catch (e) { /* sin preferencias */ }
+  const pick = (id, focus) => { botLevel = id; try { localStorage.setItem('tl_bot_level', id); } catch (e) { /* sin guardar */ } paintBot(); if (focus) $(`#botLevels [data-lv="${id}"]`).focus(); };
+  $('#botLevels').addEventListener('click', (e) => { const b = e.target.closest('[data-lv]'); if (b) pick(b.dataset.lv); });
+  $('#botLevels').addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); pick(ids[(ids.indexOf(botLevel) + d + ids.length) % ids.length], true); });
+  $('#botGo').addEventListener('click', async () => {
+    const g = $('#botGo'); g.disabled = true; botJoin = true;
+    const nick = String((state.config && state.config.general.nickname) || '').trim();
+    try { hostSt = await window.tvm.host.start({ bot: { level: botLevel }, size: 1, maxPlayers: 4, listed: false, name: nick ? `Entrenamiento de ${nick}` : 'Entrenamiento' }); }
+    catch (e) { botJoin = false; hostSt = { ...(hostSt || {}), error: String((e && e.message) || e).replace(/^Error:\s*/, '') }; toast(hostSt.error); }
+    g.disabled = false; paintHost();
+  });
+  $('#botForget').addEventListener('click', async () => { try { paintBot(await window.tvm.host.botForget()); toast('Listo, arranca de cero con vos'); } catch (e) { /* sin archivo */ } });
+  paintBot();
+}
+
 async function loadHostState() {
   if (!window.tvm.host) return;
+  if (window.tvm.host.botInfo) window.tvm.host.botInfo().then(paintBot).catch(() => {});
   loadHostMaps();
   try { hostSt = await window.tvm.host.state(); } catch (e) { return; }
   paintHost();
@@ -13127,6 +13158,7 @@ function bindHost() {
   if ($('#hostBtn')) $('#hostBtn').addEventListener('click', () => setView('hostear'));
 }
 bindHost();
+bindBot();
 
 
 

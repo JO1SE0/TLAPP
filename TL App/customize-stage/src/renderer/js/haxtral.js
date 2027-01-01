@@ -410,7 +410,7 @@
   const isFav = (r) => !!r.querySelector('.favstar.is-on');
   const mode = (page) => S.mode[page || state.view] || 'sec';
   /** Las opciones que se ven en las dos páginas (una fila adentro de otra no cuenta). */
-  const allRows = () => NAV_PAGES.flatMap((n) => { const p = navPage(n); return p ? [...p.querySelectorAll('.page__inner > .sec:not([hidden]) .row')].filter((r) => !r.hidden && !r.parentElement.closest('.row')) : []; });
+  const allRows = () => NAV_PAGES.flatMap((n) => { const p = navPage(n); return p ? [...p.querySelectorAll('.page__inner > .sec:not([hidden]) .row')].filter((r) => !r.hidden && !r.parentElement.closest('.row')) : []; }).concat(DOWN.rows.map((x) => x.r));
   const picked = (m) => allRows().filter(m === 'fav' ? isFav : rowChanged);
   const nameOf = (r) => { const l = r.querySelector('.row__label'); if (!l) return ''; const c = l.cloneNode(true); for (const x of c.querySelectorAll('.hint, .favstar')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); };
   /** Cómo está puesta esa opción ahora, en una palabra (o un color). */
@@ -478,6 +478,7 @@
     const page = navPage(name), panel = document.getElementById('panel');
     if (!page) return;
     if (window.HXKeys) window.HXKeys.stop();
+    sideBack();
     const was = S.last;
     S.mode[name] = m; if (sec) S.sec[name] = sec;
     applyTab(name);
@@ -510,6 +511,7 @@
       page.scrollTop = 0;
     }
     counts();
+    sideFill();
   }
 
   /** La lista de títulos, agrupada por apartado. Entran de a uno; en total, menos de medio segundo. */
@@ -523,13 +525,13 @@
     }
     let n = 0;
     for (const page of NAV_PAGES) for (const tab of PANEL_TABS[page]) {
-      const mine = rows.filter((r) => { const x = r.closest('.sec'); return x.dataset.tab === tab.id && x.closest('.page').dataset.page === page; });
+      const mine = rows.filter((r) => { const x = secOf(r); return x.dataset.tab === tab.id && x.closest('.page').dataset.page === page; });
       if (!mine.length) continue;
       const g = el('section', 'hxlist__g'), h = el('h3', 'hxlist__h');
       h.append(svg(TAB_ICONS[tab.id] || '', 16, 1.9), el('span', '', t(tab.label)), el('i', '', String(mine.length)));
       const grid = el('div', 'hxlist__in');
       for (const r of mine) {
-        const x = r.closest('.sec'), b = el('button', 'hxt'), title = nameOf(r) || secTitle(x), where = secTitle(x), v = valueOf(r);
+        const x = secOf(r), b = el('button', 'hxt'), title = nameOf(r) || secTitle(x), where = secTitle(x), v = valueOf(r);
         b.type = 'button'; b.style.setProperty('--d', `${Math.min(n++, 14) * 22}ms`);
         const tx = el('span', 'hxt__tx'); tx.append(el('b', '', title)); if (where !== title) tx.append(el('small', '', where));
         const val = el('span', 'hxt__v'); if (v && v.color) { val.classList.add('is-color'); val.style.background = v.color; } else val.textContent = v || '';
@@ -545,7 +547,7 @@
 
   /** Va hasta una opción puntual y la señala un momento. */
   function goRow(name, r) {
-    const x = r.closest('.sec');
+    const x = secOf(r);
     panelTab[name] = x.dataset.tab;
     goSec(name, x.dataset.sec);
     let n = 0;
@@ -610,6 +612,7 @@
   }
   /** Con búsqueda se ve todo lo que coincide, de cualquier sección. */
   function sideSearch() {
+    sideBack();
     for (const x of document.querySelectorAll('#panel .is-hxoff')) x.classList.remove('is-hxoff');
     for (const x of document.querySelectorAll('#panel .hxlist')) x.remove();
     heading('M11 4.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13ZM16 16l4.500 4.500', say('Resultados', 'Results'), say('Todo lo que coincide con tu búsqueda', 'Everything that matches your search'));
@@ -622,6 +625,41 @@
     requestAnimationFrame(() => show(name, 'sec', sec));
   }
 
+  /*
+   * Debajo de la vista previa quedaba un hueco, y a la izquierda había que bajar mucho: los
+   * ajustes cortos que no entran en la pantalla pasan a ese hueco. Son las mismas filas, no
+   * copias: cada una deja una marca en su lugar y vuelve ahí al cambiar de parte o al buscar.
+   */
+  const DOWN = { rows: [], watch: null, t: 0 };
+  const secOf = (r) => { const m = DOWN.rows.find((x) => x.r === r); return m ? m.sec : r.closest('.sec'); };
+  function sideBack() {
+    if (DOWN.watch) DOWN.watch.disconnect(); clearTimeout(DOWN.t);
+    for (const x of DOWN.rows) { x.r.classList.remove('is-i'); if (x.mark.isConnected) x.mark.replaceWith(x.r); else x.r.remove(); }
+    DOWN.rows = []; const b = document.querySelector('#pv .hxmore'); if (b) b.hidden = true;
+  }
+  function sideFill() {
+    sideBack();
+    const pv = document.getElementById('pv'), page = navPage('aspecto'), kind = pvKind(); if (!kind || !pv.offsetHeight) return;
+    const sec = page.querySelector(`.sec[data-sec="${S.sec.aspecto}"]`); if (!sec || !sec.offsetHeight) return;
+    let box = pv.querySelector('.hxmore');
+    if (!box) { box = el('section', 'hxmore'); box.append(el('h3', 'hxmore__t', say('Más ajustes', 'More settings')), el('div', 'sec__body hxmore__in')); pv.append(box); }
+    const last = [...pv.children].filter((x) => x !== box && x.offsetHeight).reduce((a, x) => Math.max(a, x.getBoundingClientRect().bottom), 0);
+    const caps = [...pv.querySelectorAll('figure')].reduce((a, x) => Math.max(a, x.getBoundingClientRect().bottom), last);
+    const low = page.getBoundingClientRect().bottom, free = low - caps - 70, top = page.scrollTop;
+    const look = () => { DOWN.watch = new MutationObserver((l) => { if (l.some((x) => [...x.addedNodes].some((n) => n.nodeType === 1 && (n.matches('.row') || n.querySelector('.row'))))) { clearTimeout(DOWN.t); DOWN.t = setTimeout(sideFill, 60); } }); DOWN.watch.observe(sec, { childList: true, subtree: true }); };
+    if (free < 50) { look(); return; }
+    const sub = sec.querySelector('.sec__sub'), list = box.querySelector('.hxmore__in'); let used = 0;
+    for (const r of sec.querySelectorAll('.row')) {
+      if (r.classList.contains('row--block') || r.hidden || !r.offsetHeight || r.offsetHeight > 76 || r.querySelector('.chips')) continue;
+      if (r.parentElement.closest('.row') || (sub && sub.compareDocumentPosition(r) & 4)) continue; // lo que cuelga de un subtítulo se queda con él
+      if (r.getBoundingClientRect().bottom + top <= low + 4) continue;
+      if (used + 52 > free) break; used += 52;
+      DOWN.rows.push({ r, sec, mark: document.createComment('') });
+    }
+    for (const x of DOWN.rows) { x.r.replaceWith(x.mark); list.append(x.r); }
+    box.hidden = !DOWN.rows.length; look();
+  }
+  { let t = 0; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (document.getElementById('pv').offsetHeight) sideFill(); }, 200); }); }
   /** Qué va en la columna de la derecha: la cancha, tu ficha, la app, o dónde queda en la pantalla. */
   function pvKind() {
     if (state.view !== 'aspecto' || document.getElementById('panel').classList.contains('is-searching')) return '';

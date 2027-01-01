@@ -3302,6 +3302,7 @@ handle('presence:roster', async () => liveRoster);
 const hostSession = hostRoom.create({
   BrowserWindow, ipcMain,
   // Primero la carpeta del usuario (se puede pisar un mapa), después la que viene con la app.
+  botMemory: path.join(app.getPath('userData'), 'bot-aprendizaje.json'),
   mapDirs: [path.join(app.getPath('userData'), 'mapas'), path.join(__dirname, 'host-scripts', 'maps')],
   onState: (st) => send('host:state', st),
   onReplay: async (name, data) => {
@@ -3331,6 +3332,8 @@ handle('host:openMaps', async () => {
   return dir;
 });
 handle('host:show', () => hostSession.show());
+handle('host:botInfo', () => hostSession.botInfo());
+handle('host:botForget', () => hostSession.botForget());
 handle('host:pickScript', async () => {
   if (!access.canHost()) throw new Error('Para hostear tenés que entrar con tu clave.');
   const res = await dialog.showOpenDialog(mainWindow, { title: 'Script de sala (.js)', filters: [{ name: 'JavaScript', extensions: ['js'] }], properties: ['openFile'] });

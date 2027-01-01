@@ -225,6 +225,8 @@ contextBridge.exposeInMainWorld('tvm', {
     pickMap: (key) => call('host:pickMap', key),
     openMaps: () => call('host:openMaps'),
     show: () => call('host:show'),
+    botInfo: () => call('host:botInfo'),
+    botForget: () => call('host:botForget'),
     pickScript: () => call('host:pickScript'),
     onState: (cb) => on('host:state', cb)
   },
