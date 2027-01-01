@@ -18,7 +18,7 @@ function sala(level, mem, B = 1) {
   function reset() { s.fill(0); s[4] = -180; s[8] = 180; G.fill(0); }
   const w = { __TL_HOST: { bot: { level, people: mem ? { miclo: mem } : {} }, botMap: map }, TLHost: { emit: (t, d) => out.push([t, d]) } }; w.window = w; w.HBInit = () => room; w.setTimeout = (f) => timers.push(f); w.clearTimeout = (n) => { timers[n - 1] = null; }; Object.assign(w, { Math, Date });
   const run = (f) => new Function('window', 'module', 'HBInit', 'setTimeout', 'clearTimeout', 'navigator', 'Promise', fs.readFileSync(path.join(DIR, f), 'utf8'))(w, undefined, w.HBInit, w.setTimeout, w.clearTimeout, undefined, Later);
-  for (const f of ['bot-sim.js', 'bot-base.js', 'bot-value.js', 'bot-rifles.js', 'bot-brain.js', 'bot-room.js']) run(f);
+  for (const f of ['bot-sim.js', 'bot-base.js', 'bot-value.js', 'bot-rifles.js', 'bot-core.js', 'bot-wasm.js', 'bot-star.js', 'bot-brain.js', 'bot-room.js']) run(f);
   const later = () => { for (const f of timers.splice(0)) if (f) f(); };
   return { room, ps, out, said, s, g, calls, later, isOn: () => on, join: () => { ps.push({ id: 1, name: 'Miclo', team: 0 }); room.onPlayerJoin(ps[1]); }, max: () => ({ pasado: vmax / Math.max(1, nv), kick, fast }),
     play: (ticks, think) => { let a = 0; for (let t = 0; t < ticks; t++) {
@@ -48,6 +48,18 @@ module.exports = function bot(check) {
   { // la regla del x1: de la pared derecho al arco no vale; derecho sí, y de la pared con toque en el medio también
     const b = new Bot.Brain(W, 1, null), s = new Float64Array(16), quieto = { k: 0, d: 0, n: 300 }; s[0] = -60; s[1] = -40; s[2] = -7; s[3] = -6; s[4] = 340; s[8] = 200; const w = b.fate(s); s[0] = -250; s[1] = 0; s[2] = -7; s[3] = 0; const d = b.fate(s), r = b.roll(s, quieto, quieto, 60); b.dirt = 1; const x = b.roll(s, quieto, quieto, 60);
     check('bot: el gol de pared no le sirve, el derecho sí', w <= 0 && d > 0.9 && r > 600 && x < 0, [w, d, r, x].join()); }
+  { // el núcleo compilado tiene que dar lo mismo que el cerebro en JavaScript
+    const WA = require(path.join(DIR, 'bot-wasm.js')); let n = 0, mal = 0, teclas = 0;
+    for (let g = 0; g < 40; g++) {
+      const b = new Bot.Brain(W, g % 2, null, { star: null }), c = WA.make(b), s = new Float64Array(16); if (!c) { mal = 1e9; break; }
+      s[0] = (Math.random() - 0.5) * 700; s[1] = (Math.random() - 0.5) * 300; s[2] = (Math.random() - 0.5) * 12; s[3] = (Math.random() - 0.5) * 12; for (const i of [4, 8]) { s[i] = s[0] + (Math.random() - 0.5) * 200; s[i + 1] = (Math.random() - 0.5) * 300; }
+      b.plans(s).forEach((p, i) => { for (const q of [0, 1]) if (b.act(s, q, p, 0) !== c.act(s, q, p, 0)) teclas++; const op = b.M[i % 5]; n++; if (!(Math.abs(b.roll(s, p, op, 66) - c.roll(s, p, op, 66)) < 2)) mal++; });
+    }
+    check('bot: el núcleo compilado piensa igual', teclas < n * 0.01 && mal < n * 0.02, [teclas, mal, n].join()); }
+  { // el estilo: se queda con el que mejor le anda con esa persona, y no se le olvida
+    const b = new Bot.Brain(W, 1, null, { ace: true }), usos = {}; b.pickStyle(); for (let i = 0; i < 120; i++) { usos[b.style] = (usos[b.style] || 0) + 1; b.judgeStyle(b.style === 3 || Math.random() < 0.4, 600); b.pickStyle(); }
+    const c = new Bot.Brain(W, 1, JSON.parse(JSON.stringify(b.save())), { ace: true }); let tres = 0; for (let i = 0; i < 20; i++) { c.pickStyle(); if (c.style === 3) tres++; }
+    check('bot: aprende qué estilo te complica más', usos[3] > 60 && tres > 15, JSON.stringify([usos, tres])); }
   const H = new Bot.Brain(W, 0, null, { noNet: true }); const humano = (s) => { const d = Math.hypot(s[0] - s[4], s[1] - s[5]); return d < 90 ? H.hit(s, 0, H.gx, H.gh * 0.6, 0) : H.meet(s, 0); };
   const a = sala('pro'); a.join(); const ga = a.play(3600 * 3, humano).slice();
   check('bot: en la sala juega y gana al jugador de prueba', ga[1] > 5 && ga[1] > ga[0], ga.join());

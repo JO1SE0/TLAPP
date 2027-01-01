@@ -14,6 +14,8 @@
   var BASE = typeof module !== 'undefined' && module.exports ? require('./bot-base.js') : root.HXBotBase;
   var VALUE = typeof module !== 'undefined' && module.exports ? require('./bot-value.js') : root.HXValue;
   var DRILLS = typeof module !== 'undefined' && module.exports ? require('./bot-rifles.js') : root.HXRifles;
+  var WA = typeof module !== 'undefined' && module.exports ? require('./bot-wasm.js') : root.HXWasm;
+  if (WA) WA.ready();
   var DX = Sim.DX, DY = Sim.DY;
   var HID = 20, IN = 17, OUT = 10;
 
@@ -76,6 +78,18 @@
     return dx > 0 ? (dy > 0 ? 2 : 8) : (dy > 0 ? 4 : 6);
   }
   function go(s, i, x, y, br) { return aim(x - s[i] - s[i + 2] * br, y - s[i + 1] - s[i + 3] * br); }
+  /*
+   * El jugador del gimnasio: dos redes que aprendieron solas, jugando millones de jugadas contra
+   * sí mismas, contra sus versiones viejas y contra la copia de personas. Una dice qué tecla
+   * apretar y la otra cuánto vale cada situación.
+   */
+  var STAR = typeof module !== 'undefined' && module.exports ? (function () { try { return require('./bot-star.js'); } catch (e) { return null; } })() : root.HXStar || null;
+  var UNZ = null;
+  function unstar(v) {
+    if (!v) return null;
+    var one = function (o) { var t = atob(o.w), I = new Int16Array(t.length / 2), i, at = 0, S = [40 * 128, 128, 128 * 64, 64, 640, 10], out = []; for (i = 0; i < I.length; i++) { I[i] = t.charCodeAt(i * 2) | t.charCodeAt(i * 2 + 1) << 8; } S.forEach(function (n, k) { var a = new Float64Array(n), j; for (j = 0; j < n; j++) a[j] = I[at + j] * o.m[k]; at += n; out.push(a); }); return { col: true, s: [128, 64], A: out[0], B: out[1], C: out[2], D: out[3], E: out[4], F: out[5] }; };
+    if (!UNZ || UNZ.v !== v) UNZ = { v: v, r: { play: v.play.map(one), worth: one(v.worth) } }; return UNZ.r;
+  }
   var KICK = 16, clock = typeof performance !== 'undefined' ? function () { return performance.now(); } : Date.now;
 
   function Brain(W, me, mem, opt) {
@@ -87,9 +101,9 @@
     this.near370 = Math.abs(this.gx - 374) < 8;
     this.hold = opt && opt.hold != null ? opt.hold : 4;
     this.dirt = this.dirty = 0; this.seenBall = null; this.edge = 0;
-    this.M = MODELS; this.key = null; this.lastKey = 0; this.pica = 45; this.calm = 12; this.br4 = 8;
+     this.key = null; this.lastKey = 0; this.pica = 45; this.calm = 12; this.br4 = 8;
     this.vm = this.vnet ? opt && opt.vm != null ? opt.vm : 0.3 : 0; this.selfW = opt && opt.selfW != null ? opt.selfW : 1;
-    this.useBase = !(opt && opt.noBase); this.useNet = !(opt && opt.noNet); this.pend = []; this.done = []; this.lastNote = -99; this.load(mem); this.tried = 0; this.thinks = 0; this.spent = 0; this.ax = 0; this.ay = 0; this.still = 0; this.shake = 0; this.macro = null; this.lag = opt && opt.lag || 0; this.every = opt && opt.every || 4; this.ideas = opt && opt.ideas != null ? opt.ideas : 120; this.budget = opt && opt.budget || 14; this.rf = opt && opt.rf != null ? opt.rf : 1;
+    this.useBase = !(opt && opt.noBase); this.useNet = !(opt && opt.noNet); this.pend = []; this.done = []; this.lastNote = -99; this.load(mem); this.tried = 0; this.thinks = 0; this.spent = 0; this.ax = 0; this.ay = 0; this.still = 0; this.shake = 0; this.macro = null; this.lag = opt && opt.lag || 0; this.every = opt && opt.every || 4; this.fast = opt && opt.fast || 1; this.star = unstar(opt && opt.star !== undefined ? opt.star : STAR); this.seeHe = opt && opt.seeHe != null ? opt.seeHe : 8; this.vs = opt && opt.vs != null ? opt.vs : 1; this.models = this.star ? [MAN, HOLD, YOU, ACE, PERSON] : MODELS; this.M = this.models; this.slow = !!(opt && opt.slow); this.lead = opt && opt.lead || 0; this.ace = !!(opt && opt.ace); this.ideas = opt && opt.ideas != null ? opt.ideas : 120; this.budget = opt && opt.budget || 14; this.rf = opt && opt.rf != null ? opt.rf : 1;
     this.top = 170; var t = 1e9; W.P[0].forEach(function (p) { if (Math.abs(p[1]) > 0.9) t = Math.min(t, Math.abs(p[2])); }); if (t < 1e9) this.top = t;
     // Con cuánta fuerza vuelve la pelota de la pared. En HaxBall pierde más de la mitad: sin esto la iba a buscar a otro lado.
     this.re = W.bb; W.P[0].forEach(function (p) { if (Math.abs(p[1]) > 0.9) this.re = p[3] * W.bb; }, this); this.vt = W.pa * W.pd / (1 - W.pd);
@@ -107,6 +121,7 @@
   /** Ponerse la memoria de una persona (o arrancar con lo aprendido de los buenos). */
   Brain.prototype.load = function (mem) {
     this.net = new Net(mem && mem.a ? mem : BASE); this.err = mem && mem.err && mem.err.length === 3 ? mem.err.slice() : [13, 12, 12]; this.err[3] = mem && mem.errI > 0 && mem.errI < 99 ? mem.errI : 12; this.err[4] = mem && mem.errP > 0 && mem.errP < 99 ? mem.errP : 11; this.exp = {};
+    this.seat = mem && typeof mem.you === 'string' ? mem.you : ''; if (this.core) this.core.sit(this.seat); this.keys = []; this.style = -1;
     if (mem && mem.exp) for (var k in mem.exp) this.exp[k] = [mem.exp[k][0], mem.exp[k][1]];
   };
   /** Cortar: ir a donde la pelota va a estar cuando llegue. */
@@ -184,6 +199,8 @@
         var i = 4 + p * 4, d = hyp(s[0] - s[i], s[1] - s[i + 1]); return d < 75 ? this.hit(s, p, at, s[9 - p * 4] > 0 ? -this.gh * 0.55 : this.gh * 0.55, 0) : this.meet(s, p);
       }
       case 17: if (t >= pl.n) return this.act(s, p, pl.then, t); if (pl.d > 15 || hyp(s[0] - s[4 + p * 4], s[1] - s[5 + p * 4]) > 32) return pl.d; return pl.d | (this.act(s, p, pl.then, t) & KICK); // la tecla que tenés apretada ahora, y después lo que harías
+      case 20: if (this.core) return this.core.act(s, p, pl, t); return this.mind ? this.feelNet(s, p) : this.act(s, p, HOLD, t); // el jugador del gimnasio
+      case 21: if (this.core) return this.core.act(s, p, pl, t); return this.act(s, p, NET, t); // tu copia
       case 18: return this.feelNet(s, p, this.human); // como lo haría una persona, copiado de partidas de verdad
       case 16: return this.feelNet(s, p); // como lo haría él mismo, sin pararse a pensar
       case 8: return this.copy(this.base, s, p); // como lo haría un jugador bueno
@@ -197,7 +214,7 @@
   var SETS = [55, 70, 78, 86, 100].map(function (d) { return { k: 7, c: Math.cos(d * Math.PI / 180), s: Math.sin(d * Math.PI / 180), n: 'acomodar' }; });
   var HOLDR = { k: 10, x: 0.9, y: 0 }, HOLDL = { k: 10, x: -0.9, y: 0 }, HOLD = { k: 13 };
   var KEEP = { k: 4, f: 0.3 };
-  var MEET = { k: 3 }, MAN = { k: 5 }, NET = { k: 9 }, SELF = { k: 16, n: 'instinto' }, PERSON = { k: 18 };
+  var MEET = { k: 3 }, MAN = { k: 5 }, NET = { k: 9 }, SELF = { k: 16, n: 'instinto' }, ACE = { k: 20, n: 'instinto' }, YOU = { k: 21, n: 'como vos' }, PERSON = { k: 18 };
   /**
    * ¿A dónde termina la pelota si nadie la toca? Un remate de arco a arco tarda más de dos
    * segundos: más de lo que dura lo imaginado. Devuelve 1 si entra en el arco rival y nadie
@@ -216,7 +233,11 @@
     return 0;
   };
   /** Lo que aprendió jugando, con un poco del criterio de manual para que no se confíe en situaciones raras. */
-  Brain.prototype.worth = function (s) { this.fate(s); if (this.wallGoal) return -220; /* va de la pared derecho al arco: no vale */ return this.vnet ? this.judgeNet(s, this.me) * 900 * this.vm + this.value(s) * (1 - this.vm) : this.value(s); };
+  Brain.prototype.worth = function (s) {
+    if (this.core) return this.core.worth(s, this.dirty);
+    this.fate(s); if (this.wallGoal) return -220; /* va de la pared derecho al arco: no vale */ return this.vnet ? this.judgeNet(s, this.me) * 900 * this.vm + this.value(s) * (1 - this.vm) : this.value(s); };
+  /** Engancha el núcleo compilado apenas está listo, y le pasa lo que cambió desde la última decisión. */
+  Brain.prototype.arm = function () { if (!this.core && WA && !this.slow) { this.core = WA.make(this); if (this.core) { this.core.sit(this.seat); this.pickStyle(); } } if (this.core) this.core.sync(); };
   Brain.prototype.value = function (s) {
     var end = this.fate(s); if (end) return end * (this.w[7] * 100 - 190);
     var w = this.w, m = this.me, g = m ? -1 : 1, i = 4 + m * 4, j = 8 - m * 4, gx = this.gx, bx = s[0] * g, by = s[1];
@@ -268,6 +289,7 @@
   /** La red que dice cuánto vale una situación: de -1 (se viene el gol en contra) a 1. */
   Brain.prototype.judgeNet = function (s, m) { this.run(this.vnet, s, m, this.vo); return tanh(this.vo[0]); };
   Brain.prototype.setNet = function (v) {
+    this.core = null;
     var F = function (a) { return Float64Array.from(a); }, T = function (a, n) { var k = a.length / n, o = new Float64Array(a.length), i, j; for (i = 0; i < n; i++) for (j = 0; j < k; j++) o[j * n + i] = a[i * k + j]; return o; }, mk = function (n) { return n ? { s: n.s, A: T(n.a, n.a.length / n.s[0]), B: F(n.b), C: T(n.c, n.s[0]), D: F(n.d), E: T(n.e, n.s[1]), F: F(n.f), h: new Float64Array(n.s[0]), g: new Float64Array(n.s[1]) } : null; };
     this.vf = new Float64Array(VN); this.vo = new Float64Array(10); this.vz = new Float64Array(16); this.vnet = mk(v && v.value); this.mind = mk(v && v.move); this.human = mk(v && v.human);
   };
@@ -290,6 +312,7 @@
     return Math.min(1, best / 40);
   };
   Brain.prototype.roll = function (s0, pl, op, N) {
+    if (this.core) return this.core.roll(s0, pl, op, N);
     var s = this.tmp, W = this.W, m = this.me, a = 0, b = 0, t, r, risk = 0, d = this.dirt, vx, vy, own = 0, mi = 4 + m * 4, oi = 8 - m * 4, cx, cy, cd; s.set(s0); this.dirty = 0;
     for (t = 0; t < N; t++) {
       if (t % 3 === 0) a = this.act(s, m, pl, t); if (t % 3 === 1 && (t < 30 || (op.then || op).k < 16 || t % 6 === 1) || !t) b = this.act(s, this.opp, op, t);
@@ -313,7 +336,7 @@
     // Acomodarla contra la pared para el rifle: la aprieta ahí mientras avanza.
     var wy = s[1] > 0 ? 1 : -1; if (this.rf && far - Math.abs(s[1]) < 90 && s[0] * g > -150) L.push({ k: 2, x: s[0] + 40 * g, y: wy * (far + 75), r: 1, n: 'a la pared' });
     if (hyp(s[0] - s[4 + this.me * 4], s[1] - s[5 + this.me * 4]) < 70) { L.push({ k: 10, x: g * 0.9, y: 0, n: 'cuerpear' }, { k: 10, x: g * 0.5, y: 0.75, n: 'cuerpear' }, { k: 10, x: g * 0.5, y: -0.75, n: 'cuerpear' }, { k: 10, x: -g * 0.2, y: s[1] > 0 ? -0.8 : 0.8, n: 'cuerpear' }); }
-    if (this.mind) L.push(SELF); if (this.useBase) L.push({ k: 8, n: 'de jugador' }); if (this.net.n > 1500) L.push({ k: 9, n: 'como vos' });
+    if (this.star && this.core) L.push(ACE); else if (this.mind) L.push(SELF); if (this.useBase) L.push({ k: 8, n: 'de jugador' }); if (this.net.n > 1500) L.push({ k: 9, n: 'como vos' });
     if (hyp(s[0] - s[4 + this.me * 4], s[1] - s[5 + this.me * 4]) < 80) {
       // Piques: a la espalda del rival por afuera, por la pared y a las dos esquinas.
       var fx = s[8 - this.me * 4]; up = Math.min(gx * g, Math.max(fx * g, s[0] * g) + 110) * g;
@@ -489,8 +512,19 @@
   };
   Brain.prototype.feel = function (tag, v, w) { var q = this.exp[tag] || (this.exp[tag] = [0, 0]); q[1] = Math.min(60, q[1] + w); q[0] += (v - q[0]) * Math.min(0.5, w / (q[1] + 4)); };
   /** Terminó en gol: premia o castiga lo que venía haciendo. */
+  /**
+   * Con qué estilo te juega. Hay varias redes, entrenadas distinto, y cada una puede suponer que
+   * reaccionás rápido o lento. Después de cada gol anota cómo le fue (un gol rápido vale más) y
+   * elige: casi siempre lo que mejor le anda con vos, y de vez en cuando prueba lo que menos usó.
+   */
+  Brain.prototype.pickStyle = function () {
+    if (!this.star) return; var n = this.star.play.length, i, q, b = -1, bv = -1e9, v, T = 1; for (i = 0; i < n * 2; i++) if (this.exp['estilo' + i + 'a0']) T += this.exp['estilo' + i + 'a0'][1];
+    for (i = 0; i < n * 2; i++) { q = this.exp['estilo' + i + 'a0'] || [0, 0]; v = (q[0] * q[1] + 0.7 * 3) / (q[1] + 3) + 0.45 * Math.sqrt(Math.log(T + 1) / (q[1] + 1)) - i * 0.03 + Math.random() * 0.05; if (v > bv) { bv = v; b = i; } }
+    this.style = b; this.seeHe = b % 2 ? 4 : 9; if (this.core) this.core.lay(3, this.star.play[b >> 1]);
+  };
+  Brain.prototype.judgeStyle = function (mine, ticks) { if (this.ace && this.style >= 0) this.feel('estilo' + this.style + 'a0', mine ? 0.4 + 0.6 * Math.exp(-ticks / 1200) : -1, 1); };
   Brain.prototype.goal = function (mine) { var D = this.done, i; for (i = Math.max(0, D.length - 5); i < D.length; i++) this.feel(D[i].tag, mine ? 1 : -1, 2); D.length = 0; this.lastNote = -99; this.pend.length = 0; };
-  Brain.prototype.save = function () { var o = this.net.save(), k, e = {}; for (k in this.exp) e[k] = [Math.round(this.exp[k][0] * 1000) / 1000, this.exp[k][1]]; o.exp = e; o.err = this.err.slice(0, 3).map(function (v) { return Math.round(v * 100) / 100; }); o.errI = Math.round(this.err[3] * 100) / 100; o.errP = Math.round(this.err[4] * 100) / 100; return o; };
+  Brain.prototype.save = function () { var o = this.net.save(), k, e = {}; for (k in this.exp) e[k] = [Math.round(this.exp[k][0] * 1000) / 1000, this.exp[k][1]]; o.exp = e; if (this.core) o.you = this.core.you(); else if (this.seat) o.you = this.seat; o.err = this.err.slice(0, 3).map(function (v) { return Math.round(v * 100) / 100; }); o.errI = Math.round(this.err[3] * 100) / 100; o.errP = Math.round(this.err[4] * 100) / 100; return o; };
   /** Decide. `s` es el estado visto; devuelve dirección | patada. */
   /**
    * Inventar. Toma la mejor idea que tiene, anota las teclas que usaría en el próximo medio
@@ -504,6 +538,11 @@
     else { z.set(s); for (t = 0; t < n * 4; t++) { if (t % 4 === 0) { a = this.act(z, m, plan, t); q.push(a); } if (t % 3 === 0) b = this.act(z, this.opp, op, t); if (m) Sim.step(W, z, b & 15, b >> 4 && t % 3 < 2 ? 1 : 0, a & 15, a >> 4 && t % 4 < 3 ? 1 : 0); else Sim.step(W, z, a & 15, a >> 4 && t % 4 < 3 ? 1 : 0, b & 15, b >> 4 && t % 3 < 2 ? 1 : 0); } }
     if (tail.k === 0 || tail.k === 11) tail = tail.then || tail.b || MAN;
     var make = function (seq) { return { k: 15, q: seq, o: 0, then: tail, n: 'invento' }; }, pool = [];
+    if (this.core) {
+      this.core.from(s, q, tail, this.lastKey, 72);
+      for (k = 0; k < this.ideas * this.fast && clock() - t0 < this.budget; k += 12) this.core.climb(12);
+      this.tried += k; this.spent += clock() - t0; pool = this.core.found(3).reverse();
+    } else {
     base = q; cv = this.roll(s, make(q), op, 72) - this.wobble(make(q), s);
     for (k = 0; k < this.ideas && clock() - t0 < this.budget; k++) {
       c = base.slice(); var cuts = 1 + Math.floor(Math.random() * 2);
@@ -511,6 +550,7 @@
       v = this.roll(s, make(c), op, 72) - this.wobble(make(c), s); if (v > cv) { cv = v; base = c; pool.push(c); }
     }
     this.tried += k; this.spent += clock() - t0;
+    }
     var best = null, bv = v0; // las últimas mejoras rinden examen contra todas las maneras de jugar
     for (k = pool.length - 1; k >= 0 && k >= pool.length - 3; k--) { c = make(pool[k]); v = judge(c, 78) + this.taste(c, s) - this.wobble(c, s); if (v > bv + 2) { bv = v; best = c; } }
     return best && { plan: best, v: bv };
@@ -532,7 +572,16 @@
    * seguís así unos cuadros más, y recién después adivinar, yerra la mitad.
    */
   Brain.prototype.press = function (d, x) {
-    var b = 12 + this.opp * 2; this.key = d < 0 ? null : { d: d, x: !!x }; this.M = d < 0 ? MODELS : MODELS.map(function (m) { return { k: 17, d: d | (x ? KICK : 0), n: HOLDK, then: m }; }); return b;
+    var b = 12 + this.opp * 2; this.key = d < 0 ? null : { d: d, x: !!x }; if (this.core) this.core.x.hold_(d < 0 ? -1 : d, x ? 1 : 0, 0); this.M = d < 0 ? this.models : this.models.map(function (m) { return { k: 17, d: d | (x ? KICK : 0), n: HOLDK, then: m }; }); return b;
+  };
+  /**
+   * Una tecla tuya, para aprender. Además de la cancha mira qué apretabas hace un ratito: así
+   * aprende cuándo cambiás y para dónde, que es lo que le sirve para adelantarse.
+   */
+  Brain.prototype.study = function (s, d, x) {
+    this.net.learn(s, this.opp, d, x); if (!this.core) return; var L = this.keys, h = L.length > 7 ? L[L.length - 2 - Math.floor(Math.random() * Math.min(7, L.length - 1))] : null;
+    this.core.S.set(s); if (h) this.core.x.hold_(h.d, h.x, (L.n - h.n + 1) * 3); else this.core.x.hold_(-1, 0, 0);
+    this.core.x.study(this.opp, d, x ? 1 : 0, 4, 0.01); L.n = (L.n || 0) + 1; L.push({ d: d, x: x ? 1 : 0, n: L.n }); if (L.length > 12) L.shift(); this.core.x.hold_(d, x ? 1 : 0, 0);
   };
   Brain.prototype.ahead = function (s) {
     if (!this.plan || this.macro) return null; var z = Float64Array.from(s), W3 = this.mix(), op = this.M[W3.indexOf(Math.max.apply(null, W3))], m = this.me, a = this.act(z, m, this.plan, 0), b = this.act(z, this.opp, op, 0), t, r; z[12] = z[13] = z[14] = z[15] = 0;
@@ -543,9 +592,23 @@
   /** Mover como una persona: cada volantazo cuesta un poco, así no tiembla por diferencias que no valen nada. */
   Brain.prototype.twist = function (a, b) { a &= 15; b &= 15; if (!a || !b || a === b) return 0; var d = Math.abs(a - b); d = Math.min(d, 8 - d); return d < 2 ? 0 : d === 2 ? 1 : 3; };
   Brain.prototype.wobble = function (pl, s) { var c = this.twist(this.lastKey, pl.k === 15 ? pl.q[Math.min(pl.q.length - 1, pl.o >> 2)] : this.act(s, this.me, pl, 0)), i; if (pl.k === 15) for (i = (pl.o >> 2) + 1; i < pl.q.length; i++) c += this.twist(pl.q[i - 1], pl.q[i]) * 0.6; return c * this.calm; };
+  /**
+   * La red manda: mira la cancha y aprieta. No imagina nada, así que tarda menos de una décima de
+   * milisegundo. Si ve con atraso (nivel Pro), lo propio lo sabe exacto y el resto es lo último
+   * que vio, igual que cuando se entrenó.
+   */
+  Brain.prototype.reflex = function (s, now) {
+    this.macro = null; this.plan = null; this.thinks++; var z = this.rz || (this.rz = new Float64Array(16)), i = 4 + this.me * 4, k; z.set(s); if (now) for (k = 0; k < 4; k++) z[i + k] = now[i + k]; z[12] = z[13] = z[14] = z[15] = 0;
+    this.core.C[43] = this.lag; this.core.x.setdirt(this.dirt);
+    // Nada de quedarse esperando: si la pelota no se movió en un segundo va a buscarla, y si está trabada la saca jugando.
+    if (hyp(s[0] - this.ax, s[1] - this.ay) > 9) { this.ax = s[0]; this.ay = s[1]; this.still = 0; } else this.still++;
+    if (this.still > 20 && this.still < 1e6) { k = this.core.act(z, this.me, hyp(s[0] - z[i], s[1] - z[i + 1]) > 34 ? MEET : this.still % 40 < 20 ? HOLD : ACE, 0); return this.lastKey = k; }
+    k = this.core.act(z, this.me, ACE, 0); return this.lastKey = k;
+  };
   Brain.prototype.think = function (s, now, held) {
+    if (this.ace) { this.arm(); if (this.core && this.star) return this.reflex(s, now); }
+    var t0 = clock(); this.arm();
     this.macro = null; if (now && now !== s && this.lag) s = this.guess(s, now, this.lag);
-    var t0 = clock();
     var L = this.plans(s), best = null, bv = -1e18, i, k, v, top = [], W3 = this.mix(), near = hyp(s[0] - s[4 + this.me * 4], s[1] - s[5 + this.me * 4]) < 60, self = this;
     if (this.plan && this.plan.k === 15) { this.plan.o += this.every; if (this.plan.o >= this.plan.q.length * 4) this.plan = this.plan.then; }
     if (this.plan && this.plan.k !== 11) L.push(this.plan);
@@ -559,21 +622,25 @@
     // y también la peor: una jugada que sólo anda si el otro se equivoca no sirve.
     var judge = function (pl, N) { var a = 0, lo = 1e9, q, x; for (q = 0; q < 5; q++) { if (W3[q] < 0.08) continue; x = self.roll(s, pl, self.M[q], N); a += x * W3[q]; if (x < lo) lo = x; } return a * 0.75 + lo * 0.25; };
     var main = W3.indexOf(Math.max.apply(null, W3));
+    if (this.core) { // las mismas cuentas, adentro del núcleo
+      var rv = [], rw = []; for (i = 0; i < 5; i++) { k = (main + i) % 5; if (W3[k] >= 0.08) { rv.push(this.M[k]); rw.push(W3[k]); } }
+      this.core.rivals(rv, rw); judge = function (pl, N) { return self.core.judge(s, pl, N); };
+    }
     for (i = 0; i < L.length; i++) top.push([this.roll(s, L[i], this.M[main], 66) + this.taste(L[i], s) + (L[i] === this.plan ? this.w[8] : 0), L[i]]);
-    top.sort(function (a, b) { return b[0] - a[0]; }); var n1 = Math.min(near ? 9 : 7, top.length), C = top.slice(0, n1).map(function (x) { return x[1]; });
+    top.sort(function (a, b) { return b[0] - a[0]; }); var n1 = Math.min(near ? 9 : 7, top.length), C = top.slice(0, n1).map(function (x) { return x[1]; }); if (this.lead && C.indexOf(ACE) < 0) C.unshift(ACE);
     if (near) { // amagues: empezar para un lado y salir por otro
       for (i = 0; i < 3 && i < n1; i++) for (k = 0; k < 3 && k < n1; k++) if (i !== k && C[i].k !== 0 && C[k].k !== 11) C.push({ k: 11, n: i ? 9 : 15, a: C[k], b: C[i], name: 'amague' });
     }
     if (this.tips) { for (i = 0; i < this.tips.length; i++) C.unshift(this.tips[i]); this.tips = null; }
     var order = [];
-    for (i = 0; i < C.length; i++) { if (i > 3 && clock() - t0 > this.budget) break; /* en una PC lenta, piensa menos antes que trabarla */ v = judge(C[i], 78) + this.taste(C[i], s) - this.wobble(C[i], s) + (C[i] === this.plan ? this.w[8] : 0); order.push([v, C[i]]); if (v > bv) { bv = v; best = C[i]; } }
+    for (i = 0; i < C.length; i++) { if (i > 3 && clock() - t0 > this.budget) break; /* en una PC lenta, piensa menos antes que trabarla */ v = judge(C[i], 78) + this.taste(C[i], s) - this.wobble(C[i], s) + (C[i] === this.plan ? this.w[8] : 0) + (C[i] === ACE ? this.lead : 0); order.push([v, C[i]]); if (v > bv) { bv = v; best = C[i]; } }
     this.thinks++;
     var from = best, versus = this.M[main];
     if (this.dreamer) { // cada ayudante arranca de otra idea y contra otro rival, para no pensar todos lo mismo
       order.sort(function (a, b) { return b[0] - a[0]; }); from = order[Math.min(order.length - 1, this.dreamer - 1)][1];
       if (this.dreamer % 2 === 0) { var two = -1; for (i = 0; i < 5; i++) if (i !== main && W3[i] > 0.1 && (two < 0 || W3[i] > W3[two])) two = i; if (two >= 0) versus = this.M[two]; }
     }
-    if (this.ideas) { var I = this.invent(s, from, bv, judge, versus, t0); if (I) { best = I.plan; bv = I.v; } }
+    if (this.ideas) { if (this.lead && this.core && this.star && !this.dreamer) from = ACE; var I = this.invent(s, from, bv, judge, versus, t0); if (I) { best = I.plan; bv = I.v; } }
     if (this.rf && !held && !this.dreamer && Math.random() < this.rf) {
       // El rifle es cosa de dedos: se ejecuta sobre lo que tiene en los pies, no sobre lo que vio tarde.
       var z = now || s; if (now && now !== s) { z = Float64Array.from(now); var j = 8 - this.me * 4; for (i = 0; i < 4; i++) z[j + i] = s[j + i]; }
@@ -590,8 +657,8 @@
     { id: 'facil', every: 14, see: 22, err: 0.24, rf: 0 },
     { id: 'medio', every: 10, see: 15, err: 0.13, rf: 0.25 },
     { id: 'dificil', every: 8, see: 9, err: 0.06, rf: 0.6 },
-    { id: 'pro', every: 6, see: 5, err: 0.02, rf: 0.9, keys: 1 },
-    { id: 'imbatible', every: 4, see: 0, err: 0, rf: 1, keys: 1 }
+    { id: 'pro', every: 3, see: 6, err: 0.02, rf: 0.9, keys: 1, ace: 1 },
+    { id: 'imbatible', every: 3, see: 0, err: 0, rf: 1, keys: 1, ace: 1 }
   ];
   var api = { LEVELS: LEVELS, Brain: Brain, Net: Net, WEIGHTS: WEIGHTS, aim: aim, KICK: KICK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HXBot = api;
