@@ -98,7 +98,7 @@
      * que toques «Empezar»: antes volvía a arrancar a los dos segundos y te pisaba los botones.
      */
     clearTimeout(again); if (!DR && done) again = setTimeout(go, 4000); done = false; };
-  var again = 0, done = false;
+  var again = 0, swap = 0, done = false;
   function go() { if (rival == null || room.getScores()) return; room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame(); }
   room.onTeamVictory = function () { done = true; };
   room.onGameStart = function () {
@@ -130,7 +130,7 @@
   var DR = null;
   function drills(on) {
     DR = on ? { wait: 60, n: 0, g: 0, miss: 0 } : null; room.stopGame(); room.setScoreLimit(on ? 0 : 5); brain.macro = null; brain.plan = null;
-    clearTimeout(again); again = setTimeout(go, 400);
+    clearTimeout(swap); swap = setTimeout(go, 400); // aparte del otro reloj: el aviso de «paró» llega después de esta línea
     say(on ? 'Práctica de rifles: atajá si podés. Para volver a jugar, !jugar.' : 'Volvemos a jugar.');
   }
   function drillTick(s) {
