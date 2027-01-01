@@ -13,6 +13,7 @@
   var Sim = typeof module !== 'undefined' && module.exports ? require('./bot-sim.js') : root.HXSim;
   var BASE = typeof module !== 'undefined' && module.exports ? require('./bot-base.js') : root.HXBotBase;
   var VALUE = typeof module !== 'undefined' && module.exports ? require('./bot-value.js') : root.HXValue;
+  var DRILLS = typeof module !== 'undefined' && module.exports ? require('./bot-rifles.js') : root.HXRifles;
   var DX = Sim.DX, DY = Sim.DY;
   var HID = 20, IN = 17, OUT = 10;
 
@@ -83,6 +84,7 @@
     this.w = (opt && opt.w) || WEIGHTS; this.plan = null; this.tmp = new Float64Array(16); this.ff = new Float64Array(IN);
     this.gx = W.goals.reduce(function (a, g) { return Math.max(a, Math.abs(g.a[0])); }, 0); var g0 = W.goals[0]; this.gh = Math.abs(g0.a[1] - g0.b[1]) / 2;
     this.setNet(opt && opt.val !== undefined ? opt.val : Math.abs(this.gx - 370) < 25 ? VALUE : null); // aprendida en la cancha de x1
+    this.near370 = Math.abs(this.gx - 374) < 8;
     this.vm = this.vnet ? opt && opt.vm != null ? opt.vm : 0.3 : 0; this.selfW = opt && opt.selfW != null ? opt.selfW : 1;
     this.useBase = !(opt && opt.noBase); this.useNet = !(opt && opt.noNet); this.pend = []; this.done = []; this.lastNote = -99; this.load(mem); this.tried = 0; this.thinks = 0; this.spent = 0; this.ax = 0; this.ay = 0; this.still = 0; this.shake = 0; this.macro = null; this.lag = opt && opt.lag || 0; this.every = opt && opt.every || 4; this.ideas = opt && opt.ideas != null ? opt.ideas : 120; this.budget = opt && opt.budget || 14; this.rf = opt && opt.rf != null ? opt.rf : 1;
     this.top = 170; var t = 1e9; W.P[0].forEach(function (p) { if (Math.abs(p[1]) > 0.9) t = Math.min(t, Math.abs(p[2])); }); if (t < 1e9) this.top = t;
@@ -184,7 +186,7 @@
     }
   };
   Brain.prototype.copy = function (net, s, p) { var o = net.run(net.see(s, p, this.ff)), b = 0, j; for (j = 1; j < 9; j++) if (o[j] > o[b]) b = j; if (p) b = MIRX[b]; return b | (o[9] > 0.45 ? KICK : 0); };
-  var SETS = [70, 78, 86].map(function (d) { return { k: 7, c: Math.cos(d * Math.PI / 180), s: Math.sin(d * Math.PI / 180), n: 'acomodar' }; });
+  var SETS = [55, 70, 78, 86, 100].map(function (d) { return { k: 7, c: Math.cos(d * Math.PI / 180), s: Math.sin(d * Math.PI / 180), n: 'acomodar' }; });
   var HOLDR = { k: 10, x: 0.9, y: 0 }, HOLDL = { k: 10, x: -0.9, y: 0 }, HOLD = { k: 13 };
   var KEEP = { k: 4, f: 0.3 };
   var MEET = { k: 3 }, MAN = { k: 5 }, NET = { k: 9 }, SELF = { k: 16, n: 'instinto' };
@@ -346,22 +348,77 @@
     best.v = best.v * 0.65 + (res ? (res - 1 === m ? 1 : -1) * (this.w[7] * 100 - q * 2) : this.worth(b)) * 0.35; if (best.v <= floor) return null;
     var L = []; for (t = 0; t <= best.t; t++) L.push((t ? best.d : best.d0) | (t === 0 || t === best.t ? KICK : 0)); L.push(best.d, best.d); L.v = best.v; return L;
   };
+  /** Los rifles practicados, por lugar. */
+  var BOOK = null;
+  function book() {
+    if (BOOK) return BOOK; BOOK = {}; var n = function (c) { return parseInt(c, 36); };
+    String(DRILLS || '').split(' ').forEach(function (e) { if (e) BOOK[e.slice(0, 4)] = e.slice(4).split('.').map(function (m) { return { p: n(m[0]), t: n(m[1]), d: m.slice(2).split('').map(Number) }; }); });
+    return BOOK;
+  }
+  /**
+   * Busca en lo practicado los rifles más parecidos a cómo está parado ahora, les retoca los
+   * tiempos y las inclinaciones, y elige el que entra con vos ahí adelante. `tries` = retoques.
+   */
+  Brain.prototype.drill = function (s0, floor, tries, held) {
+    var W = this.W, m = this.me, g = m ? -1 : 1, i = 4 + m * 4, R = W.pr + W.br, lim = this.top - W.br, h = s0[1] < 0 ? -1 : 1, self = this, z = this.dz || (this.dz = new Float64Array(16));
+    var px = s0[0] * g, gapw = lim - s0[1] * h, dx = (s0[0] - s0[i]) * g, dy = (s0[1] - s0[i + 1]) * h; if (!DRILLS || !this.near370 || gapw > 30 || hyp(dx, dy) - R > 9) return null;
+    var B = book(), ang = Math.atan2(dy, dx) * 180 / Math.PI, fx = (px + 320) / 40, fa = (ang + 10) / 10, xi = Math.round(fx), ai = Math.round(fa), gi = gapw < 4 ? 0 : gapw < 13 ? 1 : 2, vi = (s0[2] + s0[i + 2]) * g > 1.5 ? 1 : 0, C = [], a, b, c, q, k, L;
+    for (a = -1; a < 2; a++) for (b = -1; b < 2; b++) for (c = 0; c < 2; c++) { if (a && b && tries < 20) continue; L = B[(xi + a).toString(36) + (ai + b).toString(36) + gi + (c ? 1 - vi : vi)]; if (xi + a >= 0 && ai + b >= 0 && L) for (q = 0; q < L.length; q++) C.push(L[q]); }
+    if (!C.length) return null;
+    var turn = function (d) { if (h < 0) d = MIRY[d]; return m ? MIRX[d] : d; };
+    // Sólo los toques, sin rival: a cuánto del arco iría y con qué fuerza. Es rápido, así puede afinar mucho.
+    var aimed = function (r) {
+      var e = r.p + r.t, t, kk, l, sp, vx, x, y, miss; if (held && !r.p) return -1e9; z.set(s0); z[12] = z[13] = z[14] = z[15] = 0; z[8 - m * 4] = -350 * g; z[9 - m * 4] = -150 * h; z[10 - m * 4] = z[11 - m * 4] = 0;
+      for (t = 0; t <= e; t++) {
+        kk = t === r.p || t === e ? 1 : 0; if (kk) { l = hyp(z[0] - z[i], z[1] - z[i + 1]) - R; if (l >= 3.9) return -500 - l * 5 - (t === r.p ? 500 : 0); }
+        if (m) Sim.step(W, z, 0, 0, turn(r.d[Math.min(r.d.length - 1, t / 3 | 0)]), kk); else Sim.step(W, z, turn(r.d[Math.min(r.d.length - 1, t / 3 | 0)]), kk, 0, 0);
+      }
+      vx = z[2] * g; sp = hyp(z[2], z[3]); x = self.gx - z[0] * g; if (vx < 1 || vx * 100 < x + 20) return -300 + vx * 10; if (sp < 7.4) return -60 + sp * 6;
+      y = self.wall(z[1] + z[3] / vx * x, lim); miss = Math.max(0, Math.abs(y) - (self.gh - 11)); r.y = y; return miss > 0 ? -miss + sp * 2 - 20 : 100 + sp * 14 - e * 0.8;
+    };
+    // Y completo, contra un rival imaginario: los toques, la pelota volando, y cómo queda si no entra.
+    var play = function (r, op) {
+      var e = r.p + r.t, t, kk, o = 0, res; z.set(s0); z[12] = z[13] = z[14] = z[15] = 0;
+      for (t = 0; t < e + 75; t++) {
+        kk = t === r.p || t === e ? 1 : 0; if (t % 3 === 0) o = self.act(z, self.opp, op, t); if (kk && hyp(z[0] - z[i], z[1] - z[i + 1]) - R >= 3.99) break;
+        var d = t <= e ? turn(r.d[Math.min(r.d.length - 1, t / 3 | 0)]) : t % 3 === 0 ? self.act(z, m, MEET, t) & 15 : d;
+        res = m ? Sim.step(W, z, o & 15, o >> 4, d, kk) : Sim.step(W, z, d, kk, o & 15, o >> 4); if (res) return (res - 1 === m ? 1 : -1) * (900 - t * 2);
+      }
+      return self.worth(z);
+    };
+    var best = null, bv = -1e18, v, r, n, top3 = [null, null, null], pool = [], keep = function (r, v) { r.v = v; if (v > 100) { n = r.y < -16 ? 0 : r.y > 16 ? 2 : 1; if (!top3[n] || v > top3[n].v) top3[n] = r; } };
+    for (k = 0; k < C.length; k++) { r = { p: C[k].p, t: C[k].t, d: C[k].d, v: 0, y: 0 }; keep(r, aimed(r)); if (r.v > -1e8) pool.push(r); }
+    pool.sort(function (a, b) { return b.v - a.v; }); pool.length = Math.min(pool.length, 5); if (!pool.length) return null;
+    for (k = 0; k < tries; k++) {
+      c = Math.floor(Math.random() * pool.length); b = pool[c]; r = { p: b.p, t: b.t, d: b.d.slice(), v: 0, y: 0 }; n = Math.random();
+      if (n < 0.25) r.p = Math.max(held ? 1 : 0, Math.min(18, r.p + Math.floor(Math.random() * 5) - 2)); else if (n < 0.5) r.t = Math.max(3, Math.min(20, r.t + Math.floor(Math.random() * 5) - 2)); else { a = Math.floor(Math.random() * r.d.length); r.d[a] = Math.floor(Math.random() * 9); if (Math.random() < 0.4 && a + 1 < r.d.length) r.d[a + 1] = r.d[a]; }
+      v = aimed(r); keep(r, v); if (v >= b.v) pool[c] = r;
+    }
+    var W3 = this.mix();
+    for (k = 0; k < 3; k++) if (top3[k]) { var sum = 0, lo = 1e9; for (q = 0; q < 4; q++) if (W3[q] > 0.08) { v = play(top3[k], MODELS[q]); sum += v * W3[q]; if (v < lo) lo = v; } v = sum * 0.75 + lo * 0.25; if (v > bv) { bv = v; best = top3[k]; } }
+    if (!best || bv <= floor + 15) return null;
+    L = []; for (k = 0; k <= best.p + best.t; k++) L.push(turn(best.d[Math.min(best.d.length - 1, k / 3 | 0)]) | (k === best.p || k === best.p + best.t ? KICK : 0)); L.v = bv;
+    // Por dónde tiene que ir la pelota: si en el medio se la tocan, corta y vuelve a pensar.
+    L.path = []; z.set(s0); z[12] = z[13] = z[14] = z[15] = 0; for (k = 0; k < L.length; k++) { L.path.push(z[0], z[1]); z[8 - m * 4] = -350 * g; z[9 - m * 4] = -150 * h; z[10 - m * 4] = z[11 - m * 4] = 0; if (m) Sim.step(W, z, 0, 0, L[k] & 15, L[k] >> 4); else Sim.step(W, z, L[k] & 15, L[k] >> 4, 0, 0); }
+    return L;
+  };
   /** ¿Vale la pena acomodarse para un rifle? Imagina el acomode y, cuando queda a tiro, el rifle. */
   Brain.prototype.setup = function (s0, floor) {
     var W = this.W, m = this.me, g = m ? -1 : 1, i = 4 + m * 4, R = W.pr + W.br, lim = this.top - W.br, x = s0[0] * g, best = null, bv = floor, k, t, M, a, b, res, near, z = new Float64Array(16);
-    if (lim - Math.abs(s0[1]) > 60 || x < -140 || x > 210 || hyp(s0[0] - s0[i], s0[1] - s0[i + 1]) > 95) return null;
+    if (lim - Math.abs(s0[1]) > 60 || x < -320 || x > 250 || hyp(s0[0] - s0[i], s0[1] - s0[i + 1]) > 95) return null;
     for (k = 0; k < SETS.length; k++) {
       z.set(s0); near = 0; a = b = 0;
       for (t = 0; t < 33; t++) {
         if (t % 3 === 0) { a = this.act(z, m, SETS[k], t) & 15; b = this.act(z, this.opp, MAN, t); }
         res = m ? Sim.step(W, z, b & 15, b >> 4, a, 0) : Sim.step(W, z, a, 0, b & 15, b >> 4); if (res) break;
-        if (t % 4 === 3 && near < 3 && hyp(z[0] - z[i], z[1] - z[i + 1]) - R < 3.9) { M = this.rifle(z, bv + t * 2); if (M || (z[1] - z[i + 1]) * z[1] > 0) near++; if (M) { bv = M.v - t * 2; best = SETS[k]; } }
+        if (t % 4 === 3 && near < 3 && hyp(z[0] - z[i], z[1] - z[i + 1]) - R < 3.9) { M = this.rifle(z, bv + t * 2) || this.drill(z, bv + t * 2, 12, 0); if (M || (z[1] - z[i + 1]) * z[1] > 0) near++; if (M) { bv = M.v - t * 2; best = SETS[k]; } }
       }
     }
     return best && { plan: best, v: bv };
   };
   /** Con un rifle en marcha, la tecla de este cuadro; si no, -1. */
-  Brain.prototype.next = function () { if (!this.macro) return -1; var k = this.macro.shift(); if (!this.macro.length) this.macro = null; return k; };
+  Brain.prototype.next = function (s) {
+    if (!this.macro) return -1; var P = this.macro.path, n = this.macro.at || 0; if (P && s && n && hyp(s[0] - P[n * 2], s[1] - P[n * 2 + 1]) > 7) { this.macro = null; return -1; } this.macro.at = n + 1; var k = this.macro.shift(); if (!this.macro.length) this.macro = null; return k; };
 
   /**
    * Cada decisión anota dónde cree que vas a estar en 18 cuadros, según tu copia y según el
@@ -471,7 +528,7 @@
     if (this.rf && !held && !this.dreamer && Math.random() < this.rf) {
       // El rifle es cosa de dedos: se ejecuta sobre lo que tiene en los pies, no sobre lo que vio tarde.
       var z = now || s; if (now && now !== s) { z = Float64Array.from(now); var j = 8 - this.me * 4; for (i = 0; i < 4; i++) z[j + i] = s[j + i]; }
-      var M = this.rifle(z, bv); if (M) { this.macro = M; this.rifles = (this.rifles || 0) + 1; this.plan = null; this.score = M.v; return this.next(); }
+      var M = this.rifle(z, bv), D = this.drill(z, M ? M.v : bv, 260, held); if (D) { M = D; this.drills = (this.drills || 0) + 1; } if (M) { this.macro = M; this.rifles = (this.rifles || 0) + 1; this.plan = null; this.score = M.v; return this.next(); }
       var P = this.setup(z, bv); if (P) { this.plan = P.plan; this.score = P.v; this.sets = (this.sets || 0) + 1; return this.act(z, this.me, P.plan, 0); }
     }
     this.plan = best; this.score = bv; return this.act(s, this.me, best, 0);

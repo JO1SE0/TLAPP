@@ -72,10 +72,10 @@
   }
   function setup() {
     var h = humans(); BR.emit('players', { count: h.length });
-    if (!h.length) { rival = null; if (room.getScores()) room.stopGame(); return; }
+    if (!h.length) { rival = null; if (DR) { DR = null; room.stopGame(); room.setScoreLimit(5); } if (room.getScores()) room.stopGame(); return; }
     if (rival != null && h.some(function (p) { return p.id === rival; })) return;
     rival = h[0].id; who = String(h[0].name || '').trim().toLowerCase().slice(0, 25); know(); room.stopGame(); room.setPlayerAdmin(rival, true); room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame();
-    say('Nivel ' + (auto ? 'que se adapta a vos' : NAMES[Bot.LEVELS[lv].id]) + '. Cambialo con !nivel facil, medio, dificil, pro, imbatible o auto.' + (brain.net.n > 900 ? ' Ya me acuerdo de cómo jugás.' : ''), rival);
+    say('Nivel ' + (auto ? 'que se adapta a vos' : NAMES[Bot.LEVELS[lv].id]) + '. Cambialo con !nivel facil, medio, dificil, pro, imbatible o auto. Con !rifles practica al arco.' + (brain.net.n > 900 ? ' Ya me acuerdo de cómo jugás.' : ''), rival);
   }
   room.onPlayerJoin = setup; room.onPlayerLeave = function (p) { if (p && p.id === rival) { save(true); PEOPLE[who] = brain.save(); } setup(); };
   room.onPositionsReset = function () { jobId++; tips = []; seen.length = 0; queue = 0; last = null; key.fill(0); brain.plan = null; brain.macro = null; brain.pend.length = 0; brain.done.length = 0; brain.lastNote = -99; gx = gy = NaN; };
@@ -85,6 +85,7 @@
     if (brain.thinks > 20) { say('Nivel ' + NAMES[Bot.LEVELS[lv].id] + ' · ' + Math.round(brain.tried / brain.thinks) + ' ideas por jugada en ' + (brain.spent / brain.thinks).toFixed(0) + ' ms' + (HELP.length ? ' · ' + HELP.length + ' ayudantes, llegan a tiempo el ' + Math.round(got / Math.max(1, asked) * 100) + '%' : '')); got = asked = 0; brain.tried = brain.thinks = brain.spent = 0; } setTimeout(function () { if (rival != null && !room.getScores()) { room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame(); } }, 2500); };
   room.onPlayerBallKick = function (p) { if (p.id === rival) kicked = true; };
   room.onTeamGoal = function (t) {
+    if (DR) { if (DR.shot) { DR.n++; if (t === 2) DR.g++; tally(); } DR.shot = false; DR.wait = 30; return; }
     brain.goal(t === 2);
     if (t === 2) { rec.g++; streak = streak < 0 ? streak - 1 : -1; } else { rec.c++; streak = streak > 0 ? streak + 1 : 1; }
     if (auto) { var was = lv; if (streak >= 1 && t === 1) lv = Math.min(Bot.LEVELS.length - 1, lv + 1); else if (streak <= -3) { lv = Math.max(0, lv - 1); } if (was !== lv) { streak = 0; say('Paso a ' + NAMES[Bot.LEVELS[lv].id] + '.'); } }
@@ -92,30 +93,63 @@
   };
   room.onPlayerChat = function (p, text) {
     var c = /^!ayudantes\s+([0-6])$/i.exec(String(text || '').trim()); if (c) { crew(+c[1]); say(HELP.length ? HELP.length + ' ayudantes pensando con él.' : 'Sin ayudantes.'); return false; }
+    c = /^!(rifles|jugar)$/i.exec(String(text || '').trim()); if (c) { var want = c[1].toLowerCase() === 'rifles'; if (p.id === rival && want !== !!DR) drills(want); return false; }
     var m = /^!nivel\s+(\S+)/i.exec(String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')); if (!m) return true;
     var id = m[1].toLowerCase(), k = find(id); if (id === 'auto') { auto = true; say('Ahora me adapto a vos.'); } else if (k >= 0) { auto = false; lv = k; say('Nivel ' + NAMES[id] + '.'); } else say('Niveles: facil, medio, dificil, pro, imbatible, auto.', p.id);
     return false;
   };
 
+  /*
+   * Práctica de rifles (!rifles): se pone la pelota contra la pared en cualquier lugar, se para
+   * en cualquier ángulo y tira. Vos podés atajar. No cuenta para lo que aprende de vos.
+   */
+  var DR = null;
+  function drills(on) {
+    DR = on ? { wait: 60, n: 0, g: 0, miss: 0 } : null; room.stopGame(); room.setScoreLimit(on ? 0 : 5); brain.macro = null; brain.plan = null;
+    setTimeout(function () { if (rival == null || room.getScores()) return; room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame(); }, 400);
+    say(on ? 'Práctica de rifles: atajá si podés. Para volver a jugar, !jugar.' : 'Volvemos a jugar.');
+  }
+  function drillTick(s) {
+    if (DR.wait > 0) { DR.wait--; return; }
+    if (DR.shot) { // ya tiró: espera el gol o que se pase el tiempo
+      if (!brain.macro && --DR.left <= 0) { DR.shot = false; DR.n++; DR.wait = 20; tally(); } return;
+    }
+    var R = W.pr + W.br, x = -280 + Math.random() * 540, a = (30 + Math.random() * 100) * Math.PI / 180, h = Math.random() < 0.5 ? 1 : -1, z = Float64Array.from(s), L;
+    z[0] = -x; z[1] = h * (brain.top - W.br - Math.random() * 12); z[2] = z[3] = 0; z[8] = -(x - Math.cos(a) * (R + 1)); z[9] = z[1] - h * Math.sin(a) * (R + 1); z[10] = z[11] = 0;
+    if (Math.hypot(z[4] - z[8], z[5] - z[9]) < 60) return;
+    L = brain.drill(z, DR.miss > 90 ? -1e9 : 300, 500, 0); if (!L) { DR.miss++; return; }
+    DR.miss = 0; DR.shot = true; DR.left = 130; brain.macro = L; gx = gy = 0;
+    room.setDiscProperties(0, { x: z[0], y: z[1], xspeed: 0, yspeed: 0 }); room.setPlayerDiscProperties(HOST, { x: z[8], y: z[9], xspeed: 0, yspeed: 0, xgravity: 0, ygravity: 0 });
+    return z;
+  }
+  function tally() { if (DR.n % 10 === 0) say('Rifles: ' + DR.g + ' goles de ' + DR.n + '.'); }
   room.onGameTick = function () {
     if (rival == null) return;
     var b = room.getDiscProperties(0), me = room.getPlayerDiscProperties(HOST), he = room.getPlayerDiscProperties(rival); if (!b || !me || !he) return;
     var s = new Float64Array(16); s[0] = b.x; s[1] = b.y; s[2] = b.xspeed; s[3] = b.yspeed; s[4] = he.x; s[5] = he.y; s[6] = he.xspeed; s[7] = he.yspeed; s[8] = me.x; s[9] = me.y; s[10] = me.xspeed; s[11] = me.yspeed;
+    /*
+     * A un jugador, HaxBall le suma la aceleración y después lo mueve; al empuje de una ficha lo
+     * suma recién después de moverla. Sin corregirlo el bot iba un cuadro tarde y más lento que
+     * vos, y los toques finos no le salían. Por eso acá la velocidad ya lleva la aceleración
+     * puesta: se la saca para pensar y se la cambia al doblar.
+     */
+    var vx0 = me.xspeed - (gx || 0), vy0 = me.yspeed - (gy || 0); s[10] = vx0; s[11] = vy0;
     // Lo que apretaste se deduce de cuánto aceleró tu ficha.
-    if (last && tick % 3 === 0 && Math.hypot(s[2], s[3]) > 0) {
+    if (!DR && last && tick % 3 === 0 && Math.hypot(s[2], s[3]) > 0) {
       var ax = s[6] / W.pd - last[6], ay = s[7] / W.pd - last[7], a = Math.hypot(ax, ay);
       if (a < W.pa * 1.25) brain.net.learn(last, 0, a < W.pa * 0.3 ? 0 : Bot.aim(ax * 100, ay * 100), kicked || (a > W.pa * 0.3 && a < (W.pa + W.pka) / 2) ? 1 : 0);
       kicked = false;
     }
-    last = s; seen.push(s); brain.note(s, tick); if (seen.length > 40) seen.shift();
+    var placed = null; if (DR) { placed = drillTick(s) || null; if (placed) s = placed; if (!brain.macro) { if (gx || gy) { gx = gy = 0; room.setPlayerDiscProperties(HOST, { xgravity: 0, ygravity: 0, xspeed: 0, yspeed: 0 }); } return; } }
+    last = s; seen.push(s); if (!DR) brain.note(s, tick); if (seen.length > 40) seen.shift();
     // Un rifle en marcha se termina cuadro por cuadro; recién después vuelve a pensar.
-    var L = Bot.LEVELS[lv], mk = brain.next(), fresh = mk < 0 && tick % L.every === 0; brain.rf = L.rf; brain.lag = Math.min(L.see, seen.length - 1); brain.every = L.every;
+    var L = Bot.LEVELS[lv], mk = brain.next(s), fresh = mk < 0 && tick % L.every === 0; brain.rf = L.rf; brain.lag = Math.min(L.see, seen.length - 1); brain.every = L.every;
     if (fresh) { var o = seen[Math.max(0, seen.length - 1 - L.see)]; brain.check(o, tick); if (Math.random() < L.err) { queue = Math.floor(Math.random() * 9); brain.plan = null; jobId++; tips = []; /* un error a propósito no cuenta como jugada */ } else { brain.tips = tips.length ? tips : null; queue = brain.think(o, s, held); ask(s, L.every); } if (brain.macro) mk = queue; }
     var dir = (mk >= 0 ? mk : queue) & 15, kick = mk >= 0 ? mk >> 4 : queue >> 4 && tick % L.every < L.every - 1 ? 1 : 0; held = kick; if (mk >= 0) queue = dir; tick++;
     // La patada la resuelve el mismo simulador: misma distancia y misma fuerza que la de un jugador.
     key.set(s.subarray(0, 12)); if (Sim.act(W, key, ME, dir, kick)) { try { room.setDiscProperties(0, { xspeed: key[2], yspeed: key[3] }); } catch (e) { /* se fue la cancha */ } }
     var f = key[15] ? W.pka : W.pa, x = Sim.DX[dir] * f, y = Sim.DY[dir] * f;
-    if (x !== gx || y !== gy) { gx = x; gy = y; room.setPlayerDiscProperties(HOST, { xgravity: x, ygravity: y }); }
+    if (x !== gx || y !== gy) { if (placed) vx0 = vy0 = 0; gx = x; gy = y; room.setPlayerDiscProperties(HOST, { xgravity: x / W.pd, ygravity: y / W.pd, xspeed: vx0 + x, yspeed: vy0 + y }); }
   };
   BR.emit('ready', { size: 'bot' });
 })();
