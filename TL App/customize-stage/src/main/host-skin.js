@@ -10,7 +10,7 @@ const CSS = `
 html, body { margin: 0; min-height: 100vh; background: #0c0818; }
 body { box-sizing: border-box; padding: 226px 20px 24px; color: #f5f0ff; font: 500 15px/1.5 "DM Sans", "Segoe UI", sans-serif; text-align: center;
   background: radial-gradient(75% 46% at 12% 0%, #4a23c4 0%, rgba(74, 35, 196, 0) 100%), radial-gradient(70% 40% at 100% 100%, #7a3fd0 0%, rgba(122, 63, 208, 0) 100%), radial-gradient(60% 34% at 20% 104%, #c77bd8 0%, rgba(199, 123, 216, 0) 100%), #0c0818 !important; background-attachment: fixed !important; }
-body > h1, .hx-off { display: none !important; }
+h1, a.hx-off { display: none !important; }
 body a { color: #c9b2ff; }
 iframe[title="reCAPTCHA"] { border-radius: 6px; }
 #hx-bar { position: fixed; z-index: 10; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; gap: 9px; padding: 0 6px 0 14px; -webkit-app-region: drag; font-size: 14px; font-weight: 600; text-align: left; }
@@ -20,6 +20,8 @@ iframe[title="reCAPTCHA"] { border-radius: 6px; }
 #hx-top { position: absolute; left: 0; right: 0; top: 62px; } #hx-top svg { width: 62px; height: 62px; }
 #hx-top h2 { margin: 8px 20px 2px; font: 800 25px/1.2 "Segoe UI", sans-serif; letter-spacing: -.02em; } #hx-top p { margin: 0 24px; color: #d5cbe8; }
 `;
+/* Lo mínimo para poder mover y cerrar la ventana si hubo que sacar el resto. */
+const BARE = CSS.slice(CSS.indexOf('#hx-bar {'), CSS.indexOf('#hx-top {')) + 'html, body { background: #fff !important; color: #111; } body { padding-top: 54px !important; } #hx-bar { background: #1c1040; color: #fff; }';
 const script = (name, bot) => `(function () {
   if (document.getElementById('hx-bar')) return;
   var logo = ${JSON.stringify(LOGO)}, bar = document.createElement('div'), top = document.createElement('div');
@@ -29,18 +31,33 @@ const script = (name, bot) => `(function () {
   top.id = 'hx-top'; top.innerHTML = logo + '<h2></h2><p></p>';
   top.querySelector('h2').textContent = 'Un paso y jugás'; top.querySelector('p').textContent = ${JSON.stringify(bot ? 'Marcá la casilla de abajo. Apenas pase, entrás solo.' : 'Marcá la casilla de abajo. Apenas pase, la sala sale al aire.')};
   document.body.append(bar, top);
-  // La página trae un título y un enlace a su ayuda: sobran acá.
-  [].forEach.call(document.body.childNodes, function (n) { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = ''; });
-  [].forEach.call(document.body.querySelectorAll('a, p, div, span'), function (n) { if (/^\\s*Documentation/i.test(n.textContent) && !n.querySelector('iframe, script') && n.textContent.length < 120) n.classList.add('hx-off'); });
+  // La página trae un título y un enlace a su ayuda. Se apagan el texto y el enlace sueltos,
+  // nunca una caja: el captcha aparece después, adentro de alguna de ellas.
+  var quiet = function (n) { [].slice.call(n.childNodes).forEach(function (c) { if (c.nodeType === 3) { if (/^\\s*Documentation/i.test(c.textContent)) c.textContent = ''; } else if (c.nodeType === 1 && c.id !== 'hx-bar' && c.id !== 'hx-top') { if (c.tagName === 'A' && /github\\.com|wiki/i.test(c.href)) c.classList.add('hx-off'); else if (!/^(SCRIPT|STYLE|IFRAME)$/.test(c.tagName)) quiet(c); } }); };
+  quiet(document.body);
   var seat = function () { var f = document.querySelector('iframe[title="reCAPTCHA"]'); if (!f) return; for (var n = f.parentElement, i = 0; n && n !== document.body && i < 4; n = n.parentElement, i++) { n.style.marginLeft = n.style.marginRight = 'auto'; } };
   new MutationObserver(seat).observe(document.body, { childList: true, subtree: true }); seat();
   window.__hxListo = function () { top.querySelector('h2').textContent = 'Sala abierta'; top.querySelector('p').textContent = 'Dejá esta ventana escondida: si la cerrás, se corta la sala.'; };
 })();`;
 
-function dress(win, name, bot) {
+/** ¿Se ve el captcha (o ya no hace falta)? Visible de verdad: con tamaño y sin nada que lo esconda. */
+const SEEN = `(function () { var f = document.querySelector('iframe[src*="recaptcha"], iframe[title="reCAPTCHA"]'); if (!f) return false; var r = f.getBoundingClientRect(); return r.width > 50 && r.height > 50 && getComputedStyle(f).visibility !== 'hidden'; })()`;
+const UNDO = `(function () { ['hx-top'].forEach(function (id) { var n = document.getElementById(id); if (n) n.remove(); }); [].forEach.call(document.querySelectorAll('.hx-off'), function (n) { n.classList.remove('hx-off'); }); })()`;
+
+function dress(win, name, bot, waiting) {
   const wc = win.webContents;
-  wc.insertCSS(CSS).catch(() => { /* sin estilo anda igual */ });
-  wc.executeJavaScript(script(name, bot)).catch(() => { /* ídem */ });
+  const css = wc.insertCSS(CSS).catch(() => null);
+  wc.executeJavaScript(script(name, bot)).catch(() => { /* sin barra anda igual */ });
+  // Si a los cinco segundos el captcha no se ve y la sala no salió, se saca toda la decoración:
+  // antes que linda, la ventana tiene que dejar jugar.
+  setTimeout(async () => {
+    try {
+      if (win.isDestroyed() || (waiting && !waiting())) return;
+      if (await wc.executeJavaScript(SEEN)) return;
+      const key = await css; if (key) await wc.removeInsertedCSS(key);
+      await wc.insertCSS(BARE); await wc.executeJavaScript(UNDO);
+    } catch { /* la cerraron */ }
+  }, 5000);
 }
 const ready = (win) => win.webContents.executeJavaScript('window.__hxListo && window.__hxListo()').catch(() => { /* ya cerrada */ });
 

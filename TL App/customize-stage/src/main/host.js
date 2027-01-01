@@ -197,7 +197,7 @@ function create(deps) {
     mine.webContents.on('will-navigate', (e, url) => { if (!/^https:\/\/(www\.)?(html5\.)?haxball\.com\//i.test(url)) e.preventDefault(); });
     mine.on('page-title-updated', (e) => e.preventDefault());
     mine.webContents.once('dom-ready', () => {
-      skin.dress(mine, c.name, !!c.bot);
+      skin.dress(mine, c.name, !!c.bot, () => !c.token && !state.running);
       mine.webContents.executeJavaScript(wrap(source)).catch((err) => set({ error: 'No se pudo iniciar el script: ' + (err && err.message || err), starting: false }));
     });
     mine.on('closed', () => {
