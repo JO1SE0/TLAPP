@@ -3333,8 +3333,8 @@ handle('host:openMaps', async () => {
   return dir;
 });
 handle('host:show', () => hostSession.show());
-handle('host:botInfo', () => hostSession.botInfo());
-handle('host:botForget', () => hostSession.botForget());
+handle('host:botInfo', () => hostSession.botInfo(store.get().general.nickname));
+handle('host:botForget', () => hostSession.botForget(store.get().general.nickname));
 handle('host:pickScript', async () => {
   if (!access.canHost()) throw new Error('Para hostear tenés que entrar con tu clave.');
   const res = await dialog.showOpenDialog(mainWindow, { title: 'Script de sala (.js)', filters: [{ name: 'JavaScript', extensions: ['js'] }], properties: ['openFile'] });

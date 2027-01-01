@@ -137,9 +137,28 @@ function create(deps) {
     for (const k of Object.keys(raw).slice(0, 300)) { const v = raw[k]; if (/^[\wáéíóú ]{2,24}$/.test(k) && Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) out[k] = [Math.max(-1, Math.min(1, v[0])), Math.max(0, Math.min(60, v[1]))]; }
     return out;
   }
-  function readBot() { try { return botMem(JSON.parse(fs.readFileSync(botMemory, 'utf8'))); } catch { return null; } }
-  function botInfo() { const m = botMemory ? readBot() : null; return { samples: m ? m.n : 0, plays: m ? Object.values(m.exp || {}).reduce((a, v) => a + Math.round(v[1]), 0) : 0 }; }
-  function botForget() { try { fs.unlinkSync(botMemory); } catch { /* no había */ } return botInfo(); }
+  /** La memoria, por persona. El archivo viejo tenía una sola: pasa a ser la del primero que juegue. */
+  const whoKey = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').trim().toLowerCase().slice(0, 25);
+  function readBot() {
+    const out = Object.create(null);
+    try {
+      const raw = JSON.parse(fs.readFileSync(botMemory, 'utf8')); if (!raw || typeof raw !== 'object') return out;
+      if (Array.isArray(raw.a)) { const m = botMem(raw); if (m) out[whoKey(cfg && cfg.nick)] = m; return out; }
+      for (const k of Object.keys(raw.people || {}).slice(0, 20)) { const m = botMem(raw.people[k]), n = whoKey(k); if (m && n !== '__proto__') { m.at = Number(raw.people[k].at) || 0; out[n] = m; } }
+    } catch { /* primera vez */ }
+    return out;
+  }
+  function saveBot(who, mem) {
+    const all = readBot(); all[whoKey(who)] = { ...mem, at: Date.now() };
+    const keep = Object.keys(all).sort((a, b) => (all[b].at || 0) - (all[a].at || 0)).slice(0, 20), people = {}; for (const k of keep) people[k] = all[k];
+    try { fs.writeFileSync(botMemory + '.tmp', JSON.stringify({ v: 2, people })); fs.renameSync(botMemory + '.tmp', botMemory); } catch { /* sin lugar: sigue con lo que tenía */ }
+  }
+  function botInfo(nick) { const all = botMemory ? readBot() : {}, m = all[whoKey(nick)] || (Object.keys(all).length === 1 && all[''] ? all[''] : null); return { people: Object.keys(all).filter(Boolean).length, samples: m ? m.n : 0, plays: m ? Object.values(m.exp || {}).reduce((a, v) => a + Math.round(v[1]), 0) : 0 }; }
+  function botForget(nick) {
+    const all = readBot(), people = {}; for (const k of Object.keys(all)) if (k !== whoKey(nick) && k !== '') people[k] = all[k];
+    try { if (Object.keys(people).length) fs.writeFileSync(botMemory, JSON.stringify({ v: 2, people })); else fs.unlinkSync(botMemory); } catch { /* no había */ }
+    return botInfo(nick);
+  }
 
   function readScript(c) {
     if (c.bot) return BOT.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
@@ -166,7 +185,7 @@ function create(deps) {
       set({ size: data.mode.slice(0, 4) });
     } else if (type === 'learn' && data && cfg.bot && botMemory) {
       const mem = botMem(data.mem);
-      if (mem) fs.writeFile(botMemory, JSON.stringify(mem), () => { /* sin lugar: sigue con lo que tenía */ });
+      if (mem) saveBot(data.who, mem);
     } else if (type === 'replay' && data && typeof data.data === 'string' && data.data.length < MAX_REPLAY * 1.4 && onReplay) {
       Promise.resolve(onReplay(clean(data.name, 80), Buffer.from(data.data, 'base64'))).catch(() => { /* sin carpeta */ });
     }
@@ -177,7 +196,7 @@ function create(deps) {
     const c = sanitize(raw);
     const source = readScript(c);
     cfg = { ...c, maps: loadMaps(mapDirs || [], c.mapFiles) };
-    if (c.bot) { cfg.bot = { level: c.bot.level, mem: readBot() }; cfg.botMap = fs.readFileSync(BOT_MAP, 'utf8'); cfg.customPath = ''; }
+    if (c.bot) { cfg.nick = c.hostNick; cfg.bot = { level: c.bot.level, people: { ...readBot() } }; cfg.botMap = fs.readFileSync(BOT_MAP, 'utf8'); cfg.customPath = ''; }
     set({ running: false, starting: true, size: 'x' + c.size, link: '', players: 0, name: c.name, error: '', custom: !c.bot && !!c.customPath, bot: c.bot ? c.bot.level : '' });
     win = new BrowserWindow({
       width: 520, height: 680, show: true, autoHideMenuBar: true, title: c.name, icon: icon && icon(),

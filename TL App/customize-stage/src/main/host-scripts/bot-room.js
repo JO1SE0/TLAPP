@@ -17,25 +17,37 @@
   if (!W) throw new Error('No se pudo leer la cancha de x1');
 
   var room = HBInit({ roomName: String(CFG.name || 'Entrenamiento'), playerName: 'Haxtral Bot', maxPlayers: 4, public: false, password: CFG.password || undefined, token: CFG.token || undefined });
-  var ME = 1, HOST = 0, brain = new Bot.Brain(W, ME, OPT.mem || null), rival = null, tick = 0, seen = [], queue = 0, gx = 0, gy = 0;
+  var ME = 1, HOST = 0, brain = new Bot.Brain(W, ME, null), rival = null, tick = 0, seen = [], queue = 0, gx = 0, gy = 0;
   var key = new Float64Array(16), last = null, kicked = false, streak = 0, held = 0, rec = { g: 0, c: 0 }, savedAt = 0;
   var say = function (m, id) { try { room.sendAnnouncement(m, id == null ? null : id, 0xCDB0FF, 'normal', 1); } catch (e) { /* sin chat */ } };
-  var save = function (force) { var n = Date.now(); if (!force && n - savedAt < 15000) return; savedAt = n; if (brain.net.n > 300) BR.emit('learn', { mem: brain.save() }); };
+  var save = function (force) { var n = Date.now(); if (!force && n - savedAt < 15000) return; savedAt = n; if (brain.net.n > 300) BR.emit('learn', { who: who, mem: brain.save() }); };
 
   room.setCustomStadium(map); room.setScoreLimit(5); room.setTimeLimit(0); room.setTeamsLock(true);
   room.onRoomLink = function (u) { BR.emit('link', u); };
   var humans = function () { return room.getPlayerList().filter(function (p) { return p.id !== HOST; }); };
+  /*
+   * Cada persona tiene su memoria. Si es alguien nuevo, arranca con lo que le funcionó contra
+   * los demás, creyéndole a medias: le sirve de punto de partida y se acomoda rápido.
+   */
+  var PEOPLE = OPT.people || {}, who = '';
+  function know() {
+    var m = PEOPLE[who], all = {}, k, q; if (m) { brain.load(m); return; }
+    for (k in PEOPLE) for (q in PEOPLE[k].exp || {}) { var v = PEOPLE[k].exp[q], a = all[q] || (all[q] = [0, 0]); a[0] = (a[0] * a[1] + v[0] * v[1]) / Math.max(1, a[1] + v[1]); a[1] += v[1]; }
+    for (q in all) all[q][1] = Math.min(6, all[q][1] / 2); brain.load({ exp: all });
+  }
   function setup() {
     var h = humans(); BR.emit('players', { count: h.length });
     if (!h.length) { rival = null; if (room.getScores()) room.stopGame(); return; }
     if (rival != null && h.some(function (p) { return p.id === rival; })) return;
-    rival = h[0].id; room.stopGame(); room.setPlayerAdmin(rival, true); room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame();
+    rival = h[0].id; who = String(h[0].name || '').trim().toLowerCase().slice(0, 25); know(); room.stopGame(); room.setPlayerAdmin(rival, true); room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame();
     say('Nivel ' + (auto ? 'que se adapta a vos' : NAMES[Bot.LEVELS[lv].id]) + '. Cambialo con !nivel facil, medio, dificil, pro, imbatible o auto.' + (brain.net.n > 900 ? ' Ya me acuerdo de cómo jugás.' : ''), rival);
   }
-  room.onPlayerJoin = setup; room.onPlayerLeave = function () { save(true); setup(); };
+  room.onPlayerJoin = setup; room.onPlayerLeave = function (p) { if (p && p.id === rival) { save(true); PEOPLE[who] = brain.save(); } setup(); };
   room.onPositionsReset = function () { seen.length = 0; queue = 0; last = null; key.fill(0); brain.plan = null; brain.macro = null; brain.pend.length = 0; brain.done.length = 0; brain.lastNote = -99; gx = gy = NaN; };
   room.onGameStart = room.onPositionsReset;
-  room.onGameStop = function () { save(true); BR.emit('bot', { level: Bot.LEVELS[lv].id, rec: rec }); setTimeout(function () { if (rival != null && !room.getScores()) { room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame(); } }, 2500); };
+  room.onGameStop = function () { save(true); BR.emit('bot', { level: Bot.LEVELS[lv].id, rec: rec }); PEOPLE[who] = brain.save();
+    // Queda en la grabación: sirve para saber cómo venía pensando.
+    if (brain.thinks > 20) { say('Nivel ' + NAMES[Bot.LEVELS[lv].id] + ' · ' + Math.round(brain.tried / brain.thinks) + ' ideas por jugada en ' + (brain.spent / brain.thinks).toFixed(0) + ' ms'); brain.tried = brain.thinks = brain.spent = 0; } setTimeout(function () { if (rival != null && !room.getScores()) { room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame(); } }, 2500); };
   room.onPlayerBallKick = function (p) { if (p.id === rival) kicked = true; };
   room.onTeamGoal = function (t) {
     brain.goal(t === 2);
@@ -61,8 +73,8 @@
     }
     last = s; seen.push(s); brain.note(s, tick); if (seen.length > 40) seen.shift();
     // Un rifle en marcha se termina cuadro por cuadro; recién después vuelve a pensar.
-    var L = Bot.LEVELS[lv], mk = brain.next(), fresh = mk < 0 && tick % L.every === 0; brain.rf = L.rf; brain.lag = Math.min(L.see, seen.length - 1);
-    if (fresh) { var o = seen[Math.max(0, seen.length - 1 - L.see)]; brain.check(o, tick); queue = Math.random() < L.err ? Math.floor(Math.random() * 9) : brain.think(o, s, held); if (brain.macro) mk = queue; }
+    var L = Bot.LEVELS[lv], mk = brain.next(), fresh = mk < 0 && tick % L.every === 0; brain.rf = L.rf; brain.lag = Math.min(L.see, seen.length - 1); brain.every = L.every;
+    if (fresh) { var o = seen[Math.max(0, seen.length - 1 - L.see)]; brain.check(o, tick); if (Math.random() < L.err) { queue = Math.floor(Math.random() * 9); brain.plan = null; /* un error a propósito no cuenta como jugada */ } else queue = brain.think(o, s, held); if (brain.macro) mk = queue; }
     var dir = (mk >= 0 ? mk : queue) & 15, kick = mk >= 0 ? mk >> 4 : queue >> 4 && tick % L.every < L.every - 1 ? 1 : 0; held = kick; if (mk >= 0) queue = dir; tick++;
     // La patada la resuelve el mismo simulador: misma distancia y misma fuerza que la de un jugador.
     key.set(s.subarray(0, 12)); if (Sim.act(W, key, ME, dir, kick)) { try { room.setDiscProperties(0, { xspeed: key[2], yspeed: key[3] }); } catch (e) { /* se fue la cancha */ } }

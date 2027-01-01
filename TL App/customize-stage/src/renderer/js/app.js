@@ -13106,6 +13106,7 @@ function paintBot(info) {
   if (!info) return;
   const mins = Math.round(info.samples / 1200);
   $('#botInfo').textContent = info.samples > 900 ? `Te estudió ${mins < 1 ? 'menos de un minuto' : mins === 1 ? '1 minuto' : mins + ' minutos'} de juego y se acuerda de ${info.plays || 0} jugadas.` : 'Todavía no te conoce.';
+  if (info.people > 1) $('#botInfo').textContent += ` Conoce a ${info.people} personas, cada una por separado.`;
   $('#botForget').hidden = !(info.samples > 0);
 }
 function bindBot() {
@@ -13118,7 +13119,7 @@ function bindBot() {
   $('#botGo').addEventListener('click', async () => {
     const g = $('#botGo'); g.disabled = true; botJoin = true;
     const nick = String((state.config && state.config.general.nickname) || '').trim();
-    try { hostSt = await window.tvm.host.start({ bot: { level: botLevel }, size: 1, maxPlayers: 4, listed: false, name: nick ? `Entrenamiento de ${nick}` : 'Entrenamiento' }); }
+    try { hostSt = await window.tvm.host.start({ bot: { level: botLevel }, hostNick: nick, size: 1, maxPlayers: 4, listed: false, name: nick ? `Entrenamiento de ${nick}` : 'Entrenamiento' }); }
     catch (e) { botJoin = false; hostSt = { ...(hostSt || {}), error: String((e && e.message) || e).replace(/^Error:\s*/, '') }; toast(hostSt.error); }
     g.disabled = false; paintHost();
   });
