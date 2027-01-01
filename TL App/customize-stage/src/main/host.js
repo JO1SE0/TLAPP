@@ -17,7 +17,7 @@ const path = require('path');
 const HEADLESS = 'https://html5.haxball.com/headless';
 const BUILTIN = path.join(__dirname, 'host-scripts', 'room.js');
 /** El bot de entrenamiento: el simulador, el cerebro y la sala, en ese orden. */
-const BOT = ['bot-sim.js', 'bot-brain.js', 'bot-room.js'].map((f) => path.join(__dirname, 'host-scripts', f));
+const BOT = ['bot-sim.js', 'bot-base.js', 'bot-brain.js', 'bot-room.js'].map((f) => path.join(__dirname, 'host-scripts', f));
 const BOT_MAP = path.join(__dirname, 'host-scripts', 'maps', 'x1.hbs');
 const BOT_LEVELS = ['facil', 'medio', 'dificil', 'pro', 'imbatible', 'auto'];
 const MAX_SCRIPT = 512 * 1024;

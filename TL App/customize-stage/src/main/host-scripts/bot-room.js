@@ -18,7 +18,7 @@
 
   var room = HBInit({ roomName: String(CFG.name || 'Entrenamiento'), playerName: 'Haxtral Bot', maxPlayers: 4, public: false, password: CFG.password || undefined, token: CFG.token || undefined });
   var ME = 1, HOST = 0, brain = new Bot.Brain(W, ME, OPT.mem || null), rival = null, tick = 0, seen = [], queue = 0, gx = 0, gy = 0;
-  var key = new Float64Array(16), last = null, kicked = false, streak = 0, rec = { g: 0, c: 0 }, savedAt = 0;
+  var key = new Float64Array(16), last = null, kicked = false, streak = 0, held = 0, rec = { g: 0, c: 0 }, savedAt = 0;
   var say = function (m, id) { try { room.sendAnnouncement(m, id == null ? null : id, 0xCDB0FF, 'normal', 1); } catch (e) { /* sin chat */ } };
   var save = function (force) { var n = Date.now(); if (!force && n - savedAt < 15000) return; savedAt = n; if (brain.net.n > 300) BR.emit('learn', { mem: brain.net.save() }); };
 
@@ -33,7 +33,7 @@
     say('Nivel ' + (auto ? 'que se adapta a vos' : NAMES[Bot.LEVELS[lv].id]) + '. Cambialo con !nivel facil, medio, dificil, pro, imbatible o auto.' + (brain.net.n > 900 ? ' Ya me acuerdo de cómo jugás.' : ''), rival);
   }
   room.onPlayerJoin = setup; room.onPlayerLeave = function () { save(true); setup(); };
-  room.onPositionsReset = function () { seen.length = 0; queue = 0; last = null; key.fill(0); brain.plan = null; brain.pend.length = 0; gx = gy = NaN; };
+  room.onPositionsReset = function () { seen.length = 0; queue = 0; last = null; key.fill(0); brain.plan = null; brain.macro = null; brain.pend.length = 0; gx = gy = NaN; };
   room.onGameStart = room.onPositionsReset;
   room.onGameStop = function () { save(true); BR.emit('bot', { level: Bot.LEVELS[lv].id, rec: rec }); setTimeout(function () { if (rival != null && !room.getScores()) { room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame(); } }, 2500); };
   room.onPlayerBallKick = function (p) { if (p.id === rival) kicked = true; };
@@ -59,9 +59,10 @@
       kicked = false;
     }
     last = s; seen.push(s); if (seen.length > 40) seen.shift();
-    var L = Bot.LEVELS[lv];
-    if (tick % L.every === 0) { var o = seen[Math.max(0, seen.length - 1 - L.see)]; brain.check(o, tick); queue = Math.random() < L.err ? Math.floor(Math.random() * 9) : brain.think(o); }
-    var dir = queue & 15, kick = queue >> 4 && tick % L.every < L.every - 1 ? 1 : 0; tick++;
+    // Un rifle en marcha se termina cuadro por cuadro; recién después vuelve a pensar.
+    var L = Bot.LEVELS[lv], mk = brain.next(), fresh = mk < 0 && tick % L.every === 0; brain.rf = L.rf;
+    if (fresh) { var o = seen[Math.max(0, seen.length - 1 - L.see)]; brain.check(o, tick); queue = Math.random() < L.err ? Math.floor(Math.random() * 9) : brain.think(o, s, held); if (brain.macro) mk = queue; }
+    var dir = (mk >= 0 ? mk : queue) & 15, kick = mk >= 0 ? mk >> 4 : queue >> 4 && tick % L.every < L.every - 1 ? 1 : 0; held = kick; if (mk >= 0) queue = dir; tick++;
     // La patada la resuelve el mismo simulador: misma distancia y misma fuerza que la de un jugador.
     key.set(s.subarray(0, 12)); if (Sim.act(W, key, ME, dir, kick)) { try { room.setDiscProperties(0, { xspeed: key[2], yspeed: key[3] }); } catch (e) { /* se fue la cancha */ } }
     var f = key[15] ? W.pka : W.pa, x = Sim.DX[dir] * f, y = Sim.DY[dir] * f;

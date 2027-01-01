@@ -15,7 +15,7 @@ function sala(level, mem) {
     setDiscProperties: (_i, v) => { s[2] = v.xspeed; s[3] = v.yspeed; }, setPlayerDiscProperties: (_id, v) => { grav.x = v.xgravity; grav.y = v.ygravity; calls.n++; amax = Math.max(amax, Math.hypot(v.xgravity, v.ygravity)); } };
   function reset() { s.fill(0); s[4] = -180; s[8] = 180; grav.x = grav.y = 0; }
   const w = { __TL_HOST: { bot: { level, mem }, botMap: map }, TLHost: { emit: (t, d) => out.push([t, d]) } }; w.window = w; w.HBInit = () => room; w.setTimeout = (f) => f(); Object.assign(w, { Math, Date });
-  vm.createContext(w); for (const f of ['bot-sim.js', 'bot-brain.js', 'bot-room.js']) vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), w);
+  vm.createContext(w); for (const f of ['bot-sim.js', 'bot-base.js', 'bot-brain.js', 'bot-room.js']) vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), w);
   return { room, ps, out, said, s, g, calls, join: () => { ps.push({ id: 1, name: 'Miclo', team: 0 }); room.onPlayerJoin(ps[1]); }, max: () => ({ vmax, amax }),
     play: (ticks, think) => { let a = 0; for (let t = 0; t < ticks; t++) {
       if (t % 5 === 0) a = think(s); if (Sim.act(W, s, 0, a & 15, a >> 4 && t % 5 < 4 ? 1 : 0)) room.onPlayerBallKick(ps[1]);
@@ -30,6 +30,12 @@ module.exports = function bot(check) {
   { // remate derecho al arco: gol del rojo
     const s = new Float64Array(16); s[0] = 200; s[4] = 177; s[8] = -300; let r = 0; for (let t = 0; t < 90 && !r; t++) r = Sim.step(W, s, 1, t % 2, 0, 0);
     check('bot: el simulador mete el gol que tiene que meter', r === 1, r);
+  }
+  { // el rifle: dos patadas contra la pared, más fuerte que una sola y al arco
+    const s = new Float64Array(16); s[0] = 60; s[1] = 148; s[2] = 1.8; s[6] = 2; s[4] = 60 - Math.cos(1.36) * 22; s[5] = 148 - Math.sin(1.36) * 22; s[8] = -300; s[9] = -120;
+    const br = new Bot.Brain(W, 0, null), M = br.rifle(s, -1e9); let v = 0, r = 0;
+    if (M) for (let t = 0; t < 90 && !r; t++) { const k = t < M.length ? M[t] : 0; r = Sim.step(W, s, k & 15, k >> 4, 0, 0); if (t === M.length - 3) v = Math.hypot(s[2], s[3]); }
+    check('bot: el rifle sale más fuerte que una patada y entra', !!M && v > 9.9 && r === 1, [v, r].join());
   }
   const H = new Bot.Brain(W, 0, null, { noNet: true }); const humano = (s) => { const d = Math.hypot(s[0] - s[4], s[1] - s[5]); return d < 90 ? H.hit(s, 0, H.gx, H.gh * 0.6, 0) : H.meet(s, 0); };
   const a = sala('pro'); a.join(); const ga = a.play(3600 * 3, humano).slice();
