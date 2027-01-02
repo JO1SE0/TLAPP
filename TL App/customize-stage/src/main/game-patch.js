@@ -494,9 +494,10 @@ function paredesCache(self, stadium, segs, lineW) {
  * 1/8 de píxel como mucho, invisible.
  *
  * Se aparta sola —y dibuja HaxBall como siempre— mientras el zoom está
- * cambiando, si la transformación del cuadro no es la esperada, o si el cliente
- * tiene puesto algo que retoca las fichas en el momento (tamaños, contornos,
- * estilos, gráficos planos): esos ganchos necesitan ver el dibujo de verdad.
+ * cambiando o si la transformación del cuadro no es la esperada. Lo que el
+ * cliente le pone a las fichas (tamaño, contorno, estilo, sombra, gráficos
+ * planos) entra EN la figurita: antes cualquiera de esas cosas las apagaba y
+ * todas las fichas volvían a dibujarse de cero en cada cuadro.
  */
 var dT = { ok: false, c: null, a: 1, d: 1, e: 0, f: 0, burst: false, made: 0 };
 /* Figuritas nuevas por cuadro, como mucho: después de un zoom hay que rearmar
@@ -528,17 +529,20 @@ window.__tvmDisc = function (c, x, y, r, pat, stroke) {
     if (qx === Q) { qx = 0; ix++; }
     if (qy === Q) { qy = 0; iy++; }
     var e = sprites.get(pat);
-    if (!e) { e = { a: 0, d: 0, r: 0, lw: 0, m: false, l: [] }; sprites.set(pat, e); }
-    if (e.a !== a || e.d !== d || e.r !== r || e.lw !== lw || e.m !== mir) {
-      e.a = a; e.d = d; e.r = r; e.lw = lw; e.m = mir; e.l = [];
+    /* \`sig\`: la personalización (tamaño, contorno, estilo, sombra, gráficos planos). La pintan
+       los ganchos del cliente al armar la figurita, una vez, y no en cada cuadro. */
+    var sig = window.__tvmDiscSig || 0;
+    if (!e) { e = { a: 0, d: 0, r: 0, lw: 0, m: false, s: 0, l: [] }; sprites.set(pat, e); }
+    if (e.a !== a || e.d !== d || e.r !== r || e.lw !== lw || e.m !== mir || e.s !== sig) {
+      e.a = a; e.d = d; e.r = r; e.lw = lw; e.m = mir; e.s = sig; e.l = [];
     }
     var k = (stroke === 'white' ? Q * Q : 0) + qx * Q + qy;
     var it = e.l[k];
     if (!it || it.st !== stroke) {
       if (dT.made >= MAKE_PER_FRAME) return false;
       dT.made++;
-      if (++spriteCount > 1500) { sprites = new WeakMap(); spriteCount = 0; e = { a: a, d: d, r: r, lw: lw, m: mir, l: [] }; sprites.set(pat, e); }
-      var half = Math.ceil((r + lw / 2) * Math.max(Math.abs(a), Math.abs(d))) + 2;
+      if (++spriteCount > 1500) { sprites = new WeakMap(); spriteCount = 0; e = { a: a, d: d, r: r, lw: lw, m: mir, s: sig, l: [] }; sprites.set(pat, e); }
+      var half = Math.ceil((r * (window.__tvmDiscGrow || 1) + lw * (window.__tvmDiscLine || 1) / 2) * Math.max(Math.abs(a), Math.abs(d))) + 2;
       var cv = window.document.createElement('canvas');
       cv.width = cv.height = 2 * half;
       var x2 = cv.getContext('2d');
@@ -2161,9 +2165,10 @@ const KEEP = 4;
  * 30: las fichas de los jugadores se pegan como figuritas ya dibujadas.
  * 31: la patada propia avisa desde la simulación que se dibuja (sin ping).
  * 36: el reproductor de replays publica `save` y `begin` (saltos instantáneos).
+ * 38: la personalización de las fichas va adentro de su figurita.
  * 37: `__tvmPractice`: un partido local, sin sala (la práctica contra el bot).
  */
-const PATCH_VERSION = 37;
+const PATCH_VERSION = 38;
 
 /** El idioma es parte de la clave: el mismo bundle parchea distinto en cada uno. */
 function keyOf(url, lang) {

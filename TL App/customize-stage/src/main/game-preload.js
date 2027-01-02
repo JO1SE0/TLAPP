@@ -1347,7 +1347,7 @@ function onNewGameDocument(doc) {
     doc.defaultView.__tvmAvatarPre = (obj) => {
       textureOwner = obj && typeof obj.__tvmMine === 'boolean' ? obj.__tvmMine : null;
       textureMineHint = textureOwner;
-      if (textureOwner !== null) ownerVerdictSeen = true;
+      if (textureOwner !== null && !ownerVerdictSeen) { ownerVerdictSeen = true; syncProtoHooks(); }
       safe(noteDiscObj, obj);
     };
     doc.defaultView.__tvmTeamKit = teamKit;
@@ -7327,6 +7327,7 @@ const hookedWindows = new WeakSet();
  * sin pasar por el cliente en cada círculo, relleno y trazo.
  */
 const protoHooks = [];
+let discLook = '', discSig = 0;
 function syncProtoHooks() {
   const flat = flatOn();
   const arcOn = visual.ownRing || visual.sizes || visual.lines || visual.discFx || peerFxOn;
@@ -7334,11 +7335,15 @@ function syncProtoHooks() {
   // Lo que quedó a medias de un disco se descarta: al cambiar de método no
   // llega el trazo que lo cerraba.
   if (pend.on && pend.k === 1) pend.on = false;
-  // Las fichas «figurita» del parche (ver `__tvmDisc` en game-patch.js) se
-  // apartan cuando algo de acá tiene que ver el dibujo real de cada ficha.
-  const discOff = !!(flat || visual.sizes || visual.lines || visual.discFx);
+  /*
+   * Las fichas «figurita» del parche (ver `__tvmDisc` en game-patch.js). Estos mismos ganchos las
+   * pintan cuando se arman, así que lo elegido se ve igual y se paga una sola vez. `grow` y `line`: cuánto más grande puede salir.
+   */
+  const grow = Math.max(visual.shadows ? 1.38 : 1, visual.discStyle !== 'default' ? 1.17 : 1) * visual.discSize, line = Math.max(1, visual.discLine) * visual.discSize + (visual.discOutline ? 1 : 0);
+  const look = [flat, visual.discSize, visual.discLine, visual.discOutline, visual.discStyle, visual.shadows, ownerVerdictSeen].join();
+  if (look !== discLook) { discLook = look; discSig++; }
   for (const h of protoHooks) {
-    try { if (h.view) { h.view.__tvmDiscOff = discOff; h.view.__tvmPeerPat = peerPatSet; } } catch (e) { /* ventana cerrada */ }
+    try { if (h.view) { h.view.__tvmDiscOff = false; h.view.__tvmDiscSig = discSig; h.view.__tvmDiscGrow = grow; h.view.__tvmDiscLine = line; h.view.__tvmPeerPat = peerPatSet; } } catch (e) { /* ventana cerrada */ }
     const want = { arc: arcOn, fill: flat, stroke: strokeOn };
     for (const m of ['arc', 'fill', 'stroke']) {
       const next = want[m] ? h[m][1] : h[m][0];

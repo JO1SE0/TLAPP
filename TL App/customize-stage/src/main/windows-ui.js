@@ -677,7 +677,7 @@ function roomStage(doc) {
   if (!box) {
     const o = engines.get(doc);
     if (o && o.box) { o.inside = false; clearTimeout(o.inT); o.box.parentElement && o.box.parentElement.classList.remove('hxg-in'); soften(doc, null, false); if (o.stage) { clearTimeout(o.bye); o.stage.remove(); o.stage.classList.remove('is-out'); } o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
-    if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); doc.documentElement.classList.remove('hxg-idle');
+    if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); if (doc.documentElement.classList.contains('hxg-idle')) doc.documentElement.classList.remove('hxg-idle');
     return;
   }
   const view = box.parentElement, e = engine(doc), win = doc.defaultView;
