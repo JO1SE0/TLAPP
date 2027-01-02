@@ -162,7 +162,8 @@ EX(roll) D roll(int pl,int op,int N){D*s=ST;rdirt=dirt;int m=C[me_],a=0,b=0,d=di
   dirty=d;D v=(C[hasnet]?worth(s)*T996[N]:value(s))-risk*C[w0+12]*100*(1-C[vm])+own_*C[hold];dirty=0;return v;}
 EX(actc) int actc(int p,int pl,int t){rdirt=dirt;return act(IN,p,pl,t);} EX(worthc) D worthc(int d){dirty=d;D v=worth(IN);dirty=0;return v;} EX(stepx) int stepx(int a,int b,int c,int d){return stepc(IN,a,b,c,d);}
 /* ¿esta X terminaría en un gol de pared? entonces no se tira: en x1 no vale */
-EX(dirtyshot) int dirtyshot(void){int m=C[me_],i=4+m*4;D z[16];for(int k=0;k<16;k++)z[k]=IN[k];D x=z[0]-z[i],y=z[1]-z[i+1],l=sq(x*x+y*y);if(l==0||l-C[pr]-C[br]>=4)return 0;z[2]+=x/l*C[ks]*C[bm];z[3]+=y/l*C[ks]*C[bm];dirty=0;Fr=-9;Ff=.6;Fg=0;fate(z);int r=wallGoal;Fr=-2;Ff=.95;Fg=3;return r;}
+EX(dirtyshot) int dirtyshot(int dir){int m=C[me_],i=4+m*4;D y[16];for(int k=0;k<16;k++)y[k]=IN[k];
+ for(int q=0;q<2;q++){/* la X queda apretada dos cuadros: puede salir en el primero o en el segundo */D x=y[0]-y[i],w=y[1]-y[i+1],l=sq(x*x+w*w);if(l>0&&l-C[pr]-C[br]<4){D z[16];for(int k=0;k<16;k++)z[k]=y[k];z[2]+=x/l*C[ks]*C[bm];z[3]+=w/l*C[ks]*C[bm];dirty=0;Fr=-12;Ff=.45;Fg=-3;fate(z);int r=wallGoal;Fr=-2;Ff=.95;Fg=3;return r;}if(m)stepc(y,0,0,dir,0);else stepc(y,dir,0,0,0);}return 0;}
 /* ---- pensar: levantarla y definir ----
  * Busca teclas para el próximo medio segundo que terminen en un remate al que NADIE llega. El rival
  * se mueve como dice cada una de sus copias (la tecla que tiene apretada y después lo que haría él),

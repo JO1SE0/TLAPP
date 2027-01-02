@@ -519,11 +519,11 @@
    * elige: casi siempre lo que mejor le anda con vos, y de vez en cuando prueba lo que menos usó.
    */
   Brain.prototype.pickStyle = function () {
-    if (!this.star) return; var n = this.star.play.length, i, q, b = -1, bv = -1e9, v, T = 1; for (i = 0; i < n * 2; i++) if (this.exp['estilo' + i + 'a0']) T += this.exp['estilo' + i + 'a0'][1];
-    for (i = 0; i < n * 2; i++) { q = this.exp['estilo' + i + 'a0'] || [0, 0]; v = (q[0] * q[1] + 0.7 * 3) / (q[1] + 3) + 0.45 * Math.sqrt(Math.log(T + 1) / (q[1] + 1)) - i * 0.03 + Math.random() * 0.05; if (v > bv) { bv = v; b = i; } }
+    if (!this.star) return; var n = this.star.play.length, i, q, b = -1, bv = -1e9, v, T = 1; for (i = 0; i < n * 2; i++) if (this.exp['red2e' + i + 'a0']) T += this.exp['red2e' + i + 'a0'][1];
+    for (i = 0; i < n * 2; i++) { q = this.exp['red2e' + i + 'a0'] || [0, 0]; v = (q[0] * q[1] + 0.7 * 3) / (q[1] + 3) + 0.45 * Math.sqrt(Math.log(T + 1) / (q[1] + 1)) - i * 0.03 + Math.random() * 0.05; if (v > bv) { bv = v; b = i; } }
     this.style = b; this.seeHe = b % 2 ? 4 : 9; if (this.core) this.core.lay(3, this.star.play[b >> 1]);
   };
-  Brain.prototype.judgeStyle = function (mine, ticks) { if (this.ace && this.style >= 0) this.feel('estilo' + this.style + 'a0', mine ? 0.4 + 0.6 * Math.exp(-ticks / 1200) : -1, 1); };
+  Brain.prototype.judgeStyle = function (mine, ticks) { if (this.ace && this.style >= 0) this.feel('red2e' + this.style + 'a0', mine ? 0.4 + 0.6 * Math.exp(-ticks / 1200) : -1, 1); };
   Brain.prototype.goal = function (mine) { var D = this.done, i; for (i = Math.max(0, D.length - 5); i < D.length; i++) this.feel(D[i].tag, mine ? 1 : -1, 2); D.length = 0; this.lastNote = -99; this.pend.length = 0; };
   Brain.prototype.save = function () { var o = this.net.save(), k, e = {}; for (k in this.exp) e[k] = [Math.round(this.exp[k][0] * 1000) / 1000, this.exp[k][1]]; o.exp = e; if (this.core) o.you = this.core.you(); else if (this.seat) o.you = this.seat; o.err = this.err.slice(0, 3).map(function (v) { return Math.round(v * 100) / 100; }); o.errI = Math.round(this.err[3] * 100) / 100; o.errP = Math.round(this.err[4] * 100) / 100; return o; };
   /** Decide. `s` es el estado visto; devuelve dirección | patada. */
@@ -613,7 +613,7 @@
         this.idea = this.core.ponder(z, this.deep, this.foes()); if (this.idea) { this.ideas2 = (this.ideas2 || 0) + 1; return this.lastKey = this.idea.shift(); }
       }
     }
-    k = this.core.act(z, this.me, ACE, 0); if (k & KICK) { this.core.S.set(z); if (this.core.x.dirtyshot()) k &= 15; } return this.lastKey = k;
+    k = this.core.act(z, this.me, ACE, 0); if (k & KICK) { this.core.S.set(z); if (this.core.x.dirtyshot(k & 15)) k &= 15; } return this.lastKey = k;
   };
   /** Las copias tuyas contra las que tiene que servir una jugada: la que aprende de vos, el que te sale a cortar y el que se queda. */
   Brain.prototype.foes = function () { return this.M === this.models ? [YOU, MEET, KEEP] : [this.M[2], FOE2, FOE3].map(function (m, i) { return i ? { k: 17, d: this.key ? this.key.d : 0, n: HOLDK, then: m } : m; }, this); };
