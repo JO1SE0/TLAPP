@@ -541,6 +541,20 @@
             <b id="lastRoomName"></b>
           </button>
 
+          <!-- Práctica contra el bot: un partido en tu PC, sin sala ni captcha (ver practice-game.js). -->
+          <section class="pbar" id="practiceBar" aria-label="Práctica contra el bot">
+            <div class="pbar__t"><h2>Práctica contra el bot</h2><p id="practiceInfo">Se abre al toque, sin sala.</p></div>
+            <label class="pbar__f"><span>Modo</span><select id="practiceMode" class="sortselect">
+              <option value="jugar">Jugar x1</option><option value="marcar">Marcarlo</option><option value="pasar">Pasarlo</option><option value="esquina">Desde la esquina</option>
+              <option value="rifles">Atajar sus rifles</option><option value="mirar">Verlo esquinear</option><option value="bots">Bot contra bot</option>
+            </select></label>
+            <label class="pbar__f"><span>Nivel</span><select id="practiceLevel" class="sortselect">
+              <option value="auto">A tu medida</option><option value="facil">Fácil</option><option value="medio">Medio</option><option value="dificil">Difícil</option><option value="pro">Pro</option><option value="imbatible">Imbatible</option>
+            </select></label>
+            <button class="btn btn--primary" id="practiceGo" type="button">Practicar</button>
+            <button class="iconbtn" id="practiceForget" type="button" title="Que el bot se olvide de mí" aria-label="Que el bot se olvide de mí" hidden><svg data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10.3 10.5v5.5M13.7 10.5v5.5"/></svg></button>
+          </section>
+
           <div class="roommodes" id="roomModes">
             <div class="roommodes__set" role="tablist" aria-label="Qué salas ver">
               <button type="button" class="roommode" role="tab" data-mode="all" data-i18n="rooms.mode.all">Todas</button>
@@ -1871,24 +1885,6 @@
             <span class="club__eyebrow">Haxtral</span>
             <h1 class="club__title">Hostear</h1>
           </header>
-
-          <section class="csec botcard" id="botSec">
-            <header class="csec__head"><h2>Entrenar contra el bot</h2></header>
-            <p class="note">Un x1 privado. Marca, corta, remata en carrera y usa las paredes, con la misma velocidad y la misma patada que vos. Mientras más jugás, más te conoce.</p>
-            <div class="botlv" id="botLevels" role="radiogroup" aria-label="Nivel del bot">
-              <button type="button" role="radio" data-lv="facil"><b>Fácil</b><span>Para arrancar</span></button>
-              <button type="button" role="radio" data-lv="medio"><b>Medio</b><span>Ya te exige</span></button>
-              <button type="button" role="radio" data-lv="dificil"><b>Difícil</b><span>Reflejos buenos</span></button>
-              <button type="button" role="radio" data-lv="pro"><b>Pro</b><span>Casi no falla</span></button>
-              <button type="button" role="radio" data-lv="imbatible"><b>Imbatible</b><span>Sin piedad</span></button>
-              <button type="button" role="radio" data-lv="auto"><b>A tu medida</b><span>Sube y baja con vos</span></button>
-            </div>
-            <div class="botgo">
-              <button class="btn btn--primary" id="botGo" type="button">Jugar contra el bot</button>
-              <span class="note" id="botInfo"></span>
-              <button class="btn btn--ghost btn--sm" id="botForget" type="button" hidden>Que se olvide de mí</button>
-            </div>
-          </section>
 
           <section class="csec" id="hostSec">
             <header class="csec__head">

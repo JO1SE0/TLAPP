@@ -25,6 +25,7 @@ const diag = require('./diagnostics');
 const panel = require('./panel');
 const presence = require('./presence');
 const hostRoom = require('./host');
+const practiceMain = require('./practice-main');
 const admin = require('./admin');
 const avatars = require('./avatars');
 const countries = require('./countries');
@@ -3303,12 +3304,8 @@ const hostSession = hostRoom.create({
   BrowserWindow, ipcMain,
   // Primero la carpeta del usuario (se puede pisar un mapa), después la que viene con la app.
   icon: () => { try { return clubImage(); } catch { return undefined; } },
-  botMemory: path.join(app.getPath('userData'), 'bot-aprendizaje.json'),
   mapDirs: [path.join(app.getPath('userData'), 'mapas'), path.join(__dirname, 'host-scripts', 'maps')],
   onState: (st) => send('host:state', st),
-  onLog: (m) => recordFatal('sala hosteada', m),
-  // El bot empuja la pelota sin apretar la X, así que HaxBall no avisa su patada: la hace sonar la app.
-  onKick: (name) => { for (const [contents] of tabInfo) { try { if (!contents.isDestroyed()) contents.send('game:bot-kick', name); } catch { /* pestaña cerrada */ } } },
   onReplay: async (name, data) => {
     const dir = store.get().replays.folder;
     const safe = name.replace(/[^\w.\-]+/g, '_').replace(/^\.+/, '') || 'partido';
@@ -3336,8 +3333,6 @@ handle('host:openMaps', async () => {
   return dir;
 });
 handle('host:show', () => hostSession.show());
-handle('host:botInfo', () => hostSession.botInfo(store.get().general.nickname));
-handle('host:botForget', () => hostSession.botForget(store.get().general.nickname));
 handle('host:pickScript', async () => {
   if (!access.canHost()) throw new Error('Para hostear tenés que entrar con tu clave.');
   const res = await dialog.showOpenDialog(mainWindow, { title: 'Script de sala (.js)', filters: [{ name: 'JavaScript', extensions: ['js'] }], properties: ['openFile'] });
@@ -4033,6 +4028,22 @@ handle('rooms:create', (_e, options) => {
   });
   return { ok: true };
 });
+
+/* Práctica contra el bot (ver practice-main.js y practice-game.js) ------------- */
+const practice = practiceMain.create({ file: path.join(app.getPath('userData'), 'bot-aprendizaje.json') });
+const myNick = () => store.get().general.nickname;
+handle('practice:info', () => practice.info(myNick()));
+handle('practice:forget', () => practice.forget(myNick()));
+handle('practice:start', (_e, opts) => {
+  diag.use('Práctica contra el bot');
+  if (!gameContents || gameContents.isDestroyed()) throw new Error('El juego todavía no cargó.');
+  sendToGame('game:practice', practice.pack(myNick(), opts));
+  return { ok: true };
+});
+listen('practice:learn', (e, d) => { if (gameTabs.has(e.sender) && d) practice.learn(d.who, d.mem); });
+listen('practice:score', (e, d) => { if (gameTabs.has(e.sender) && d) practice.score(d.who, !!d.mine); });
+listen('practice:prefs', (e, d) => { if (gameTabs.has(e.sender) && d) send('practice:prefs', { mode: String(d.mode || ''), level: String(d.level || '') }); });
+listen('practice:end', (e) => { if (gameTabs.has(e.sender)) setTimeout(() => send('practice:end', practice.info(myNick())), 700); });
 
 /* Puente con el juego ----------------------------------------------- */
 listen('game:settings-changed', (event, patch) => {

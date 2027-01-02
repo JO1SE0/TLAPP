@@ -218,7 +218,7 @@ html[data-layout="haxtral"]:not(#_#_#_) .browser { padding: 0; }
 html[data-layout="haxtral"]:not(#_#_#_) .browser::before, html[data-layout="haxtral"]:not(#_#_#_) .browser::after { display: none; }
 html[data-layout="haxtral"]:not(#_#_#_) .browser__shell {
   position: absolute; left: 80px; right: 12px; top: 0; bottom: calc(var(--hx-mus) + 12px); max-width: none; width: auto; height: auto; margin: 0; padding: 0; gap: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); animation: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr); animation: none;
 }
 html[data-layout="haxtral"]:not(#_#_#_) .browser .nickcard { grid-column: 1 / -1; margin: 8px 0 0; }
 html[data-layout="haxtral"]:not(#_#_#_) .browser .lastroom, html[data-layout="haxtral"]:not(#_#_#_) .greet, html[data-layout="haxtral"]:not(#_#_#_) .roommode[data-mode="full"], html[data-layout="haxtral"]:not(#_#_#_) .rtable__head, html[data-layout="haxtral"]:not(#_#_#_) .rpanel__foot { display: none !important; }
@@ -256,7 +256,7 @@ html[data-layout="haxtral"]:not(#_#_#_) .hxpop .roomviewbtn { width: auto; min-w
 html[data-layout="haxtral"]:not(#_#_#_) .hxpop .roomviewbtn.is-on { background: var(--hx-paper); color: var(--hx-ink); }
 html[data-layout="haxtral"]:not(#_#_#_) .hxpop .rcount { margin: 6px 2px 0; padding: 0; font-size: 13px; font-weight: 500; color: var(--hx-dim); text-align: left; }
 
-html[data-layout="haxtral"]:not(#_#_#_) .rpanel { grid-row: 3; grid-column: 1 / -1; min-height: 0; height: auto; margin: 0; padding: 12px 0; display: flex; border: 0; border-radius: 14px; background: var(--hx-list); box-shadow: none; overflow: hidden; }
+html[data-layout="haxtral"]:not(#_#_#_) .rpanel { grid-row: 4; grid-column: 1 / -1; min-height: 0; height: auto; margin: 0; padding: 12px 0; display: flex; border: 0; border-radius: 14px; background: var(--hx-list); box-shadow: none; overflow: hidden; }
 html[data-layout="haxtral"]:not(#_#_#_) .rpanel::before, html[data-layout="haxtral"]:not(#_#_#_) .rpanel::after { display: none; }
 html[data-layout="haxtral"]:not(#_#_#_) .rtable { flex: 1; min-height: 0; height: auto; padding: 4px 12px; background: none; }
 html[data-layout="haxtral"]:not(#_#_#_):not([data-roomview]) .rrow, html[data-layout="haxtral"]:not(#_#_#_)[data-roomview="list"] .rrow {
@@ -806,15 +806,17 @@ html:not(#_#_#_) #hostTag[hidden] { display: none; }
 @media (max-width: 1240px) { .kbd__acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kbd__plate { padding: 8px; border-radius: 14px; } .kc { margin: 1px; border-radius: 6px; } .kc[data-code]:not([style*="span 25"]) .kc__a { display: none; } }
 
 /* ── Entrenar contra el bot ── */
-.botlv { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; margin: 16px 0; }
-.botlv button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 66px; padding: 12px 14px; border: 0; border-radius: 13px; background: rgba(255, 255, 255, .055); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color .14s; }
-.botlv button:hover { background: rgba(255, 255, 255, .11); }
-.botlv b { font-size: 16px; font-weight: 750; }
-.botlv span { font-size: 13px; opacity: .72; }
-.botlv button[aria-checked="true"] { background: #6636d6; color: #fff; }
-.botlv button[aria-checked="true"] span { opacity: .9; }
-.botlv button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.botgo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pbar { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 20px; margin-bottom: 12px; border-radius: 10px; background: linear-gradient(100deg, rgb(var(--accent-rgb) / 34%), rgb(var(--accent-rgb) / 12%) 62%, rgb(var(--text-rgb) / 5%)); }
+html[data-layout="haxtral"]:not(#_#_#_) .pbar { grid-row: 3; grid-column: 1 / -1; margin: 0 0 10px; border-radius: 14px; }
+.pbar .btn--primary { font: 400 15px/1 'Dela Gothic One', Unbounded, sans-serif; }
+.pbar__t { flex: 1 1 auto; min-width: 0; }
+.pbar h2 { margin: 0; font: 400 19px/1.15 'Dela Gothic One', Unbounded, sans-serif; }
+.pbar p { margin: 3px 0 0; font-size: 13px; color: var(--text-2, inherit); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pbar__f { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.pbar__f > span { opacity: .75; }
+.pbar .btn { min-height: 40px; padding-inline: 22px; }
+@media (max-width: 1080px) { .pbar__f > span { display: none; } .pbar h2 { font-size: 16px; } }
+@media (max-width: 860px) { .pbar { flex-wrap: wrap; padding: 12px 14px; } .pbar__t { flex-basis: 100%; } }
 
 /* ── Los ajustes que bajan al hueco de la vista previa ── */
 html:not(#_#_#_) #pv .hxmore { grid-column: 1 / -1; order: 9; min-width: 0; margin-top: 8px; padding: 10px 14px 6px; border-radius: 16px; background: rgb(var(--hx-v) / 22%); }

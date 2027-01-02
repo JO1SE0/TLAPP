@@ -1786,6 +1786,99 @@ function patchMirror(source) {
   };
 }
 
+/* ------------------------------------------------------------------ *
+ * Parche: la práctica sin sala
+ * ------------------------------------------------------------------ *
+ * Cuando creás una sala en HaxBall, el partido corre en tu propia PC: hay un objeto «host» que
+ * lleva la simulación y otro que dibuja. Lo único que va a internet entra por UNA pieza, la que
+ * el host crea para anunciarse. Acá se publica `window.__tvmPractice(opciones)`, que arma ese
+ * mismo host con esa pieza muda: un partido de verdad —mismo motor, menú, chat y grabación— que
+ * no se anuncia, no pide captcha y no sale de la PC.
+ *
+ * Nada de esto toca el camino de las salas: si no se llama, el juego es el de siempre.
+ */
+const ID = '([\\w$]+)';
+const PRACTICE_CREATE_SITE = new RegExp([
+  // g=new va;g.lc=c.name;let h=new wa;h.D=a;h.cb=!0;h.country=f.ub;h.Zb=m.j.zh.v();g.K.push(h);
+  `${ID}=new ${ID}(?:\\(\\))?;\\s*\\1\\.${ID}=\\s*${ID}\\.name;\\s*let ${ID}=new ${ID}(?:\\(\\))?;\\s*\\5\\.${ID}=${ID};\\s*\\5\\.${ID}=!0;\\s*\\5\\.${ID}=${ID}\\.${ID};`,
+  `\\s*\\5\\.${ID}=([\\w$.()]+);\\s*\\1\\.${ID}\\.push\\(\\5\\);`,
+  // let k=new Zb({iceServers:…,state:g,version:9});
+  `\\s*let ${ID}=new ${ID}\\(\\{iceServers:[^{}]*?state:\\1,\\s*version:(\\d+)\\}\\);`,
+  // … let l=new Da(k),
+  `[^]{0,160}?let ${ID}=new ${ID}\\(\\16\\),`
+].join(''));
+function patchPractice(source) {
+  const fail = (reason) => ({ source, applied: false, reason: 'práctica: ' + reason });
+  const c = source.match(PRACTICE_CREATE_SITE);
+  if (!c) return fail('no se encontró cómo se crea una sala');
+  const [, , Room, roomName, , , Player, nick, , admin, country, , , avatar, , list, host, Host, version, , View] = c;
+  const near = source.slice(c.index, c.index + 3200), one = (re, from = source) => { const m = from.match(re); return m; };
+  // la pieza que se anuncia en internet
+  const net = one(new RegExp(`this\\.${ID}=new ${ID}\\(this\\.${ID},\\s*${ID}\\.iceServers,`));
+  // mostrar la vista, entrar un jugador, sacarlo, y salir
+  const show = one(new RegExp(`${ID}\\.${ID}\\(${c[19]}\\.${ID}\\.${ID}\\)`), near);
+  const join = one(new RegExp(`${host}\\.${ID}\\(${ID}\\.${ID}\\(${ID},${ID},${ID},${ID}\\)\\);`), near);
+  const leave = one(new RegExp(`${c[19]}\\.${ID}\\.${ID}=function\\(\\)\\{\\s*${host}\\.${ID}\\(\\);\\s*${c[19]}\\.${ID}\\(\\);\\s*${ID}\\.${ID}\\(\\);\\s*window\\.clearInterval`), near);
+  // lo que mandan los botones de la sala: cambiar de equipo, empezar, parar y elegir cancha
+  const at = source.search(new RegExp(`class ${View.replace(/\$/g, '\\$')}\\{constructor\\(`)); if (at < 0) return fail('no está la vista de la sala');
+  const view = source.slice(at, at + 4200);
+  const team = one(new RegExp(`=function\\(${ID},\\s*${ID}\\)\\{\\s*${ID}\\.${host === join[1] ? '' : ''}${ID}\\(${ID}\\.${ID}\\(\\1,\\s*\\2\\)\\)\\}`), view);
+  const fire = [...view.matchAll(new RegExp(`=function\\(\\)\\{\\s*${ID}\\.${ID}\\(new ${ID}\\)\\}`, 'g'))];
+  const input = one(new RegExp(`let ${ID}=new ${ID};\\s*\\1\\.input=${ID}`));
+  const sides = one(new RegExp(`\\.fa==${ID}\\.${ID}\\?\\+\\+\\w+:\\w+\\.fa==\\1\\.${ID}&&\\+\\+`)) || one(new RegExp(`==${ID}\\.${ID}\\?\\+\\+[\\w$]+:[\\w$]+\\.[\\w$]+==\\1\\.${ID}&&\\+\\+`));
+  const map = one(new RegExp(`let ${ID}=new ${ID};\\s*\\1\\.${ID}\\(${ID}\\);\\s*${ID}\\.h\\(`));
+  const put = one(new RegExp(`class ${ID} extends ${ID}\\{constructor\\(\\)\\{super\\(\\)\\}apply\\(a\\)\\{if\\(0==this\\.P\\)\\{var b=a\\.${ID};if\\(null!=b\\)\\{if\\(this\\.${ID}\\)\\{a=\\s*a\\.${ID}\\(this\\.${ID}\\)`));
+  const nums = put && one(new RegExp(`null!=this\\.${ID}\\[0\\]&&\\(a\\.${ID}\\.x=`), source.slice(put.index, put.index + 900));
+  const nums2 = put && one(new RegExp(`\\),\\s*null!=this\\.(?!${nums && nums[1]}\\b)${ID}\\[0\\]`), source.slice(put.index, put.index + 1200));
+  const speed = put && one(new RegExp(`\\[2\\]&&\\(a\\.${ID}\\.x=`), source.slice(put.index, put.index + 900));
+  // del host: la cola de órdenes y la sala
+  const hat = source.search(new RegExp(`class ${Host.replace(/\$/g, '\\$')} extends `)); const hb = hat < 0 ? '' : source.slice(hat, hat + 5200);
+  const order = one(new RegExp(`${ID}\\(a\\)\\{a\\.P=0;let b=this\\.${ID}\\+this\\.${ID}\\+this\\.${ID};[^}]*?a\\.${ID}=b;this\\.${ID}\\(a\\);`), hb);
+  const keys = one(new RegExp(`apply\\(a\\)\\{let b=\\s*a\\.${ID}\\(this\\.P\\);if\\(null!=b\\)\\{var c=this\\.input;0==\\(b\\.${ID}&16\\)&&0!=\\(c&16\\)&&\\(b\\.${ID}=!0\\)`));
+  const limit = one(new RegExp(`case 0:var b=\\s*this\\.newValue;a\\.${ID}=0>b\\?0:99<b\\?99:b;break;case 1:b=this\\.newValue,a\\.${ID}=`));
+  // cuadro a cuadro: dónde avanza la sala, en qué momento del partido está, quién saca, la pausa y la cancha
+  const beat = one(new RegExp(`this\\.${ID}\\.${ID}\\(1\\);this\\.${ID}\\+=this\\.${ID};`));
+  const phase = one(new RegExp(`if\\(0==this\\.${ID}\\)\\{for\\(${ID}=0;${ID}<${ID}\\.length;\\)${ID}=${ID}\\[${ID}\\],\\+\\+${ID},null!=${ID}\\.${ID}&&\\(${ID}\\.${ID}\\.${ID}=39\\|this\\.${ID}\\.${ID}\\)`));
+  const pause = one(new RegExp(`let ${ID}=\\s*new ${ID};\\s*\\1\\.${ID}=120!=this\\.${ID}\\.${ID}\\.${ID}\\.${ID};`));
+  const field = one(new RegExp(`this\\.${ID}\\.${ID}=function\\(${ID}\\)\\{\\s*${ID}\\.${ID}\\(${ID}\\.${ID}\\(\\3\\)\\)\\};`), view);
+  const turn = one(new RegExp(`window\\.setInterval\\(function\\(\\)\\{\\s*${ID}\\.${ID}\\(\\)\\},50\\)`), view);
+  const miss = Object.entries({ beat, turn, phase, pause, field, net, show, join, leave, team, start: fire[0], stop: fire[1], input, sides, map, put, nums, nums2, speed, order, keys, limit }).filter(([, v]) => !v).map(([k]) => k);
+  if (miss.length) return fail('faltan piezas (' + miss.join(', ') + ')');
+  let out = source.replace(net[0], () => `this.${net[1]}=window.__tvmQuiet?window.__tvmQuiet:new ${net[2]}(this.${net[3]},${net[4]}.iceServers,`);
+  // `X?Y:new Z(a,b,c)` queda bien armado porque la llamada sigue con el resto de sus argumentos.
+  const api = `window.__tvmPractice=function(_o){` +
+    `const _net=new Proxy({},{get:(t,k)=>k in t?t[k]:()=>null,set:(t,k,v)=>{t[k]=v;return true}});` +
+    `const _g=new ${Room};_g.${roomName}=_o.name;const _h=new ${Player};_h.${nick}=_o.nick;_h.${admin}=!0;_h.${country}=_o.country||"ar";_h.${avatar}=_o.avatar||null;_g.${list}.push(_h);` +
+    `_g.${limit[1]}=0;_g.${limit[2]}=0;` +
+    `window.__tvmQuiet=_net;let _k;try{_k=new ${Host}({iceServers:[],Aj:"",state:_g,version:${version}})}finally{window.__tvmQuiet=null}` +
+    `_k.${order[3]}=0;if(_o.map){const _q=new ${map[2]};_q.${map[3]}(_o.map);_k.${order[1]}(${field[6]}.${field[7]}(_q))}` +
+    `const _l=new ${View}(_k),_S=${sides[1]};` +
+    `const _P={room:_g,host:_k,view:_l,red:_S.${sides[2]},blue:_S.${sides[3]},` +
+    `send:function(_e,_by){if(!_by){_k.${order[1]}(_e);return}_e.P=_by;_e.${order[5]}=_k.${order[2]};_k.${order[6]}(_e)},` +
+    `join:function(_i,_n,_a){_k.${order[1]}(${join[2]}.${join[3]}(_i,_n,"ar",_a||null))},` +
+    `team:function(_i,_t){_k.${order[1]}(${team[5]}.${team[6]}(_i,_t))},` +
+    `start:function(){_k.${order[1]}(new ${fire[0][3]})},stop:function(){_k.${order[1]}(new ${fire[1][3]})},` +
+    `turn:function(){_P.over||_k.${turn[2]}()},` +
+    `pause:function(_w){const _e=new ${pause[2]};_e.${pause[3]}=!!_w;_k.${order[1]}(_e)},` +
+    `keys:function(_i,_w){const _e=new ${input[2]};_e.input=_w;_P.send(_e,_i)},` +
+    `put:function(_p,_i,_v){const _e=new ${put[1]};_e.${put[6]}=_i;_e.${put[4]}=!!_p;_e.${nums[1]}=[_v[0],_v[1],_v[2],_v[3],null,null,null,null,null,null];_e.${nums2[1]}=[null,null,null];_k.${order[1]}(_e)},` +
+    `say:function(_t){try{_l.${leave[1]}.${view.match(new RegExp(`this\\.${leave[1]}\\.${ID}\\.${ID}\\("`)) ? view.match(new RegExp(`this\\.${leave[1]}\\.${ID}\\.${ID}\\("`)).slice(1, 3).join('.') : 'x.x'}(_t)}catch(_x){}},` +
+    `end:function(){if(_P.over)return;_P.over=!0;_k.${leave[3]}();_l.${leave[4]}();_o.onEnd&&_o.onEnd();${leave[5]}.${leave[6]}()}};` +
+    `_l.${leave[1]}.${leave[2]}=_P.end;${show[1]}.${show[2]}(_l.${show[3]}.${show[4]});return _P};`;
+  const spot = `class ${View}{constructor(`;
+  if (out.split(spot).length !== 2) return fail('la vista aparece más de una vez');
+  // Va como bloque estático suelto justo después de la clase que crea las salas: ahí todas las clases ya existen.
+  out = out.replace(new RegExp(`(static ${ID}\\(\\)\\{let a=[\\w$.()]+,b=new ${ID}\\(""\\+a\\+"'s room"\\);)`), (m) => `static __tvmLab(){${api}}${m}`);
+  if (!out.includes('__tvmLab')) return fail('no se encontró dónde engancharlo');
+  const main = out.match(new RegExp(`static ${ID}\\(\\)\\{let a=${ID}\\.v\\(\\),b=a\\.get\\("c"\\)`)); if (!main) return fail('no está el arranque del juego');
+  const cls = out.lastIndexOf('class ', out.indexOf('static __tvmLab')); const name = out.slice(cls).match(/^class ([\w$]+)/)[1];
+  out = out.replace(main[0], () => main[0].replace('{let a=', `{${name}.__tvmLab();let a=`));
+  return {
+    source: out, applied: true, reason: 'práctica sin sala',
+    fields: { practice: { game: put[3], input: keys[2], fresh: keys[3], speed: speed[1], beat: beat[2], phase: phase[1], kicker: phase[14], wait: pause[7] } }
+  };
+}
+
 /**
  * Aplica los parches. Nunca tira: cada uno se aplica por su cuenta y el que no
  * encaja se saltea, así una actualización de HaxBall que rompa uno no se lleva
@@ -1966,7 +2059,7 @@ function patch(source, opts) {
   const fields = {};
   let out = source;
 
-  for (const step of [patchCameraZoom, patchSettings, patchStadium, patchTracking, patchRoomName, patchPitchBounds, patchReplaySpeed, patchReplayScan, patchReplayTools, patchScore, patchSelf, patchAvatar, patchTeamKit, patchBall, patchMirror, patchSounds, patchRoomLink, patchLightSim, patchGarbage, patchDiscSprites, patchEarlyKick]) {
+  for (const step of [patchCameraZoom, patchSettings, patchStadium, patchTracking, patchRoomName, patchPitchBounds, patchReplaySpeed, patchReplayScan, patchReplayTools, patchScore, patchSelf, patchAvatar, patchTeamKit, patchBall, patchMirror, patchSounds, patchRoomLink, patchLightSim, patchGarbage, patchDiscSprites, patchEarlyKick, patchPractice]) {
     const res = step(out);
     out = res.source;
     if (res.fields) Object.assign(fields, res.fields);
@@ -2068,8 +2161,9 @@ const KEEP = 4;
  * 30: las fichas de los jugadores se pegan como figuritas ya dibujadas.
  * 31: la patada propia avisa desde la simulación que se dibuja (sin ping).
  * 36: el reproductor de replays publica `save` y `begin` (saltos instantáneos).
+ * 37: `__tvmPractice`: un partido local, sin sala (la práctica contra el bot).
  */
-const PATCH_VERSION = 36;
+const PATCH_VERSION = 37;
 
 /** El idioma es parte de la clave: el mismo bundle parchea distinto en cada uno. */
 function keyOf(url, lang) {
@@ -2250,6 +2344,7 @@ module.exports = {
   MIRROR_DISC_SITE,
   SPEEDS,
   patchReplayTools,
+  patchPractice,
   PRELUDE,
   PATCH_VERSION
 };

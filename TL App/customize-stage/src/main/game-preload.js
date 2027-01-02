@@ -45,6 +45,7 @@ try {
   }
 } catch { /* sin grabaciones: suena el sintetizado */ }
 const gif = require('./gif');
+const practiceGame = require('./practice-game');
 const haxball = require('./haxball-settings');
 const countries = require('./countries');
 const { canonicalTeam, isAvatarNotice } = require('./game-i18n');
@@ -3841,6 +3842,25 @@ async function createRoom({ name, password, maxPlayers, listed }) {
   await new Promise((r) => setTimeout(r, 250));
   box.querySelector('[data-hook="create"]')?.click();
   log('info', `Creando sala: ${name}`, 'sala');
+}
+
+/*
+ * Práctica contra el bot: un partido local, sin sala (ver practice-game.js). Mientras dura no se
+ * cuenta nada afuera: ni estadísticas, ni presencia, ni sala.
+ */
+const practice = practiceGame.create({
+  send: (channel, data) => ipcRenderer.send(channel, data),
+  log: (level, message) => log(level, message, 'práctica'),
+  typing: (e) => { const t = e.target && e.target.tagName; return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || !!(e.target && e.target.isContentEditable); },
+  bound: (code) => !!(haxball.parseKeys(readStorage(haxball.KEYS_KEY)) || haxball.DEFAULT_KEYS)[code]
+});
+const PRACTICE_QUIET = new Set(['game:goal', 'game:match-start', 'game:match-end', 'game:heatmap', 'game:room-info', 'game:room-name']);
+{ const wire = ipcRenderer.send; ipcRenderer.send = function (channel) { if (practice.on() && PRACTICE_QUIET.has(channel)) return undefined; return wire.apply(ipcRenderer, arguments); }; }
+async function startPractice(pack) {
+  const doc = gameDocument(); if (!doc) { notify('El juego todavía no cargó', 'err'); return; }
+  if (!(await waitFor(doc, '.roomlist-view', 2500))) { notify('Salí de la sala para practicar', 'err'); return; }
+  const why = practice.start(doc.defaultView, { ...pack, avatar: readStorage(haxball.AVATAR_KEY) || '' });
+  if (why) notify(why, 'err'); else log('info', 'Práctica: ' + pack.mode + ' · ' + pack.level, 'práctica');
 }
 
 /**
@@ -8963,11 +8983,6 @@ function installTracking(view) {
     } catch (e) { /* una patada sin sonido adelantado suena igual al confirmarse */ }
   };
 
-  /* La patada del bot de entrenamiento. El aviso sale cuando la decide y se ve unos 3 cuadros después. */
-  view.__hxgBotKick = (name) => {
-    if (state.background || (state.view !== 'game' && state.view !== 'room') || !state.roomName || String(state.roomName).trim() !== String(name).trim()) return;
-    setTimeout(() => ownKickSound(), 45);
-  };
   view.__tvmKick = (player, room) => {
     // El motor habló: el parche de sonidos está puesto en este documento. Ver
     // `engineSaidGoal`.
@@ -15832,8 +15847,6 @@ function boot() {
    * La ventana se minimizó o volvió. Minimizada, la cancha baja a 60: ver
    * `frameBudgetMs()` y el comentario de `minimize` en main.js.
    */
-  ipcRenderer.on('game:bot-kick', (_e, name) => safe(() => { const d = gameDocument(), v = d && d.defaultView; if (v && v.__hxgBotKick) v.__hxgBotKick(name); }));
-
   ipcRenderer.on('game:minimized', (_e, minimizada) => {
     state.minimized = !!minimizada;
     refreshFrameBudget();
@@ -15957,6 +15970,7 @@ function boot() {
 
   ipcRenderer.on('game:peers', (_e, list) => safe(setPeers, list));
   ipcRenderer.on('game:create-room', (_e, options) => safe(createRoom, options));
+  ipcRenderer.on('game:practice', (_e, pack) => { startPractice(pack).catch((e) => notify('No se pudo abrir la práctica: ' + (e && e.message || e), 'err')); });
   ipcRenderer.on('game:moderate', (_e, action) => safe(moderateAll, action));
   ipcRenderer.on('game:avatar-preview', () => safe(applyStaticAvatar));
 

@@ -217,6 +217,13 @@ contextBridge.exposeInMainWorld('tvm', {
     onRoster: (cb) => on('presence:roster', cb),
     onBack: (cb) => on('presence:back', cb)
   },
+  practice: {
+    info: () => call('practice:info'),
+    forget: () => call('practice:forget'),
+    start: (opts) => call('practice:start', opts),
+    onPrefs: (cb) => on('practice:prefs', cb),
+    onEnd: (cb) => on('practice:end', cb)
+  },
   host: {
     state: () => call('host:state'),
     start: (opts) => call('host:start', opts),
@@ -225,8 +232,6 @@ contextBridge.exposeInMainWorld('tvm', {
     pickMap: (key) => call('host:pickMap', key),
     openMaps: () => call('host:openMaps'),
     show: () => call('host:show'),
-    botInfo: () => call('host:botInfo'),
-    botForget: () => call('host:botForget'),
     pickScript: () => call('host:pickScript'),
     onState: (cb) => on('host:state', cb)
   },
