@@ -360,8 +360,8 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
     const css = Object.keys(themes.BUILT_IN).map((id) => win.css(themes.palette(id))).every((c) => c.length > 5000 && !/undefined|NaN/.test(c));
     check('ventanas del juego: colores completos en todos los temas', css);
     await p.setContent(`<style>${win.css(themes.palette('haxtral'))}</style><div class="game-view"><div data-hook="popups"><div class="dialog kick-player-view"><h1 data-hook="title">Echar a Gonza</h1><input data-hook="reason"><button data-hook="ban-btn">Ban: <span data-hook="ban-text">No</span></button><div class="row"><button data-hook="close">Cancelar</button><button data-hook="kick">Echar</button></div></div></div></div>`);
-    const k = await p.evaluate(([src, au]) => {
-      const x = { exports: {} }; new Function('module', au)(x); const m = {}; new Function('module', 'require', src)(m, () => x.exports);
+    const k = await p.evaluate(([src, au, bg]) => {
+      const x = { exports: {} }, y = { exports: {} }; new Function('module', au)(x); new Function('module', bg)(y); const m = {}; new Function('module', 'require', src)(m, (n) => (/room-bg/.test(n) ? y : x).exports);
       const t = document.querySelector('[data-hook=ban-text]'), log = [];
       document.querySelector('[data-hook=ban-btn]').onclick = () => { t.textContent = t.textContent === 'No' ? 'Sí' : 'No'; };
       document.querySelector('[data-hook=kick]').onclick = () => log.push(t.textContent + ':' + document.querySelector('[data-hook=reason]').value);
@@ -370,10 +370,10 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       document.querySelector('.hxg-chips button').click();
       document.querySelector('.hxg-two .hxg-ban').click(); document.querySelector('.hxg-two .hxg-main').click();
       return { log, arts, title: document.querySelector('h1').textContent };
-    }, ['windows-ui.js', 'aura.js'].map((n) => fs.readFileSync(path.join(SRC, 'main', n), 'utf8')));
+    }, ['windows-ui.js', 'aura.js', 'room-bg.js'].map((n) => fs.readFileSync(path.join(SRC, 'main', n), 'utf8')));
     check('sacar a un jugador: Banear y Kickear hacen lo suyo', k.log[0] === 'Sí:Inactivo' && k.log[1] === 'No:Inactivo' && k.arts === 1 && k.title === 'Sacar a Gonza', JSON.stringify(k));
-    const l = await p.evaluate(async ([src, au]) => {
-      const x = { exports: {} }; new Function('module', au)(x); const m = {}; new Function('module', 'require', src)(m, () => x.exports);
+    const l = await p.evaluate(async ([src, au, bg]) => {
+      const x = { exports: {} }, y = { exports: {} }; new Function('module', au)(x); new Function('module', bg)(y); const m = {}; new Function('module', 'require', src)(m, (n) => (/room-bg/.test(n) ? y : x).exports);
       document.body.innerHTML = '<div class="game-view"><div class="top-section"><div class="room-view"><div class="container"><div class="controls"><button data-hook="start-btn"></button><button data-hook="stop-btn" hidden></button></div></div></div></div></div>';
       const g = document.querySelector('.game-view'), stop = document.querySelector('[data-hook=stop-btn]'), run = () => m.exports.roomStage(document);
       const wait = () => new Promise((r) => setTimeout(r, 120));
@@ -390,9 +390,11 @@ $q('.hxq__b[data-mode=fav]').click(); await w(200);
       // Con el botón «Menú» de HaxBall: reabrirlo en pleno partido no muestra ni un cuadro del fondo de antes, aunque «Parar» todavía no se haya enterado.
       const bar = document.createElement('div'); bar.className = 'buttons'; bar.innerHTML = '<button data-hook="menu"></button>'; g.append(bar); const mb = bar.firstChild; mb.disabled = true; top.innerHTML = '<div class="room-view"><div class="container"><h1>Sala</h1><div class="controls"><button data-hook="stop-btn" hidden></button></div></div></div>'; run(); const v2 = document.querySelector('.room-view'), lob = !!v2.querySelector('.hxg-stage');
       g.classList.remove('showing-room-view'); v2.remove(); mb.disabled = false; await tick(); top.append(v2); g.classList.add('showing-room-view'); await Promise.resolve(); const h = lob && !v2.querySelector('.hxg-stage') && v2.classList.contains('hxg-live');
-      return { a, b, c, d, e, f, h };
-    }, ['windows-ui.js', 'aura.js'].map((n) => fs.readFileSync(path.join(SRC, 'main', n), 'utf8')));
-    check('menú de la sala: el fondo y el logo sólo mientras no hay partido, y vuelven al pararlo', l.a && l.b && l.c && l.d && l.e && l.f && l.h, JSON.stringify(l));
+      // El fondo de fábrica es un dibujo quieto: un lienzo solo, pintado, que no vuelve a cambiar.
+      mb.disabled = true; await tick(); run(); await wait(); const cv = document.querySelectorAll('.hxg-stage canvas'), px = () => cv[0].getContext('2d').getImageData(4, 4, 1, 1).data.join(), p0 = cv.length && px(), o0 = cv[0]; await wait(); const i = cv.length === 1 && px() === p0 && !/^0,0,0/.test(p0) && document.querySelector('.hxg-stage canvas') === o0 && document.getAnimations().filter((q) => q.effect.target.closest && q.effect.target.closest('.hxg-stage, .hxg-logo') && q.effect.getTiming().iterations === Infinity).length === 0;
+      return { a, b, c, d, e, f, h, i };
+    }, ['windows-ui.js', 'aura.js', 'room-bg.js'].map((n) => fs.readFileSync(path.join(SRC, 'main', n), 'utf8')));
+    check('menú de la sala: el fondo y el logo sólo mientras no hay partido, y vuelven al pararlo', l.a && l.b && l.c && l.d && l.e && l.f && l.h && l.i, JSON.stringify(l));
     check('ventanas del juego sin errores', errs.length === 0, errs.join(' | '));
     await p.close();
   }

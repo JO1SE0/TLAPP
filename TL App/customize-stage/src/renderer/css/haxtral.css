@@ -805,18 +805,33 @@ html:not(#_#_#_) #hostTag[hidden] { display: none; }
 .kbd__opt .ka__ic { width: 24px; height: 24px; border-radius: 7px; } .kbd__opt:hover, .kbd__opt:focus-visible { background: rgb(var(--text-rgb) / 9%); } .kbd__opt.is-on { background: rgb(var(--text-rgb) / 13%); } .kbd__opt--no { margin-top: 4px; color: var(--hx-red); }
 @media (max-width: 1240px) { .kbd__acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kbd__plate { padding: 8px; border-radius: 14px; } .kc { margin: 1px; border-radius: 6px; } .kc[data-code]:not([style*="span 25"]) .kc__a { display: none; } }
 
-/* ── Entrenar contra el bot ── */
-.pbar { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 20px; margin-bottom: 12px; border-radius: 10px; background: linear-gradient(100deg, rgb(var(--accent-rgb) / 34%), rgb(var(--accent-rgb) / 12%) 62%, rgb(var(--text-rgb) / 5%)); }
-html[data-layout="haxtral"]:not(#_#_#_) .pbar { grid-row: 3; grid-column: 1 / -1; margin: 0 0 10px; border-radius: 14px; }
-.pbar .btn--primary { font: 400 15px/1 'Dela Gothic One', Unbounded, sans-serif; }
-.pbar__t { flex: 1 1 auto; min-width: 0; }
-.pbar h2 { margin: 0; font: 400 19px/1.15 'Dela Gothic One', Unbounded, sans-serif; }
-.pbar p { margin: 3px 0 0; font-size: 13px; color: var(--text-2, inherit); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pbar__f { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.pbar__f > span { opacity: .75; }
-.pbar .btn { min-height: 40px; padding-inline: 22px; }
-@media (max-width: 1080px) { .pbar__f > span { display: none; } .pbar h2 { font-size: 16px; } }
-@media (max-width: 860px) { .pbar { flex-wrap: wrap; padding: 12px 14px; } .pbar__t { flex-basis: 100%; } }
+/* ── Práctica contra el bot: la tarjeta al costado de las salas ──
+   El fondo es un dibujo quieto (room-bg.js): papel arriba, la onda y noche abajo. Por eso la letra va siempre oscura. */
+.ptk { --pi: #1a1229; position: relative; isolation: isolate; display: flex; align-items: center; gap: 18px; min-height: 76px; margin: 0 0 12px; padding: 10px 14px 10px 20px; border-radius: 12px; overflow: hidden; background: #f0ecfb; color: var(--pi); }
+.ptk canvas { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; height: 100%; }
+.ptk h2 { margin: 0; font: 400 20px/1.05 'Dela Gothic One', Unbounded, sans-serif; letter-spacing: -.01em; color: var(--pi); max-width: 190px; }
+.ptk__r { display: flex; gap: 18px; } .ptk__r b { display: block; font: 400 26px/1 'Dela Gothic One', Unbounded, sans-serif; font-variant-numeric: tabular-nums; } .ptk__r span { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; }
+.ptk__f { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
+html:not(#_#_#_) .ptk select { min-width: 0; height: 36px; margin: 0; padding: 0 26px 0 10px; border: 0; border-radius: 9px; background: rgb(26 18 41 / 10%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%231a1229'/%3E%3C/svg%3E") no-repeat right 10px center; box-shadow: none; color: var(--pi); font: 650 14px/1 inherit; font-family: inherit; -webkit-appearance: none; appearance: none; cursor: pointer; }
+html:not(#_#_#_) .ptk select:hover { background-color: rgb(26 18 41 / 18%); } .ptk select option { background: #f4f1fb; color: #1a1229; }
+.ptk__i { display: none; margin: 0; }
+.ptk__go { flex: none; height: 46px; margin-left: auto; padding: 0 24px; border: 0; border-radius: 11px; background: #fff; color: #1a1229; font: 400 17px/1 'Dela Gothic One', Unbounded, sans-serif; cursor: pointer; transition: transform .12s, background-color .14s; }
+.ptk__go:hover { background: #e6dcff; } .ptk__go:active { transform: scale(.97); } .ptk__go:disabled { opacity: .6; }
+.ptk :is(select, button):focus-visible { outline: 3px solid #7a4dff; outline-offset: 2px; }
+html[data-layout="haxtral"]:not(#_#_#_) .ptk { grid-row: 3; grid-column: 1 / -1; margin: 0 0 10px; border-radius: 14px; }
+@media (max-width: 1099px) { .ptk__r { display: none; } .ptk__f label { display: none; } .ptk { gap: 10px; } .ptk h2 { font-size: 17px; } }
+/* Con lugar, es una tarjeta a la derecha y la lista se corre sola. */
+@media (min-width: 1100px) and (min-height: 620px) {
+  html[data-layout="haxtral"]:not(#_#_#_) .ptk { grid-row: 4; justify-self: end; box-sizing: border-box; width: 256px; min-height: 0; margin: 0; padding: 22px 20px 18px; flex-direction: column; align-items: stretch; gap: 0; }
+  html[data-layout="haxtral"]:not(#_#_#_) .rpanel { margin-right: 268px; }
+  html[data-layout="haxtral"]:not(#_#_#_) .ptk h2 { max-width: none; font-size: 26px; }
+  html[data-layout="haxtral"]:not(#_#_#_) .ptk__r { justify-content: space-between; margin: 18px 0 14px; } html[data-layout="haxtral"]:not(#_#_#_) .ptk__r b { font-size: 42px; } html[data-layout="haxtral"]:not(#_#_#_) .ptk__r div + div { text-align: right; }
+  html[data-layout="haxtral"]:not(#_#_#_) .ptk__f { justify-content: space-between; min-height: 42px; border-top: 1px solid rgb(26 18 41 / 15%); }
+  html[data-layout="haxtral"]:not(#_#_#_) .ptk select { height: 34px; padding-left: 4px; background-color: transparent; text-align: right; text-align-last: right; }
+  html[data-layout="haxtral"]:not(#_#_#_) .ptk__i { display: flex; justify-content: space-between; align-items: center; min-height: 38px; border-top: 1px solid rgb(26 18 41 / 15%); font-size: 13px; font-weight: 550; }
+  .ptk__i button { border: 0; padding: 5px 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; } .ptk__i button[hidden] { display: none; }
+  html[data-layout="haxtral"]:not(#_#_#_) .ptk__go { width: 100%; height: 50px; margin: auto 0 0; }
+}
 
 /* ── Los ajustes que bajan al hueco de la vista previa ── */
 html:not(#_#_#_) #pv .hxmore { grid-column: 1 / -1; order: 9; min-width: 0; margin-top: 8px; padding: 10px 14px 6px; border-radius: 16px; background: rgb(var(--hx-v) / 22%); }

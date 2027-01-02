@@ -14,10 +14,10 @@ const MODES = [
   ['jugar', 'Jugar', 'x1 sin límite de goles'],
   ['marcar', 'Marcarlo', 'Él ataca, vos defendés'],
   ['pasar', 'Pasarlo', 'Vos atacás, él defiende'],
-  ['esquina', 'Desde la esquina', 'Cada jugada arranca ahí'],
-  ['gol', 'Último gol', 'Repetí la jugada que te hizo'],
+  ['esquina', 'Desde la esquina', 'Arranca ahí'],
+  ['gol', 'Último gol', 'Repetí la jugada'],
   ['rifles', 'Sus rifles', 'Él patea, vos atajás'],
-  ['mirar', 'Verlo esquinear', 'Sale con otro bot encima'],
+  ['mirar', 'Verlo esquinear', 'Con otro encima'],
   ['bots', 'Bot contra bot', 'Mirás y copiás']
 ];
 const nameOf = (list, id) => (list.find((m) => m[0] === id) || list[0])[1];
@@ -26,7 +26,7 @@ const DRILL = new Set(['marcar', 'pasar', 'esquina', 'gol', 'mirar']);
 const ME = 0, BOT = 1, BOT2 = 2;
 const KEEP = 420; // 7 segundos de historia
 
-function create({ send, log, typing, bound }) {
+function create({ send, log, typing, bound, tones }) {
   let P = null, view = null, doc = null, F = null, opt = null, W1 = null, W2 = null, url = '', geo = null;
   let mode = 'jugar', level = 'auto', ready = 0, steps = 0, queued = false, wasPhase = 0, wanted = null, after = 0, since = 0, away = 0, lastX = 0, kicked = false, tally = { n: 0, ok: 0 }, rec = { g: 0, c: 0 }, autoLv = '';
   let now12 = new Float64Array(12); const ring = new Float64Array(KEEP * 12); let head = 0, filled = 0, lastGoal = null, offer = 0, fresh = true, hud = null, open = false, pausedByUs = false, clock = 0;
@@ -163,20 +163,19 @@ function create({ send, log, typing, bound }) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   function dress() {
     if (!doc.getElementById('hxp-css')) { const st = el('style'); st.id = 'hxp-css'; st.textContent = CSS; doc.head.append(st); }
-    const root = el('div', 'hxp'), bar = el('div', 'hxp-bar'), info = el('button', 'hxp-info'), name = el('b'), sub = el('span'), score = el('em'), keys = el('div', 'hxp-keys'), panel = el('div', 'hxp-menu');
-    info.type = 'button'; info.title = 'Cambiar modo o nivel (M)'; info.append(name, sub); bar.append(info, score, keys); panel.hidden = true; root.append(bar, panel);
-    const key = (k, text, fn) => { const b = el('button'); b.type = 'button'; b.append(el('kbd', '', k), el('span', '', text)); b.addEventListener('click', fn); keys.append(b); return b; };
-    const again = key('R', 'Reiniciar', () => restart(false)), rep = key('F', 'Repetir esa jugada', repeat), m = key('M', 'Modos', () => menu());
-    info.addEventListener('click', () => menu());
-    for (const n of [root]) n.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
-    for (const b of root.querySelectorAll('button')) b.tabIndex = -1;
-    const modes = el('div', 'hxp-modes'), levels = el('div', 'hxp-levels');
+    const root = el('div', 'hxp'), bar = el('div', 'hxp-bar'), score = el('b', 'hxp-n'), info = el('span', 'hxp-l'), panel = el('div', 'hxp-menu'); const tone = tones();
+    for (const k of Object.keys(tone)) root.style.setProperty('--' + k, tone[k]);
+    const key = (k, text, fn, cls) => { const b = el('button', cls); b.type = 'button'; b.append(el('kbd', '', k), el('span', '', text)); b.addEventListener('click', fn); return b; };
+    const rep = key('F', 'Repetir esa jugada', repeat, 'hxp-f'); bar.append(score, info, key('R', 'De nuevo', () => restart(false)), key('M', 'Modos', () => menu()));
+    panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Práctica');
+    root.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+    const modes = el('div', 'hxp-modes'), levels = el('div', 'hxp-levels'), head = el('header'), close = el('button', 'hxp-x', '×'), foot = el('footer'), leave = el('button', 'hxp-out', 'Salir de la práctica'), note = el('span');
     for (const [id, a, t] of MODES) { const b = el('button'); b.type = 'button'; b.dataset.id = id; b.append(el('b', '', a), el('span', '', t)); b.addEventListener('click', () => setMode(id)); modes.append(b); }
     for (const [id, a] of LEVELS) { const b = el('button', '', a); b.type = 'button'; b.dataset.id = id; b.addEventListener('click', () => setLevel(id)); levels.append(b); }
-    const head = el('header'), close = el('button', 'hxp-x', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Cerrar'); close.addEventListener('click', () => menu(false)); head.append(el('h2', '', 'Práctica'), close);
-    const foot = el('footer'); const leave = el('button', '', 'Salir de la práctica'); leave.type = 'button'; leave.addEventListener('click', () => P && P.end()); const note = el('span'); foot.append(note, leave);
-    panel.append(head, modes, el('h3', '', 'Nivel del bot'), levels, foot); doc.body.append(root);
-    hud = { root, name, sub, score, again, rep, m, panel, modes, levels, note, tip: null };
+    close.type = leave.type = 'button'; close.setAttribute('aria-label', 'Cerrar'); close.addEventListener('click', () => menu(false)); leave.addEventListener('click', () => P && P.end());
+    head.innerHTML = WAVE; head.append(el('h2', '', 'Práctica'), close); foot.append(note, leave); panel.append(head, modes, levels, foot); root.append(bar, rep, panel); doc.body.append(root);
+    for (const b of root.querySelectorAll('button')) b.tabIndex = -1;
+    hud = { root, info, score, rep, panel, modes, levels, note };
   }
   function menu(want) {
     if (!hud) return; const to = want == null ? !open : !!want; if (to === open) return; open = to; hud.panel.hidden = !open;
@@ -187,7 +186,7 @@ function create({ send, log, typing, bound }) {
   function flash(t) { if (!hud) return; hud.note.textContent = t; clearTimeout(flashT); flashT = setTimeout(() => { if (hud) paint(); }, 2400); }
   const put = (n, t) => { if (n.textContent !== t) n.textContent = t; };
   function paint() {
-    if (!hud) return; put(hud.name, nameOf(MODES, mode)); put(hud.sub, nameOf(LEVELS, level) + (level === 'auto' && autoLv ? ` · ${nameOf(LEVELS, autoLv)}` : ''));
+    if (!hud) return; put(hud.info, (mode === 'jugar' ? '' : nameOf(MODES, mode) + ', ') + (level === 'auto' && autoLv ? nameOf(LEVELS, autoLv) + ' (a tu medida)' : nameOf(LEVELS, level)));
     put(hud.score, mode === 'jugar' ? `${rec.g} - ${rec.c}` : WATCH.has(mode) ? '' : `${tally.ok} de ${tally.n}`);
     hud.score.title = mode === 'jugar' ? 'Tus goles y los del bot, de siempre' : 'Las que ganaste';
     hud.rep.hidden = !(offer && lastGoal);
@@ -240,45 +239,46 @@ function create({ send, log, typing, bound }) {
   return { start, stop, measure, leave: () => P && P.end(), on: () => !!P, get state() { return { mode, level, phase: P ? phase() : -1, tally, rec, offer, P, lastGoal: !!lastGoal, ready }; }, setMode, setLevel, restart, repeat, menu };
 }
 
+/* La onda de la casa, en la cabecera del menú. Es un dibujo fijo: no se mueve ni se recalcula. */
+const WAVE = '<svg viewBox="0 0 620 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H620V96H0Z" fill="var(--n)"/><path d="M330 0C352 26 300 50 334 96H620V0Z" fill="var(--v)"/><path d="M372 0C396 26 342 52 378 96H620V0Z" fill="var(--p)"/></svg>';
 const CSS = `
-.hxp { position: absolute; left: 12px; top: 12px; z-index: 6; font: 600 13px/1.25 Unbounded, 'Space Grotesk', system-ui, sans-serif; color: #f2ecff; user-select: none; }
-.hxp button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: left; }
+.hxp { position: absolute; left: 0; top: 0; z-index: 6; font: 650 13px/1.2 "DM Sans", system-ui, sans-serif; color: #f0ecfb; user-select: none; }
+.hxp button { margin: 0; font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: left; }
 .hxp [hidden] { display: none !important; }
-.hxp-bar { display: flex; align-items: center; height: 40px; background: #120b1f; border-radius: 9px; }
-.hxp-info { display: flex; flex-direction: column; padding: 0 14px; }
-.hxp-info b { font: 400 14px/1.1 'Dela Gothic One', Unbounded, sans-serif; }
-.hxp-info span { font-size: 10px; font-weight: 500; color: #b9a5dc; }
-.hxp-bar em { font: 400 19px/1 'Dela Gothic One', Unbounded, sans-serif; font-variant-numeric: tabular-nums; color: #cdb0ff; padding: 0 14px 0 2px; }
-.hxp-bar em:empty { display: none; }
-.hxp-keys { display: flex; gap: 2px; padding-right: 6px; }
-.hxp-keys button { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 9px; border-radius: 7px; font-size: 10.5px; font-weight: 500; color: #cbbde4; }
-.hxp-keys button:hover, .hxp-info:hover b { color: #fff; }
-.hxp-keys button:hover { background: #24173a; }
-.hxp-keys button:nth-child(2) { background: #7b3df0; color: #fff; }
-.hxp kbd { font: 700 10.5px/1 Unbounded, sans-serif; min-width: 19px; padding: 4px 0; text-align: center; border-radius: 5px; background: #2c1d47; color: #fff; }
-.hxp-keys button:nth-child(2) kbd { background: #4a1da3; }
-.hxp-menu { margin-top: 8px; width: 468px; padding: 16px; background: #120b1f; border-radius: 12px; animation: hxp-in .16s ease-out; transform-origin: 0 0; }
-@keyframes hxp-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
-.hxp-menu header { display: flex; justify-content: space-between; align-items: center; }
-.hxp-menu h2 { margin: 0; font: 400 21px/1 'Dela Gothic One', Unbounded, sans-serif; color: #f2ecff; }
-.hxp-menu h3 { margin: 16px 0 8px; font: 600 12px/1 Unbounded, sans-serif; color: #b9a5dc; }
-.hxp-x { width: 30px; height: 30px; font-size: 20px !important; text-align: center !important; border-radius: 7px; color: #b9a5dc !important; }
-.hxp-x:hover { background: #24173a; color: #fff !important; }
-.hxp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
-.hxp-modes button { padding: 10px 12px; border-radius: 8px; background: #1c1230; }
-.hxp-modes b { display: block; font-size: 12.5px; }
-.hxp-modes span { font-size: 10px; font-weight: 400; color: #a995cc; }
-.hxp-modes button:hover:not(:disabled), .hxp-levels button:hover { background: #2a1b45; }
-.hxp-modes button:disabled { opacity: .45; cursor: default; }
-.hxp-levels { display: flex; gap: 4px; }
-.hxp-levels button { flex: 1 1 auto; height: 32px; padding: 0 6px; text-align: center; font-size: 10.5px; border-radius: 7px; background: #1c1230; white-space: nowrap; }
-.hxp-menu button[aria-pressed="true"] { background: #7b3df0 !important; color: #fff; }
-.hxp-menu button[aria-pressed="true"] span { color: #e6dbff; }
-.hxp-menu footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 10.5px; font-weight: 400; color: #a995cc; }
-.hxp-menu footer button { height: 32px; padding: 0 12px; border-radius: 7px; background: #3a1222; color: #ffb3c4; font-weight: 600; }
-.hxp-menu footer button:hover { background: #561a31; color: #fff; }
-.hxp button:focus-visible { outline: 2px solid #cdb0ff; outline-offset: 2px; }
-@media (max-width: 760px) { .hxp-keys span { display: none; } .hxp-menu { width: calc(100vw - 24px); box-sizing: border-box; } }
+.hxp b, .hxp h2 { font-family: "Dela Gothic One", "DM Sans", sans-serif; font-weight: 400; letter-spacing: -.01em; }
+.hxp-bar { position: absolute; left: 14px; top: 12px; display: flex; align-items: stretch; height: 40px; border-radius: 11px; overflow: hidden; background: var(--n); white-space: nowrap; }
+.hxp-n { display: flex; align-items: center; padding: 0 14px; font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; background: var(--p); color: var(--n); }
+.hxp-n:empty { display: none; }
+.hxp-l { display: flex; align-items: center; padding: 0 6px 0 13px; color: #c9bfe0; }
+.hxp-bar button { display: flex; align-items: center; gap: 7px; padding: 0 11px 0 9px; }
+.hxp-bar button:hover { background: rgba(255, 255, 255, .1); }
+.hxp .hxp-f { position: absolute; left: 14px; top: 58px; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px 0 8px; border-radius: 10px; background: var(--v); color: #fff; white-space: nowrap; }
+.hxp kbd { min-width: 20px; padding: 4px 0; border-radius: 5px; background: rgba(255, 255, 255, .15); font: 700 11.5px/1 "DM Sans", system-ui, sans-serif; text-align: center; }
+.hxp-menu { position: fixed; left: 50%; top: 50%; width: 620px; margin-left: -310px; transform: translateY(-50%); border-radius: 16px; overflow: hidden; background: var(--n); }
+.hxp-menu header { position: relative; display: flex; align-items: center; justify-content: space-between; height: 84px; padding: 0 18px 0 30px; }
+.hxp-menu header svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.hxp-menu h2 { position: relative; margin: 0; font-size: 33px; line-height: 1; color: #fff; }
+.hxp-x { position: relative; width: 34px; height: 34px; border-radius: 9px; font-size: 24px !important; line-height: 1 !important; text-align: center !important; color: var(--n) !important; }
+.hxp-x:hover { background: rgba(0, 0, 0, .1) !important; }
+.hxp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; padding: 10px 22px 0; }
+.hxp-modes button { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 47px; padding: 0 10px; border-bottom: 1px solid rgba(255, 255, 255, .11); border-radius: 0; }
+.hxp-modes button:nth-last-child(-n+2) { border-bottom: 0; }
+.hxp-modes b { font-size: 15.5px; line-height: 1; white-space: nowrap; }
+.hxp-modes span { font-size: 12.5px; font-weight: 500; color: #ab9fc6; text-align: right; }
+.hxp-modes button:hover:not(:disabled) { background: rgba(255, 255, 255, .07); border-radius: 8px; }
+.hxp-modes button:disabled { opacity: .42; cursor: default; }
+.hxp-modes button[aria-pressed="true"] { background: var(--v) !important; border-color: transparent; border-radius: 8px; color: #fff; }
+.hxp-modes button[aria-pressed="true"] span { color: #efe8ff; }
+.hxp-levels { display: flex; gap: 4px; padding: 14px 22px 0; }
+.hxp-levels button { flex: 1 1 auto; height: 36px; padding: 0 6px; border-radius: 8px; background: rgba(255, 255, 255, .08); text-align: center; white-space: nowrap; }
+.hxp-levels button:hover { background: rgba(255, 255, 255, .16); }
+.hxp-levels button[aria-pressed="true"] { background: var(--p); color: var(--n); }
+.hxp-menu footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px 20px 32px; font-weight: 500; color: #ab9fc6; }
+.hxp-menu .hxp-out { height: 36px; padding: 0 14px; border-radius: 9px; background: rgba(255, 100, 90, .15); color: #ffa79b; font-weight: 650; }
+.hxp-menu .hxp-out:hover { background: #e5533c; color: #fff; }
+.hxp button:focus-visible { outline: 2px solid var(--p); outline-offset: -2px; }
+@media (max-width: 1020px) { .hxp-bar button span, .hxp-l { display: none; } }
+@media (max-width: 660px) { .hxp-menu { left: 8px; right: 8px; width: auto; margin: 0; } .hxp-modes span { display: none; } .hxp-levels { flex-wrap: wrap; } }
 `;
 
 module.exports = { create, LEVELS, MODES };

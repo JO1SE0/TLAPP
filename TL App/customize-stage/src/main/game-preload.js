@@ -799,6 +799,7 @@ function windowPalette() {
 function roomLook() {
   const v = state.config.visual || {};
   return {
+    fondo: winUi.GROUNDS.includes(v.roomBg) ? v.roomBg : 'media', titulos: winUi.HEADS.includes(v.roomHeads) ? v.roomHeads : 'lleno', tablero: clampNum(v.roomAlpha, 0.5, 1, 1), grano: v.roomGrain !== false,
     borde: ['color', 'white', 'none'].includes(v.roomBorder) ? v.roomBorder : 'color', velo: clampNum(v.roomDark, 0, 0.8, 0.27), chat: !(Number(v.chatBg) >= 0),
     box: !v.statsStyle || v.statsStyle === 'default', size: v.statsSize, graph: v.statsGraph, fps: v.statsFps !== false, pos: v.statsPos, hud: Math.min(1.4, Math.max(0.8, Number(state.config.appearance.hudScale) || 1))
   };
@@ -836,6 +837,7 @@ function applyGameTheme(doc) {
   style.textContent = css;
   safe(winUi.tint, doc, windowPalette(), state.config.appearance.animations === false || state.config.appearance.auraBg === false);
   safe(winUi.pingBox, doc, roomLook());
+  if (doc.querySelector('.room-view > .container')) safe(winUi.roomStage, doc); // el fondo nuevo, en vivo
   safe(checkScoreboardBottom, doc);
 }
 
@@ -3851,6 +3853,7 @@ async function createRoom({ name, password, maxPlayers, listed }) {
 const practice = practiceGame.create({
   send: (channel, data) => ipcRenderer.send(channel, data),
   log: (level, message) => log(level, message, 'práctica'),
+  tones: () => { const p = windowPalette() || {}, c = winUi.shades(p.accent, p.label === 'Haxtral'), css = (x) => `rgb(${x.map(Math.round).join(', ')})`; return { v: css(c.v), n: css(c.n.map((x) => x * 1.25)), p: css(c.p) }; },
   typing: (e) => { const t = e.target && e.target.tagName; return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || !!(e.target && e.target.isContentEditable); },
   bound: (code) => !!(haxball.parseKeys(readStorage(haxball.KEYS_KEY)) || haxball.DEFAULT_KEYS)[code]
 });
@@ -5370,7 +5373,7 @@ function watchRoomPanel(doc) {
     wasAdmin = isAdmin(doc);
     safe(noteRecButton, doc);
     safe(injectRoomTools, doc);
-    safe(winUi.roomTools, doc);
+    safe(winUi.roomTools, doc, myNick());
     safe(injectPlayerActions, doc);
     // La lista se rehace sola cuando entra o sale gente: las marcas se vuelven
     // a poner acá, y no cuando llega el latido, que es cada treinta segundos.

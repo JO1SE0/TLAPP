@@ -19,6 +19,7 @@ const S = {
 const FONT = '"DM Sans", "Segoe UI", "Segoe UI Emoji", system-ui, sans-serif';
 const DELA = `"Dela Gothic One", ${FONT}`, UNB = `Unbounded, ${FONT}`;
 const aura = require('./aura');
+const quiet = require('./room-bg');
 const mask = (d, w = 2.1) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='${w}' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
 const I = {
   auto: 'M4 8h11l-3-3M20 16H9l3 3', rand: 'M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 4.500 20.500 7 18 9.500M18 14.500 20.500 17 18 19.500', lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6Z', open: 'M7 11V8a5 5 0 0 1 9.700-1.700M6 11h12v9H6Z',
@@ -42,7 +43,10 @@ function win(css) {
  * Lo que se elige de la sala (Personalización): `borde` color · white · none, `velo` 0 a 0.8,
  * `chat` false si el chat tiene fondo propio, y el cuadro del ping.
  */
-const ROOM = { borde: 'color', velo: 0.27, chat: true, box: true, size: 'min', graph: 'line', fps: true, pos: 'bl', hud: 1 };
+/** Cómo entra el color en los títulos de Rojo y Azul. */
+const HEADS = ['lleno', 'degradado', 'cae', 'luz', 'linea'];
+const GROUNDS = [...quiet.KINDS, 'vivo'];
+const ROOM = { fondo: 'media', titulos: 'lleno', tablero: 1, grano: true, borde: 'color', velo: 0.27, chat: true, box: true, size: 'min', graph: 'line', fps: true, pos: 'bl', hud: 1 };
 function css(p, opt) {
   const o = Object.assign({}, ROOM, opt);
   const own = p && p.label === 'Haxtral';
@@ -62,6 +66,17 @@ function css(p, opt) {
   const veil = `rgba(9, 5, 22, ${o.velo})`, veilLive = `rgba(9, 5, 22, ${Math.min(0.86, Math.max(o.velo, 0.05) * 1.6).toFixed(3)})`;
   const LINE = o.borde === 'none' ? '' : o.borde === 'white' ? 'rgba(255, 255, 255, .26)' : t('#b296e0', 0.36);
   const edge = (sel, col) => (LINE ? `${sel.split(',').map((x) => `${x.trim()}::before`).join(', ')} { content: ""; display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; width: auto; height: auto; margin: 0; border: 1.5px solid ${o.borde === 'white' ? LINE : col || LINE}; border-radius: inherit; background: none; pointer-events: none; -webkit-mask: radial-gradient(ellipse at 0 0, #000 12%, transparent 72%) 0 0 / 62% 72% no-repeat, radial-gradient(ellipse at 100% 100%, #000 12%, transparent 72%) 100% 100% / 62% 72% no-repeat; }` : '');
+  const solid = t('#1b1628', o.tablero), board = solid, rule = 'rgba(255, 255, 255, .085)';
+  const RED = '#ff8468', BLUE = '#78a5ff', H = (k) => `${T} .player-list-view.t-${k}`, join = (k) => `${H(k)} .buttons button[data-hook="join-btn"]`, rest = (k) => `${H(k)} .buttons button:not([data-hook="join-btn"])`;
+  const rgb = (x, a) => `rgba(${[1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)).join(', ')}, ${a})`;
+  const two = (fn) => [['red', RED, '#2b0a03'], ['blue', BLUE, '#04143a']].map(([k, x, ink]) => fn(k, x, ink)).join('\n');
+  const heads = {
+    lleno: two((k, x, ink) => `${H(k)} .buttons { background: ${x}; } ${join(k)}, ${rest(k)} { color: ${ink}; }`),
+    degradado: two((k, x, ink) => `${H(k)} .buttons { background: linear-gradient(90deg, ${x} 30%, ${rgb(x, 0.12)}); } ${join(k)} { color: ${ink}; } ${join(k)}::after { color: ${x}; } ${rest(k)} { color: ${x}; }`),
+    cae: two((k, x) => `${H(k)} { background: linear-gradient(180deg, ${rgb(x, 0.62)}, ${rgb(x, 0.16)} 88px, ${rgb(x, 0)} 210px); } ${join(k)}, ${rest(k)} { color: #ffffff; }`),
+    luz: two((k, x) => `${H(k)} { background: radial-gradient(120% 190px at ${k === 'red' ? '0 0' : '100% 0'}, ${rgb(x, 0.72)}, ${rgb(x, 0)}); } ${join(k)}, ${rest(k)} { color: #ffffff; }`),
+    linea: two((k, x) => `${H(k)} .buttons { box-shadow: inset 0 4px 0 ${x}; } ${join(k)}, ${rest(k)} { color: ${x}; }`)
+  }[o.titulos] || '';
   const HV = '.game-view:not(.replayer):not(.chat-bg-full)', h = (n) => `${Math.round(n * o.hud)}px`;
   const keys = `
 @keyframes hxgOpen { from { opacity: 0; transform: translateY(14px) scale(.985); } }
@@ -101,7 +116,7 @@ function css(p, opt) {
 html:not(#_#_#_#_) .room-view > .container > .settings > div:nth-child(3) > .lbl { display: none !important; } 
 @media (max-width: 1150px) { html:not(#_#_#_#_) .room-view > .container > .settings > div > .val { max-width: 120px !important; } html:not(#_#_#_#_) .room-view > .container .player-list-view .buttons button[data-hook="join-btn"] { font-size: 17px !important; } }
 @media (max-width: 900px) { html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::after { display: none !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg]::before { margin: 0 !important; } html:not(#_#_#_#_) .room-view > .container > .header-btns [data-hxg] { padding: 0 11px !important; } html:not(#_#_#_#_) .room-view > .container > h1 { font-size: 23px !important; max-width: calc(100% - 180px) !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div > .lbl { display: none !important; } html:not(#_#_#_#_) .room-view > .container > .settings > div { padding-left: 6px !important; } html:not(#_#_#_#_) .room-view > .container > .teams > .tools { gap: 0 !important; } html:not(#_#_#_#_) .room-view > .container > .controls button { padding: 0 18px !important; font-size: 15px !important; } html:not(#_#_#_#_) .hxg-logo { display: none !important; } }
-@media (max-height: 760px) { html:not(#_#_#_#_) .room-view > .container { gap: 12px !important; } html:not(#_#_#_#_) .room-view > .container:not(.room-low) { height: calc(100% - 20px) !important; } html:not(#_#_#_#_) .room-view > .container .player-list-view { height: calc(100% - 128px) !important; } html:not(#_#_#_#_) .room-view > .container > h1, html:not(#_#_#_#_) .room-view > .container > .header-btns { height: 52px !important; } }
+@media (max-height: 760px) { html:not(#_#_#_#_) html:not(#_#_#_#_) .room-view > .container:not(.room-low) { height: calc(100% - 20px) !important; } html:not(#_#_#_#_) .room-view > .container .player-list-view { height: calc(100% - 108px) !important; } html:not(#_#_#_#_) .room-view > .container > h1, html:not(#_#_#_#_) .room-view > .container > .header-btns { height: 54px !important; } html:not(#_#_#_#_) .room-view > .container > h1 { line-height: 50px !important; font-size: 23px !important; } html:not(#_#_#_#_) .room-view > .container > .settings, html:not(#_#_#_#_) .room-view > .container > .controls, html:not(#_#_#_#_) .room-view > .container > .teams > .tools { height: 54px !important; } }
 html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not(#_#_#_#_) body > div, html.tvm-over:not(#_#_#_#_) :is(.roomlist-view, .connecting-view, .disconnected-view, .room-password-view, .choose-nickname-view, .simple-dialog-view, .create-room-view, .view-wrapper) { background: transparent !important; }
 `;
   return keys + small + win(`
@@ -193,15 +208,9 @@ html.tvm-over:not(#_#_#_#_), html.tvm-over:not(#_#_#_#_) body, html.tvm-over:not
 .tvm-noanim .hxg-stage > * { animation: none; } .tvm-noanim .hxg-stage.is-out { transition: none; }
 /* Con partido, el menú va en su propia capa y sin sombra: abrirlo dibuja sólo la tarjeta y no la pantalla entera (medido: de 65 a 42 ms). */
 .room-view.hxg-live > .container { will-change: transform; }
-/* La cancha borrosa detrás de los paneles: una copia chiquita estirada (ver \`soften\`), que no obliga a recomponer la pantalla. */
-/* Una copia chica y borrosa detrás de cada panel, con el velo ya mezclado: el panel queda sin fondo propio. */
-.hxg-soft { display: none; }
-${['h1','.header-btns','.teams .player-list-view','.teams > .tools','.settings > div','.controls'].map((x) => `.room-view > .container.hxg-live.hxg-softon > ${x}`).join(', ')} { background: none !important; }
-.hxg-live > .hxg-soft { display: block; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; pointer-events: none; }
 .room-view.hxg-live > .container { animation: none; }
 .room-view.hxg-in { animation: hxgOpen .2s cubic-bezier(.16, 1, .3, 1) both; } .tvm-noanim .room-view.hxg-in { animation: none; }
 @media (prefers-reduced-motion: reduce) { .room-view.hxg-in { animation: none; } }
-.hxg-soft canvas { position: absolute; max-width: none; }
 .aubg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .aubg canvas, .aubg__g, .aubg__s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .aubg__g { opacity: .4; }
@@ -336,6 +345,47 @@ ${R}.hxg-live > .controls button { height: 40px; padding: 0 16px; border-radius:
 ${R}.hxg-live > .controls button[data-hook="stop-btn"] { padding: 0 26px; font-size: 17px; }
 ${R} > .controls button:hover:not(:disabled) { filter: brightness(1.08); }
 ${R} > .controls button:active:not(:disabled) { transform: scale(.97); }
+
+/*
+ * El tablero: todo adentro de una sola pieza lisa. Ni velos, ni bordes, ni desenfoque: se dibuja
+ * una vez y no hay nada que recomponer con la cancha atrás.
+ */
+${R} { gap: 0; border-radius: 16px; background: ${board}; box-shadow: none; }
+.hxg-live > h1, .hxg-live > .header-btns, .hxg-live > .teams .player-list-view, .hxg-live > .teams > .tools, .hxg-live > .settings > div, .hxg-live > .controls { background: none; }
+${R}::before, ${R}::after { margin: 0; }
+${['h1', '.header-btns', '.teams .player-list-view', '.teams > .tools', '.settings > div', '.controls'].map((x) => `${R} > ${x}::before`).join(', ')} { display: none; }
+${['red', 'spec', 'blue'].map((k) => `${H(k)}::before`).join(', ')} { display: none; }
+${R} > h1, ${R} > .header-btns, ${T} .player-list-view, ${T} > .tools, ${R} > .settings > div, ${R}.hxg-live > .controls { background: none; border-radius: 0; }
+${R} > h1 { height: 70px; padding: 0 20px 0 24px; font: 400 27px/66px ${DELA}; text-shadow: none; }
+${R} > .header-btns { height: 70px; padding: 0 14px 0 0; gap: 8px; }
+${R} > .header-btns button { border-radius: 11px; background: rgba(255, 255, 255, .09); }
+${T} .player-list-view { height: calc(100% - 140px); padding: 0; border-radius: 0; box-shadow: inset 0 1px 0 ${rule}, inset 0 -1px 0 ${rule}; }
+${T} .player-list-view.t-spec { box-shadow: inset 1px 0 0 ${rule}, inset -1px 0 0 ${rule}, inset 0 1px 0 ${rule}, inset 0 -1px 0 ${rule}; }
+${T} .player-list-view .buttons { height: 48px; margin: 0 0 8px; padding: 0 8px 0 10px; }
+${T} .player-list-view.t-spec .buttons { background: rgba(255, 255, 255, .06); }
+${T} .player-list-view .buttons button[data-hook="join-btn"] { font: 400 20px/1.1 ${DELA}; text-shadow: none; }
+${T} .player-list-view .buttons button[data-hook="join-btn"]::after { margin-left: auto; font: 400 19px/1 ${DELA}; color: inherit; }
+${heads}
+${T} .player-list-view .list { padding: 0 9px 9px; }
+.room-view .player-list-item { min-height: 36px; margin: 0 0 2px; border-radius: 9px; text-shadow: none; animation: none; }
+.room-view .player-list-item.tvm-peer-row { margin: 0 0 5px; }
+.room-view .player-list-item:not(.tvm-peer-row) { background: none; box-shadow: none; }
+.room-view .player-list-item:not(.tvm-peer-row):hover { background: rgba(255, 255, 255, .1); }
+.room-view .player-list-item.hxg-me:not(.tvm-peer-row), .room-view .player-list-item.hxg-me:not(.tvm-peer-row):hover { background: ${t('#7a4dff')}; }
+.room-view .player-list-item.hxg-me:not(.tvm-peer-row) [data-hook="ping"] { color: #ffffff; }
+${R} > .settings { height: 70px; padding: 0 0 0 14px; }
+${R} > .settings > div { height: 42px; padding: 0 5px 0 14px; border-radius: 11px; background: rgba(255, 255, 255, .065); }
+${R} > .settings select, ${R} > .settings button { height: 32px; border-radius: 8px; }
+${T} > .tools { height: 70px; margin: 0; padding: 0 0 0 6px; }
+${T} > .tools [data-hxg]::after { bottom: 46px; }
+${R} > .controls, ${R}.hxg-live > .controls { height: 70px; padding: 0 14px 0 0; }
+${R} > .controls button, ${R}.hxg-live > .controls button { height: 44px; border-radius: 11px; }
+${R} > .controls button[data-hook="start-btn"] { background: ${t('#7a4dff')}; color: #ffffff; }
+/* En la sala sin partido, chat y ping van lisos como el tablero: atrás hay un dibujo y no la cancha. */
+.game-view.hxg-lobby:not(.replayer):not(.chat-bg-full) .chatbox-view-contents, .game-view.hxg-lobby:not(.replayer):not(.chat-bg-full) .stats-view, .game-view.hxg-lobby > .buttons button { background: ${board}; }
+.game-view.hxg-lobby:not(.replayer):not(.chat-bg-full) .chatbox-view-contents::before, .game-view.hxg-lobby:not(.replayer):not(.chat-bg-full) .stats-view::before, .game-view.hxg-lobby > .buttons button::before { display: none; }
+.hxg-stage > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.hxg-logo { top: auto; bottom: calc(100% + 8px); width: auto; height: auto; margin: 0; transform: translateX(-50%); } .hxg-logo > canvas { display: block; }
 
 /* ── Con la sala abierta y jugando: chat, botones de arriba y ping, con el mismo velo ── */
 ${HV} .chatbox-view { width: min(740px, 60vw); bottom: 12px; }
@@ -571,69 +621,19 @@ function goalStop(doc) {
   for (const x of e.gol.children) if (x.getAnimations) for (const a of x.getAnimations()) a.cancel();
 }
 
-/** El fondo del menú de la sala. Con el partido en juego el logo queda quieto: ahí manda la cancha. */
-/*
- * La cancha borrosa detrás del menú en pleno partido. Un desenfoque de verdad (backdrop-filter) obliga
- * a recalcular media pantalla en cada cuadro del juego. Esto es una copia chica, estirada y repartida en
- * un canvas por panel. Van al lado del menú, y lo que se anima al abrir es el padre de los dos: entran
- * pegados, sin una segunda animación que tenga que ir a la par. (Probado: adentro del menú, o una sola
- * capa recortada con la forma de los paneles, pesaba un 20 % más.)
- */
-const SOFT = [240, 135];
-const PANELS = ':scope > h1, :scope > .header-btns, :scope > .teams .player-list-view, :scope > .teams > .tools, :scope > .settings > div, :scope > .controls';
-function soften(doc, box, on) {
-  const e = engine(doc), win = doc.defaultView;
-  if (e.softT) { win.clearTimeout(e.softT); e.softT = 0; }
-  if (!on || e.noSoft) { if (e.soft) e.soft.remove(); if (box) box.classList.remove('hxg-softon'); return; }
-  if (!e.soft) { e.soft = doc.createElement('div'); e.soft.className = 'hxg-soft'; e.soft.setAttribute('aria-hidden', 'true'); e.softSrc = doc.createElement('canvas'); [e.softSrc.width, e.softSrc.height] = SOFT; }
-  const wrap = e.soft, all = e.softSrc, g = all.getContext('2d', { alpha: false });
-  let src = null, L = 0, T = 0, W = 1, H = 1, wait = 90, n = 0, size = 0, veil = '', base = '#14111f', spots = [];
-  /** Dónde va cada panel dentro del menú, medido sin contar la animación de entrada. */
-  const fit = () => {
-    const all4 = [], next = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const x of box.querySelectorAll(PANELS)) {
-      const w = x.offsetWidth, h = x.offsetHeight; if (w < 4 || h < 4) continue;
-      let l = 0, t = 0; for (let q = x; q && q !== box; q = q.offsetParent) { l += q.offsetLeft; t += q.offsetTop; }
-      all4.push([x, l, t, w, h]); x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, l + w); y1 = Math.max(y1, t + h);
-    }
-    if (!all4.length) return;
-    // Lo que se copia es justo lo que ocupan los paneles: en ventanas bajas se salen de la caja del menú.
-    W = x1 - x0; H = y1 - y0; L = x0; T = y0; for (let q = box; q; q = q.offsetParent) { L += q.offsetLeft; T += q.offsetTop; }
-    const kx = SOFT[0] / W, ky = SOFT[1] / H;
-    for (const [x, l, t, w, h] of all4) {
-      const cv = wrap.children[next.length] || wrap.appendChild(doc.createElement('canvas')), cw = Math.max(2, Math.round(w * kx)), ch = Math.max(2, Math.round(h * ky));
-      if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-      const css = `left:${box.offsetLeft + l}px;top:${box.offsetTop + t}px;width:${w}px;height:${h}px;border-radius:${win.getComputedStyle(x).borderTopLeftRadius}`; if (cv._css !== css) { cv._css = css; cv.style.cssText = css; }
-      next.push({ g: cv.getContext('2d', { alpha: false }), x: (l - x0) * kx, y: (t - y0) * ky, w: w * kx, h: h * ky, cw, ch });
-    }
-    while (wrap.children.length > next.length) wrap.lastChild.remove();
-    spots = next;
-  };
-  const field = () => { src = null; for (const x of doc.querySelectorAll('.game-state-view canvas')) if (x.width > 200 && x.offsetWidth && (!src || x.width * x.height > src.width * src.height)) src = x; for (let q = src; q; q = q.parentElement) { const c = win.getComputedStyle(q).backgroundColor; if (c && !/^(transparent|rgba\(.*, 0\))$/.test(c)) { base = c; break; } } };
-  const copy = () => {
-    e.softT = 0; if (!box.isConnected || wrap.parentElement !== box.parentElement) return;
-    if (!src || !src.isConnected || !src.offsetWidth) field();
-    if (src) {
-      if (!veil) veil = win.getComputedStyle(box.querySelector(':scope > h1') || box).backgroundColor; // se lee antes de sacarle el fondo a los paneles
-      const z = win.innerWidth * 1e4 + win.innerHeight; if (n % 6 === 0 || z !== size) { size = z; fit(); }
-      // La parte de la cancha que queda justo detrás del menú, con el velo ya mezclado. Donde la cancha es transparente va el color que tiene atrás.
-      const b = src.getBoundingClientRect(), kx = src.width / b.width, ky = src.height / b.height;
-      try {
-        g.filter = 'none'; g.fillStyle = base; g.fillRect(0, 0, SOFT[0], SOFT[1]); g.filter = 'blur(2.5px)'; g.imageSmoothingQuality = 'low';
-        const mx = W * .05, my = H * .07; g.drawImage(src, (L - mx - b.left) * kx, (T - my - b.top) * ky, (W + 2 * mx) * kx, (H + 2 * my) * ky, -SOFT[0] * .05, -SOFT[1] * .07, SOFT[0] * 1.1, SOFT[1] * 1.14); g.filter = 'none'; g.fillStyle = veil; g.fillRect(0, 0, SOFT[0], SOFT[1]);
-        for (const s of spots) s.g.drawImage(all, s.x, s.y, s.w, s.h, 0, 0, s.cw, s.ch);
-      } catch (x) { e.noSoft = true; soften(doc, box, true); return; }
-      if (!n) box.classList.add('hxg-softon');
-      n++;
-    }
-    e.softT = win.setTimeout(copy, wait);
-  };
-  if (wrap.parentElement !== box.parentElement) { box.classList.remove('hxg-softon'); box.before(wrap); }
-  copy();
-  // Si la PC viene justa, la copia se renueva más espaciada: el fondo es borroso y los FPS valen más.
-  const turn = e.softN = (e.softN || 0) + 1, t0 = win.performance.now(); let f = 0;
-  const count = () => { if (e.softN !== turn || !wrap.isConnected) return; const d = win.performance.now() - t0; f++; if (d < 700) { win.requestAnimationFrame(count); return; } const fps = f * 1000 / d; wait = fps < 75 ? 500 : fps < 120 ? 220 : 90; };
-  win.requestAnimationFrame(count);
+/* Los colores de la casa llevados al tema, en [r, g, b]. */
+function shades(accent, own) {
+  const t = aura.tint({ accent, home: own }), read = (hex) => { const m = String(t(hex)).match(/^#([0-9a-f]{6})/i); if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); return (String(t(hex)).match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number); };
+  return { v: read('#7a4dff'), n: read('#130e1f'), p: read('#f0ecfb') };
+}
+/** El fondo quieto y el logo de arriba del tablero. Se dibujan de nuevo sólo si cambió algo de lo elegido. */
+function ground(doc, e, view, box) {
+  const o = Object.assign({}, ROOM, e.look), kind = GROUNDS.includes(o.fondo) ? o.fondo : 'media', w = Math.min(1920, view.clientWidth || 1366), h = Math.round(w * (view.clientHeight || 768) / (view.clientWidth || 1366));
+  const top = Math.max(0, (view.clientHeight - box.offsetHeight) / 2), size = Math.min(74, Math.floor(top - 20)), key = [kind, e.key, o.grano, Math.round(w / 160), Math.round(h / 160), size].join();
+  if (e.groundKey === key) return; e.groundKey = key; e.live = kind === 'vivo'; e.stage.replaceChildren(); e.mark.replaceChildren(); e.logo = null; e.bg = null;
+  if (kind === 'vivo') { e.a.C.calm = true; e.logo = e.a.logo(74, { keep: true }); e.mark.append(e.logo); e.bg = e.a.bg(e.stage, { scene: 'telas', oc: [.5, .5], dim: .6 }); e.a.wake(0, true); return; }
+  const c = doc.createElement('canvas'), col = shades(...String(e.key || '#a56bff|true').split('|').map((x, i) => (i ? x === 'true' : x === 'undefined' ? '' : x))); c.width = w; c.height = h; quiet.paint(c, kind, col, { grain: o.grano }); e.stage.append(c);
+  if (!quiet.hasLogo(kind) && size >= 34) { const z = doc.defaultView.devicePixelRatio || 1, l = quiet.cut(doc, Math.round(size * z), col, false); l.style.cssText = `width:${size}px;height:${size}px`; e.mark.append(l); }
 }
 
 /**
@@ -676,7 +676,7 @@ function roomStage(doc) {
   }
   if (!box) {
     const o = engines.get(doc);
-    if (o && o.box) { o.inside = false; clearTimeout(o.inT); o.box.parentElement && o.box.parentElement.classList.remove('hxg-in'); soften(doc, null, false); if (o.stage) { clearTimeout(o.bye); o.stage.remove(); o.stage.classList.remove('is-out'); } o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
+    if (o && o.box) { o.inside = false; clearTimeout(o.inT); o.box.parentElement && o.box.parentElement.classList.remove('hxg-in'); if (o.stage) { clearTimeout(o.bye); o.stage.remove(); o.stage.classList.remove('is-out'); } o.lobby = false; o.box = null; if (o.logo && o.logo.anim) o.logo.anim.pause(); }
     if (game && game.classList.contains('hxg-lobby')) game.classList.remove('hxg-lobby'); if (doc.documentElement.classList.contains('hxg-idle')) doc.documentElement.classList.remove('hxg-idle');
     return;
   }
@@ -690,11 +690,11 @@ function roomStage(doc) {
     if (!e.stage) {
       e.stage = doc.createElement('div'); e.stage.className = 'hxg-stage'; e.stage.setAttribute('aria-hidden', 'true');
       e.mark = doc.createElement('div'); e.mark.className = 'hxg-logo'; e.mark.setAttribute('aria-hidden', 'true');
-      e.a.C.calm = true; e.logo = e.a.logo(74, { keep: true }); e.mark.append(e.logo);
-      view.prepend(e.stage); e.bg = e.a.bg(e.stage, { scene: 'telas', oc: [.5, .5], dim: .6 });
+      view.prepend(e.stage);
     }
     if (e.stage.parentElement !== view) view.prepend(e.stage);
     if (e.mark.parentElement !== box) box.append(e.mark);
+    ground(doc, e, view, box);
   };
   /*
    * ¿Hay partido? El botón «Menú» de HaxBall se apaga cuando no hay, y se entera en el acto aunque el
@@ -707,19 +707,18 @@ function roomStage(doc) {
     for (const n of [box, view]) if (n.classList.contains('hxg-live') !== live) n.classList.toggle('hxg-live', live);
     if (game && game.classList.contains('hxg-lobby') !== !live) game.classList.toggle('hxg-lobby', !live);
     const top = doc.documentElement; if (top.classList.contains('hxg-idle') !== !live) top.classList.toggle('hxg-idle', !live);
-    if (e.lobby === !live && e.box === box) return;
+    if (e.lobby === !live && e.box === box) { if (!live && e.stage) ground(doc, e, view, box); return; }
     const seen = e.box === box && e.lobby; // ¿estaba a la vista el fondo de «sin partido»?
     e.lobby = !live; e.box = box;
     { const ch = doc.querySelector('.chatbox-view-contents'), b = ch && ch.getBoundingClientRect(), low = b && b.height > 4 ? doc.defaultView.innerHeight - b.top : 78; box.style.setProperty('--hxg-low', `${Math.round(Math.min(doc.defaultView.innerHeight * .5, Math.max(78, low) * 2 + 20))}px`); box.classList.add('room-low'); }
     // La entrada con partido la hace la pantalla entera del menú, con el desenfoque incluido.
     if (live && !seen && !e.inside) { view.classList.add('hxg-in'); win.clearTimeout(e.inT); e.inT = win.setTimeout(() => view.classList.remove('hxg-in'), 260); } e.inside = true;
-    soften(doc, box, live);
     // Al arrancar con el menú abierto el fondo se desvanece y aparece la cancha; al parar, al revés.
     win.clearTimeout(e.bye); e.bye = 0;
     if (!live) { dress(); e.stage.classList.remove('is-out'); }
     else if (e.stage) { e.mark.remove(); if (seen && e.stage.parentElement === view) { e.stage.classList.add('is-out'); e.bye = win.setTimeout(() => { e.stage.remove(); e.stage.classList.remove('is-out'); }, 260); } else e.stage.remove(); }
     if (e.logo && e.logo.anim) { if (live) e.logo.anim.pause(); else e.logo.anim.play(); }
-    e.a.rest(live); if (!live) e.a.wake(0, true);
+    e.a.rest(live || !e.live); if (!live && e.live) e.a.wake(0, true);
   };
   if (!box._hxg) {
     // HaxBall reescribe estos atributos en cada cuadro aunque no cambien: se actúa sólo si cambiaron.
@@ -732,10 +731,11 @@ function roomStage(doc) {
 }
 
 /** Reubica en cada equipo los botones de «a todos» y marca si hay que mostrar las herramientas. */
-function roomTools(doc) {
+function roomTools(doc, nick) {
   const box = doc.querySelector('.room-view > .container');
   if (!box) return;
   roomStage(doc);
+  if (nick) for (const r of box.querySelectorAll('.player-list-item')) { const n = r.querySelector('[data-hook="name"]'), me = !!n && n.textContent.trim() === nick; if (r.classList.contains('hxg-me') !== me) r.classList.toggle('hxg-me', me); }
   const tools = box.querySelector('.teams > .tools');
   const adm = !!(tools && tools.querySelector('.tvm-tools'));
   if (box.classList.contains('hxg-adm') !== adm) box.classList.toggle('hxg-adm', adm);
@@ -760,4 +760,4 @@ function roomTools(doc) {
   }
 }
 
-module.exports = { css, pingBox, tint, background, goal, goalReady, goalStop, decorate, roomTools, roomStage, reasonOf };
+module.exports = { shades, HEADS, GROUNDS, css, pingBox, tint, background, goal, goalReady, goalStop, decorate, roomTools, roomStage, reasonOf };

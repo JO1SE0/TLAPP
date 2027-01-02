@@ -573,7 +573,12 @@ const DEFAULTS = {
     statsGraph: 'line',
     statsFps: true,
     statsPos: 'bl',
-    /** Los paneles de la sala: borde (`color` · `white` · `none`) y oscuridad del velo. */
+    /** La sala: fondo (ver room-bg.js, o `vivo` para el que se mueve), títulos de Rojo y Azul, cuánto tapa el tablero y el grano. */
+    roomBg: 'media',
+    roomHeads: 'lleno',
+    roomAlpha: 1,
+    roomGrain: true,
+    /** Chat, ping y botones de la sala: borde (`color` · `white` · `none`) y oscuridad del velo. */
     roomBorder: 'color',
     roomDark: 0.27,
     /** Sonido del palo cuando la pelota le pega. */

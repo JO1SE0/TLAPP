@@ -945,6 +945,7 @@ function applyConfig(config) {
   // así que era un interruptor que no apagaba nada. Ver theme.css.
   root.dataset.animations = config.appearance.animations ? 'on' : 'off';
   root.dataset.lowend = config.perf && config.perf.lowEnd ? 'on' : 'off';
+  requestAnimationFrame(paintPracticeArt);
   window.i18n.setLanguage(config.appearance.language || 'es');
   // `setLanguage` repinta TODO lo que tiene data-i18n, y hay dos botones que
   // dicen otra cosa mientras su modo está encendido. Ver `paintKeysMoveButton`.
@@ -11693,6 +11694,10 @@ const LOOK_SECTIONS = {
   lookSound: [
   ],
   lookRoom: [
+    { key: 'roomBg', type: 'select', label: 'look.roomBg', options: ['media', 'corte', 'gigante', 'techo', 'circulo', 'papel', 'vivo'].map((k) => [k, `look.rg.${k}`]) },
+    { key: 'roomHeads', type: 'select', label: 'look.roomHeads', options: ['lleno', 'degradado', 'cae', 'luz', 'linea'].map((k) => [k, `look.rh.${k}`]) },
+    { key: 'roomAlpha', type: 'range', label: 'look.roomAlpha', min: 0.5, max: 1, step: 0.05 },
+    { key: 'roomGrain', type: 'switch', label: 'look.roomGrain' },
     { key: 'roomBorder', type: 'select', label: 'look.roomBorder', options: [['color', 'look.rb.color'], ['white', 'look.rb.white'], ['none', 'look.rb.none']] },
     { key: 'roomDark', type: 'range', label: 'look.roomDark', desc: 'look.roomDarkHelp', min: 0, max: 0.8, step: 0.01 }
   ],
@@ -11713,7 +11718,7 @@ const LOOK_DEFAULTS = {
   texture: 'none', pitchLight: 'none', pitchBright: 1, pitchContrast: 1, ownRingColor: '', ownRingAlpha: 0.3, ownRingRadius: 25, ownRingSoft: 0, pitchWeather: 'none', pitchWeatherAmount: 0.6, pitchScore: 'white', pitchScoreOpacity: 0.13, pitchScoreStyle: 'cancha', pitchScoreFont: 'default', pitchScoreSize: 1, pitchScorePos: 0.5, pitchScoreMode: 'always', pitchScoreAnim: 'rise', pitchScoreBurst: true, pitchScoreColorR: '', pitchScoreColorB: '', softShadows: false, crest: false, crestOpacity: 0.18, crestSize: 0.45, lineColor: '', postColor: '', postStyle: 'default',
   discStyle: 'default', ballStyle: 'default', ballAura: true, ballTrail: true, ballTrailLen: 1, ballFx: 1, ballColor: '', lineGlow: false, discOutline: '', ballOutline: '', ringStyle: 'default', ringColor: '',
   selfTrail: false, selfTrailColor: '', teamColors: 'room', teamRed: '#e0b04a', teamBlue: '#9aa3b5', teamKeepKits: false, nameScale: 1, nameColor: '', nameOutline: false, nameFont: 'default',
-  chatScale: 1, chatBg: -1, chatFont: 'default', chatOpacity: 1, statsOpacity: 1, statsStyle: 'default', statsSize: 'min', statsGraph: 'line', statsFps: true, statsPos: 'bl', roomBorder: 'color', roomDark: 0.27, menuBg: 'none'
+  chatScale: 1, chatBg: -1, chatFont: 'default', chatOpacity: 1, statsOpacity: 1, statsStyle: 'default', statsSize: 'min', statsGraph: 'line', statsFps: true, statsPos: 'bl', roomBg: 'media', roomHeads: 'lleno', roomAlpha: 1, roomGrain: true, roomBorder: 'color', roomDark: 0.27, menuBg: 'none'
 };
 
 function lookValue(key) {
@@ -13160,13 +13165,22 @@ async function loadHostMaps() {
 /* ── Práctica contra el bot: la franja de arriba de las salas ── */
 function paintPractice(i) {
   if (!i || !$('#practiceInfo')) return;
-  const mins = Math.round(i.samples / 1200), r = i.rec || { g: 0, c: 0 }, out = [];
-  if (r.g || r.c) out.push(`Vos ${r.g}, bot ${r.c}`);
-  if (i.samples > 900) out.push(`te estudió ${mins < 2 ? '1 minuto' : mins + ' minutos'}`);
-  const text = out.join('. ') || 'Se abre al toque, sin sala.'; $('#practiceInfo').textContent = text[0].toUpperCase() + text.slice(1).replace(/\. t/, '. T');
+  const mins = Math.round(i.samples / 1200), r = i.rec || { g: 0, c: 0 };
+  $('#practiceMe').textContent = String(r.g); $('#practiceBot').textContent = String(r.c);
+  $('#practiceInfo').textContent = i.samples > 900 ? `Te estudió ${mins < 2 ? '1 minuto' : mins < 120 ? mins + ' minutos' : Math.round(mins / 60) + ' horas'}` : 'Todavía no te conoce';
   $('#practiceForget').hidden = !(i.samples > 0);
 }
+/* El fondo de la tarjeta: un dibujo quieto con los colores del tema. Se rehace sólo si cambia el color o el tamaño. */
+let practiceArt = '';
+function paintPracticeArt() {
+  const c = $('#practiceArt'), box = $('#practiceBar'); if (!c || !window.HXFondo || !box.offsetWidth) return;
+  const cs = getComputedStyle(document.documentElement), a = (cs.getPropertyValue('--accent-rgb').match(/[\d.]+/g) || [122, 77, 255]).slice(0, 3).map(Number), home = (state.config && state.config.appearance.theme) === 'haxtral', v = home ? [122, 77, 255] : a;
+  const wide = box.offsetWidth > box.offsetHeight * 1.6, w = box.offsetWidth, h = box.offsetHeight, key = [v, w, h].join(); if (key === practiceArt) return; practiceArt = key;
+  const to = (x, t) => v.map((q, i) => q * (1 - t) + x[i] * t), z = Math.min(2, window.devicePixelRatio || 1); c.width = w * z; c.height = h * z;
+  window.HXFondo.paint(c, wide ? 'franja' : 'tarjeta', { v, n: to([12, 9, 22], 0.94), p: to([255, 255, 255], 0.88) });
+}
 function bindPractice() {
+  if (window.ResizeObserver && $('#practiceBar')) new ResizeObserver(() => paintPracticeArt()).observe($('#practiceBar'));
   const api = window.tvm.practice; if (!$('#practiceBar')) return; if (!api) { $('#practiceBar').hidden = true; return; }
   const sel = { mode: $('#practiceMode'), level: $('#practiceLevel') }, has = (s, v) => [...s.options].some((o) => o.value === v);
   for (const k of ['mode', 'level']) {

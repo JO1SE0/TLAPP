@@ -542,17 +542,19 @@
           </button>
 
           <!-- Práctica contra el bot: un partido en tu PC, sin sala ni captcha (ver practice-game.js). -->
-          <section class="pbar" id="practiceBar" aria-label="Práctica contra el bot">
-            <div class="pbar__t"><h2>Práctica contra el bot</h2><p id="practiceInfo">Se abre al toque, sin sala.</p></div>
-            <label class="pbar__f"><span>Modo</span><select id="practiceMode" class="sortselect">
+          <section class="ptk" id="practiceBar" aria-label="Práctica contra el bot">
+            <canvas id="practiceArt" aria-hidden="true"></canvas>
+            <h2>Práctica contra el bot</h2>
+            <div class="ptk__r" id="practiceScore"><div><b id="practiceMe">0</b><span>vos</span></div><div><b id="practiceBot">0</b><span>el bot</span></div></div>
+            <div class="ptk__f"><label for="practiceMode">Modo</label><select id="practiceMode">
               <option value="jugar">Jugar x1</option><option value="marcar">Marcarlo</option><option value="pasar">Pasarlo</option><option value="esquina">Desde la esquina</option>
-              <option value="rifles">Atajar sus rifles</option><option value="mirar">Verlo esquinear</option><option value="bots">Bot contra bot</option>
-            </select></label>
-            <label class="pbar__f"><span>Nivel</span><select id="practiceLevel" class="sortselect">
+              <option value="rifles">Sus rifles</option><option value="mirar">Verlo esquinear</option><option value="bots">Bot contra bot</option>
+            </select></div>
+            <div class="ptk__f"><label for="practiceLevel">Nivel</label><select id="practiceLevel">
               <option value="auto">A tu medida</option><option value="facil">Fácil</option><option value="medio">Medio</option><option value="dificil">Difícil</option><option value="pro">Pro</option><option value="imbatible">Imbatible</option>
-            </select></label>
-            <button class="btn btn--primary" id="practiceGo" type="button">Practicar</button>
-            <button class="iconbtn" id="practiceForget" type="button" title="Que el bot se olvide de mí" aria-label="Que el bot se olvide de mí" hidden><svg data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10.3 10.5v5.5M13.7 10.5v5.5"/></svg></button>
+            </select></div>
+            <p class="ptk__i"><span id="practiceInfo">Todavía no te conoce</span><button id="practiceForget" type="button" title="Que el bot se olvide de mí" aria-label="Que el bot se olvide de mí" hidden>Olvidar</button></p>
+            <button class="ptk__go" id="practiceGo" type="button">Practicar</button>
           </section>
 
           <div class="roommodes" id="roomModes">
@@ -2334,6 +2336,7 @@
 
   <script src="js/i18n.js"></script>
   <script src="../main/aura.js"></script>
+  <script src="../main/room-bg.js"></script>
   <script src="js/escena.js"></script>
   <script src="../main/ball-photos.js"></script>
   <script src="../main/ball-models.js"></script>
