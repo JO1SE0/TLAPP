@@ -15976,6 +15976,8 @@ function boot() {
   ipcRenderer.on('game:peers', (_e, list) => safe(setPeers, list));
   ipcRenderer.on('game:create-room', (_e, options) => safe(createRoom, options));
   ipcRenderer.on('game:practice', (_e, pack) => { startPractice(pack).catch((e) => notify('No se pudo abrir la práctica: ' + (e && e.message || e), 'err')); });
+  ipcRenderer.on('pc:measure', (_e, d) => { practice.measure(d.ms).then((m) => ipcRenderer.send('pc:measured', { id: d.id, m })); });
+  ipcRenderer.on('pc:leave', () => safe(practice.leave));
   ipcRenderer.on('game:moderate', (_e, action) => safe(moderateAll, action));
   ipcRenderer.on('game:avatar-preview', () => safe(applyStaticAvatar));
 

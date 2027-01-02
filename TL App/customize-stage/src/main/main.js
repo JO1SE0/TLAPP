@@ -26,6 +26,7 @@ const panel = require('./panel');
 const presence = require('./presence');
 const hostRoom = require('./host');
 const practiceMain = require('./practice-main');
+const pcTest = require('./pc-test');
 const admin = require('./admin');
 const avatars = require('./avatars');
 const countries = require('./countries');
@@ -4044,6 +4045,24 @@ listen('practice:learn', (e, d) => { if (gameTabs.has(e.sender) && d) practice.l
 listen('practice:score', (e, d) => { if (gameTabs.has(e.sender) && d) practice.score(d.who, !!d.mine); });
 listen('practice:prefs', (e, d) => { if (gameTabs.has(e.sender) && d) send('practice:prefs', { mode: String(d.mode || ''), level: String(d.level || '') }); });
 listen('practice:end', (e) => { if (gameTabs.has(e.sender)) setTimeout(() => send('practice:end', practice.info(myNick())), 700); });
+
+/* La prueba de la PC (ver pc-test.js): mide en un partido local y dice qué conviene. -------- */
+let pcTesting = false; const measures = new Map(); let measureId = 0;
+listen('pc:measured', (e, d) => { const f = d && measures.get(d.id); if (f && gameTabs.has(e.sender)) { measures.delete(d.id); f(d.m || null); } });
+handle('pc:test', async () => {
+  if (pcTesting) throw new Error('La prueba ya está corriendo.');
+  if (!gameContents || gameContents.isDestroyed()) throw new Error('El juego todavía no cargó.');
+  const info = tabInfo.get(gameContents); if (info && info.view !== 'roomlist') throw new Error('Salí de la sala para probar la PC.');
+  pcTesting = true; const game = gameContents, ask = (channel, data) => { if (game.isDestroyed()) throw new Error('corte'); game.send(channel, data); };
+  const measure = (ms) => new Promise((done) => { const id = ++measureId; measures.set(id, done); setTimeout(() => { if (measures.delete(id)) done(null); }, ms + 6000); ask('pc:measure', { id, ms }); });
+  try {
+    diag.use('Prueba de la PC');
+    return await pcTest.run({
+      config: store.get(), info: pcTest.machine(app.getGPUFeatureStatus(), displayHz()), tell: (step, total) => send('pc:step', { step, total }),
+      io: { open: async () => ask('game:practice', { ...practice.pack(myNick(), { mode: 'bots', level: 'imbatible' }), crowd: 10 }), look: async (cfg) => ask('game:config', gameConfig(cfg)), measure, close: async () => ask('pc:leave') }
+    });
+  } catch (e) { if (e && e.message === 'corte') throw new Error('La prueba se cortó. Dejá la ventana a la vista y probá de nuevo.'); throw e; } finally { pcTesting = false; }
+});
 
 /* Puente con el juego ----------------------------------------------- */
 listen('game:settings-changed', (event, patch) => {

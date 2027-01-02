@@ -217,6 +217,7 @@ contextBridge.exposeInMainWorld('tvm', {
     onRoster: (cb) => on('presence:roster', cb),
     onBack: (cb) => on('presence:back', cb)
   },
+  pc: { test: () => call('pc:test'), onStep: (cb) => on('pc:step', cb) },
   practice: {
     info: () => call('practice:info'),
     forget: () => call('practice:forget'),

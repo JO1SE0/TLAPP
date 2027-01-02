@@ -9,7 +9,7 @@ const haxball = require('./haxball-settings');
 const FILE = 'config.json';
 
 const DEFAULTS = {
-  version: 39,
+  version: 40,
   general: {
     gameUrl: 'https://www.haxball.com/play',
     nickname: '',
@@ -242,6 +242,8 @@ const DEFAULTS = {
     /** «Modo PC lenta»: apaga de una vez lo visual que cuesta. `lowEndBackup` guarda lo que había para volver. */
     lowEnd: false,
     lowEndBackup: null,
+    /** Resultado de la prueba de la PC (ver pc-test.js). `null`: todavía no se hizo y arranca sola. */
+    pcTest: null,
     // Audio
     lowLatencyAudio: true,
     // Diagnóstico
@@ -1005,7 +1007,10 @@ function migrate(stored) {
   // El cartel y el resumen al terminar el partido se sacaron.
   if (next.pitch) { delete next.pitch.matchSummary; delete next.pitch.matchFull; }
 
-  next.version = 39;
+  // v40: la prueba de la PC arranca sola sólo para el que recién llega; el resto la tiene a mano en Rendimiento.
+  if (!(next.version >= 40) && Object.keys(stored).length) next.perf = { ...(next.perf || {}), pcTest: { at: 0, level: '', fps: 0 } };
+
+  next.version = 40;
   return next;
 }
 

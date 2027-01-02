@@ -852,3 +852,19 @@ html:not(#_#_#_#_) .undopill button { background: #5a2fc2 !important; color: #ff
 html:not(#_#_#_) #pv .hxmore .row__text { flex: 1 0 112px; } html:not(#_#_#_) #pv .hxmore .row__ctl { flex: 0 1 auto; min-width: 0; }
 html:not(#_#_#_) #pv .hxmore .row__val { min-width: 44px; width: auto; flex: none; }
 html:not(#_#_#_) #pv .hxmore .row__val + .btn:disabled { display: none; } html:not(#_#_#_) #pv .hxmore .row__val + .btn { padding: 0 8px; font-size: 12px; }
+
+/* ── Prueba de la PC ── */
+.gate__card.pct > * { align-self: stretch; text-align: left; }
+.gate__card .pct__p { margin: 0; font-size: 15px; line-height: 1.5; }
+.pct__warn { color: #ff8f8f; }
+.gate__card .pct__pc { margin: 0; font-size: 13px; opacity: .65; }
+.pct__big { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.pct__big b { font: 400 54px/1 'Dela Gothic One', Unbounded, sans-serif; font-variant-numeric: tabular-nums; }
+.pct__big span { font-size: 14px; opacity: .75; }
+.pct__foot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.pct__foot .gate__btn { width: auto; flex: 1 1 auto; margin: 0; }
+.pctbar { position: fixed; left: 50%; bottom: 28px; z-index: 9500; width: 340px; margin-left: -170px; padding: 14px 18px 16px; box-sizing: border-box; border-radius: 12px; background: #150d24; color: #f2ecff; }
+.pctbar b { display: block; font: 400 17px/1.2 'Dela Gothic One', Unbounded, sans-serif; }
+.pctbar span { font-size: 13px; opacity: .75; }
+.pctbar i { display: block; height: 6px; margin-top: 12px; border-radius: 3px; background: #2c1d47; overflow: hidden; }
+.pctbar u { display: block; height: 100%; border-radius: 3px; background: #8d4dff; transform: scaleX(.04); transform-origin: 0 0; transition: transform .5s ease-out; }

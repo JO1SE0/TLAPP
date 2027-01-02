@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
   function make(Sim, Bot, post) {
-    var W = null, brain = null, PEOPLE = {}, who = '', lv = 1, auto = false, mode = 'jugar', streak = 0, savedAt = 0, learn = true;
+    var W = null, brain = null, PEOPLE = {}, who = '', lv = 1, auto = false, mode = 'jugar', streak = 0, savedAt = 0, learn = true, watch = false;
     var T = 0, since = 0, seen = [], thoughtAt = -99, queue = 0, held = 0, last = -1, before = null, DR = null, oops = {};
     var find = function (id) { for (var i = 0; i < Bot.LEVELS.length; i++) if (Bot.LEVELS[i].id === id) return i; return -1; };
     // dirección del cerebro (0 a 8) ↔ teclas de HaxBall (1 arriba, 2 abajo, 4 izquierda, 8 derecha, 16 patada)
@@ -31,7 +31,7 @@
       for (k in PEOPLE) for (q in PEOPLE[k].exp || {}) { var e = PEOPLE[k].exp[q], a = all[q] || (all[q] = [0, 0]); a[0] = (a[0] * a[1] + e[0] * e[1]) / Math.max(1, a[1] + e[1]); a[1] += e[1]; }
       for (q in all) all[q][1] = Math.min(6, all[q][1] / 2); brain.load({ exp: all });
     }
-    function save(force) { var n = Date.now(); if (!learn || !brain || brain.net.n <= 300 || !force && n - savedAt < 15000) return; savedAt = n; post({ t: 'mem', who: who, mem: brain.save() }); }
+    function save(force) { var n = Date.now(); if (!learn || watch || !brain || brain.net.n <= 300 || !force && n - savedAt < 15000) return; savedAt = n; post({ t: 'mem', who: who, mem: brain.save() }); }
     /** Jugada nueva: se olvida de lo que venía pasando en la cancha, no de lo que aprendió. */
     function fresh() {
       T += 200; since = T; before = null; thoughtAt = -99; seen.length = 0; queue = held = 0; last = -1;
@@ -62,9 +62,9 @@
       if (d.over) { press(0); return; } // después de un gol, quieto hasta el saque
       // Tus teclas son las de verdad, no una deducción. En los niveles que no las leen, se ignoran.
       var w = d.w, dir1 = DIRS[w & 15], x1 = !!d.x;
-      if (before && learn && !DR && T % 3 < n && Math.hypot(s[2], s[3]) > 0) brain.study(before, dir1, d.k || x1 ? 1 : 0);
+      if (before && learn && !watch && !DR && T % 3 < n && Math.hypot(s[2], s[3]) > 0) brain.study(before, dir1, d.k || x1 ? 1 : 0);
       if (L.keys) brain.press(dir1, x1); else brain.press(-1);
-      before = s; seen.push({ t: T, s: s }); while (seen.length > 40) seen.shift(); if (!DR) brain.note(s, T);
+      before = s; seen.push({ t: T, s: s }); while (seen.length > 40) seen.shift(); if (!DR && !watch) brain.note(s, T);
       if (DR) { drill(s); if (!brain.macro) { press(0); return; } }
       // Saque tuyo: no puede cruzar la mitad. Espera quieto cerca del círculo en vez de empujar la barrera temblando.
       if (d.wait && !DR) {
@@ -92,13 +92,14 @@
       fresh: fresh,
       goal: function (d) { // `mine`: lo hizo el bot
         if (DR) { if (DR.shot) { DR.n++; if (d.mine) DR.g++; post({ t: 'tally', n: DR.n, g: DR.g }); } DR.shot = false; DR.wait = 30; return; }
+        if (watch) return; // jugando otro bot no aprende nada de vos
         brain.judgeStyle(d.mine, T - since); brain.goal(d.mine); save(false);
         if (!auto) return; if (d.mine) streak = streak < 0 ? streak - 1 : -1; else streak = streak > 0 ? streak + 1 : 1;
         var was = lv; if (streak >= 1) lv = Math.min(Bot.LEVELS.length - 1, lv + 1); else if (streak <= -3) lv = Math.max(0, lv - 1);
         if (was !== lv) { streak = 0; post({ t: 'level', id: Bot.LEVELS[lv].id }); }
       },
       level: function (d) { level(d.id); },
-      mode: function (d) { mode = d.id; DR = mode === 'rifles' ? { wait: 60, n: 0, g: 0, miss: 0 } : null; fresh(); },
+      mode: function (d) { mode = d.id; watch = !!d.watch; DR = mode === 'rifles' ? { wait: 60, n: 0, g: 0, miss: 0 } : null; fresh(); },
       forget: function () { PEOPLE[who] = null; delete PEOPLE[who]; know(); fresh(); },
       save: function () { save(true); }
     };

@@ -80,6 +80,7 @@ function create({ send, log, typing, bound }) {
     quietly(() => {
       if (match()) P.stop();
       if (red === BOT2 && !player(BOT2)) P.join(BOT2, 'Haxtral Bot 2', 'B2');
+      if (opt.crowd && !player(10)) for (let i = 0; i < opt.crowd; i++) { P.join(10 + i, 'Jugador ' + (i + 1), String(i + 2)); P.team(10 + i, i % 2 ? P.red : P.blue); }
       if (player(out)) P.team(out, P.none); P.team(red, P.red); P.team(BOT, P.blue);
     });
   }
@@ -87,8 +88,9 @@ function create({ send, log, typing, bound }) {
     if (id === 'gol' && !lastGoal) { flash('Todavía no te hizo ninguno'); return; }
     mode = id; tally = { n: 0, ok: 0 }; offer = 0; send('practice:prefs', { mode: id === 'gol' ? 'jugar' : id, level });
     if (WATCH.has(mode) && !W2) W2 = helper(true); if (!WATCH.has(mode) && W2) { W2.terminate(); W2 = null; }
-    seats(); tell({ t: 'mode', id: mode === 'rifles' ? 'rifles' : 'jugar' }); menu(false); restart(true);
+    seats(); tell(modeMsg()); menu(false); restart(true);
   }
+  const modeMsg = () => ({ t: 'mode', id: mode === 'rifles' ? 'rifles' : 'jugar', watch: WATCH.has(mode) });
   function setLevel(id) { level = id; autoLv = ''; if (W1) W1.postMessage({ t: 'level', id }); send('practice:prefs', { mode: mode === 'gol' ? 'jugar' : mode, level }); paint(); }
 
   /* ── Los bots ── */
@@ -116,7 +118,7 @@ function create({ send, log, typing, bound }) {
   /** Después de cada cuadro del motor. Anota y avisa; nada de pensar acá. */
   function beat() {
     const m = match(); if (!m) return; if (m[F.practice.wait] > 0) { steps = 0; return; }
-    steps++; since++; const me = player(ME), w = me ? me[F.practice.input] : 0; if ((w & 16) && !(lastX & 16)) kicked = true; lastX = w;
+    steps++; since++; if (opt.crowd && since % 15 === 0) crowd(); const me = player(ME), w = me ? me[F.practice.input] : 0; if ((w & 16) && !(lastX & 16)) kicked = true; lastX = w;
     if (!look(now12)) return; ring.set(now12, head * 12); head = (head + 1) % KEEP; if (filled < KEEP) filled++;
     const ph = m[F.practice.phase]; if (ph !== wasPhase) { if (ph === 2 && wasPhase < 2) goal(now12[0] < 0); if (ph === 0 && wasPhase >= 2) { tell({ t: 'fresh' }); filled = 0; since = 0; } wasPhase = ph; }
     if (wanted && ph < 2) { const s = wanted; wanted = null; place(s); return; }
@@ -124,6 +126,8 @@ function create({ send, log, typing, bound }) {
     if (ph === 1) judge();
     if (!queued) { queued = true; Promise.resolve().then(flush); }
   }
+  /** La gente de relleno de la prueba de la PC: corren para cualquier lado, como una sala llena. */
+  function crowd() { for (let i = 0; i < opt.crowd; i++) if (Math.random() < 0.5) P.keys(10 + i, Math.floor(Math.random() * 16)); }
   function flush() {
     queued = false; const n = steps; steps = 0; const m = match(); if (!P || !n || !m || !look(now12)) return;
     const ph = m[F.practice.phase], me = player(ME), r2 = player(BOT2), b = player(BOT), ko = ph === 0 ? m[F.practice.kicker] : null, over = ph >= 2;
@@ -207,15 +211,33 @@ function create({ send, log, typing, bound }) {
     const R = P.room, step = R[F.practice.beat]; R[F.practice.beat] = function (n) { const r = step.call(this, n); try { beat(); } catch (e) { log('error', 'práctica: ' + (e && e.stack || e)); R[F.practice.beat] = step; } return r; };
     // El partido avanza a tiempo aunque la pantalla vaya a menos de 60 FPS: si no, el bot jugaría a los saltos.
     clock = view.setInterval(() => { if (P) P.turn(); }, 5);
-    dress(); paint(); doc.addEventListener('keydown', onKey, true);
-    W1 = helper(false); if (WATCH.has(mode)) W2 = helper(true); if (mode === 'rifles') W1.postMessage({ t: 'mode', id: 'rifles' });
+    if (!pack.crowd) { dress(); paint(); doc.addEventListener('keydown', onKey, true); }
+    W1 = helper(false); if (WATCH.has(mode)) W2 = helper(true); tell(modeMsg());
     return '';
   }
   function stop() {
     if (!P) return; view.clearInterval(clock); if (W1) { const w = W1; w.onmessage = (e) => { if (e.data.t === 'mem') send('practice:learn', { who: e.data.who, mem: e.data.mem }); }; w.postMessage({ t: 'save' }); setTimeout(() => w.terminate(), 600); } if (W2) W2.terminate();
     W1 = W2 = null; try { view.URL.revokeObjectURL(url); } catch (e) { /* ya no está */ } doc.removeEventListener('keydown', onKey, true); if (hud) hud.root.remove(); hud = null; P = null; clearTimeout(flashT); send('practice:end', {});
   }
-  return { start, stop, on: () => !!P, get state() { return { mode, level, phase: P ? phase() : -1, tally, rec, offer, P, lastGoal: !!lastGoal, ready }; }, setMode, setLevel, restart, repeat, menu };
+  /**
+   * Cuadros de verdad durante `ms`: promedio, cuadro típico, 1 % peor y el más largo. Se mide sobre
+   * los cuadros que dibuja el juego y sin crear basura, para que medir no cambie lo medido.
+   */
+  function measure(ms) {
+    return new Promise((done) => {
+      const w = view, t = new Float64Array(20000), own = w.__tvmTick; let n = 0, last = 0, from = 0, over = false;
+      const end = (m) => { if (over) return; over = true; if (w.__tvmTick === hook) w.__tvmTick = own; done(m); };
+      // `__tvmTick` lo llama el juego en cada cuadro que dibuja: con tope de FPS, pedir cuadros aparte mediría otro reloj.
+      const hook = function (room) {
+        const now = w.performance.now(); if (!from) from = now; else if (n < t.length) t[n++] = now - last; last = now;
+        if (own) own.call(w, room); if (now - from < ms) return;
+        const a = t.subarray(0, n).sort(), at = (q) => (n ? a[Math.min(n - 1, Math.floor(q * n))] : 0), round = (x) => Math.round(x * 100) / 100;
+        end(P ? { frames: n, fps: Math.round(n * 1000 / Math.max(1, last - from)), mid: round(at(0.5)), p99: round(at(0.99)), max: round(n ? a[n - 1] : 0) } : null);
+      };
+      w.__tvmTick = hook; w.setTimeout(() => end(null), ms + 4000); // ventana minimizada: no hay cuadros
+    });
+  }
+  return { start, stop, measure, leave: () => P && P.end(), on: () => !!P, get state() { return { mode, level, phase: P ? phase() : -1, tally, rec, offer, P, lastGoal: !!lastGoal, ready }; }, setMode, setLevel, restart, repeat, menu };
 }
 
 const CSS = `

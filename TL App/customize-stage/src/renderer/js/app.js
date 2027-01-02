@@ -4538,6 +4538,66 @@ async function setLowEnd(on) {
   try { renderLookSections(); } catch (e) { /* adorno */ }
 }
 
+/* ── La prueba de la PC (ver pc-test.js): mide el juego acá y deja lo mejor que aguanta ── */
+const PC_LEVELS = { completa: 'Completa', equilibrada: 'Equilibrada', liviana: 'Liviana' };
+let pcBusy = false;
+function pcCard(title, nodes, buttons) {
+  const old = $('#pctest'); if (old) old.remove();
+  const box = document.createElement('div'); box.id = 'pctest'; box.className = 'gate notice';
+  const card = document.createElement('div'); card.className = 'gate__card pct'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'pctT');
+  const h = document.createElement('h2'); h.className = 'gate__title'; h.id = 'pctT'; h.textContent = title;
+  const foot = document.createElement('div'); foot.className = 'pct__foot';
+  for (const [text, fn, main] of buttons) { const b = document.createElement('button'); b.type = 'button'; b.className = main ? 'gate__btn' : 'btn btn--ghost'; b.textContent = text; b.addEventListener('click', () => { box.remove(); fn && fn(b); }); foot.append(b); }
+  card.append(h, ...nodes, foot); box.append(card); document.body.append(box); setTimeout(() => { const b = foot.querySelector('.gate__btn'); if (b) b.focus(); }, 50);
+  return { box, main: foot.querySelector('.gate__btn') };
+}
+const pcLine = (text, cls) => { const p = document.createElement('p'); p.className = cls || 'pct__p'; p.textContent = text; return p; };
+const pcSave = (r) => patchConfig({ perf: { pcTest: { at: Date.now(), level: r ? r.level : '', fps: r ? r.final.fps : 0 } } });
+/** Lo elegido, puesto. Devuelve cómo volver atrás, o null si no hizo falta tocar nada. */
+async function pcApply(r) {
+  const cfg = state.config, patch = {}, back = {}, put = (g, k, v) => { if (((cfg[g] || {})[k]) === v) return; (patch[g] || (patch[g] = {}))[k] = v; (back[g] || (back[g] = {}))[k] = (cfg[g] || {})[k]; };
+  if (r.level === 'liviana' && !(cfg.perf || {}).lowEnd) { await setLowEnd(true); return () => setLowEnd(false); }
+  for (const g of Object.keys(r.patch || {})) for (const k of Object.keys(r.patch[g])) put(g, k, r.patch[g][k]);
+  if (r.cap && !(cfg.perf || {}).fpsCap) put('perf', 'fpsCap', r.cap);
+  if (!Object.keys(patch).length) return null; await patchConfig(patch); return () => patchConfig(back);
+}
+async function runPcTest() {
+  if (pcBusy) return; pcBusy = true;
+  const bar = document.createElement('div'); bar.className = 'pctbar'; bar.setAttribute('role', 'status'); bar.innerHTML = '<b>Probando tu PC</b><span>No toques nada, son unos segundos.</span><i><u></u></i>'; document.body.append(bar);
+  const fill = bar.querySelector('u'); pcStep = (d) => { fill.style.transform = `scaleX(${Math.min(1, d.step / d.total)})`; };
+  let r = null, why = ''; try { r = await window.tvm.pc.test(); } catch (e) { why = String((e && e.message) || e).replace(/^Error:\s*/, ''); }
+  bar.remove(); pcBusy = false; await pcSave(r).catch(() => {});
+  if (!r) { pcCard('No se pudo terminar la prueba', [pcLine(why)], [['Cerrar'], ['Probar de nuevo', runPcTest, true]]); renderPcTest(); return; }
+  const undo = await pcApply(r), i = r.info, m = r.final;
+  const big = document.createElement('div'); big.className = 'pct__big'; big.innerHTML = '<b></b><span>FPS con la sala llena</span>'; big.firstChild.textContent = String(m.fps);
+  const what = !undo ? 'Tu PC aguanta todo lo que tenías puesto. No cambiamos nada.' : r.level === 'liviana' ? 'Pusimos el Modo PC lenta: gráficos planos y sin adornos en cada cuadro.' : r.level === 'equilibrada' ? 'Apagamos la sombra suave, el clima, la pelota 3D y el fondo del menú. Lo demás quedó igual.' : 'Dejamos tus gráficos y pusimos un tope de FPS.';
+  const nodes = [big, pcLine(what)];
+  if (undo && r.first && r.first.fps && r.level !== 'completa') nodes.push(pcLine(`Con lo que tenías daba ${r.first.fps} FPS.`));
+  if (r.cap) nodes.push(pcLine(`Tope de ${r.cap} FPS: sin tope había tirones y así va parejo.`));
+  if (!i.gpu) nodes.push(pcLine('La placa de video no está ayudando: actualizá sus drivers y volvé a probar, puede cambiar mucho.', 'pct__p pct__warn'));
+  else if (!r.smooth) nodes.push(pcLine('Va justo. Si querés más, bajá la «Escala de resolución» en Rendimiento.'));
+  nodes.push(pcLine([i.cpu, i.cores && `${i.cores} hilos`, i.ram && `${i.ram} GB de RAM`, `${i.hz} Hz`].filter(Boolean).join(', '), 'pct__pc'));
+  pcCard(`Gráficos: ${PC_LEVELS[r.level]}`, nodes, undo ? [['Volver a lo de antes', async () => { await undo(); toast('Quedó como estaba', 'ok'); renderPcTest(); }], ['Listo', null, true]] : [['Listo', null, true]]);
+  renderPcTest();
+}
+let pcStep = () => {};
+if (window.tvm.pc) window.tvm.pc.onStep((d) => pcStep(d));
+function renderPcTest() {
+  const host = $('#pcTestRow'); if (!host || !window.tvm.pc) return; const t = (state.config.perf || {}).pcTest, done = t && t.at && t.level;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--primary btn--sm'; b.textContent = done ? 'Probar de nuevo' : 'Probar mi PC'; b.addEventListener('click', () => { setView('play'); runPcTest(); });
+  host.replaceChildren(settingRow({ label: 'Prueba de la PC', description: done ? `Última: ${PC_LEVELS[t.level] || ''}, ${t.fps} FPS con la sala llena.` : 'Juega un partido de prueba y deja los mejores gráficos que aguanta tu PC.', control: b }));
+}
+/** Al que recién llega se le hace sola, una vez, cuando ya no hay ningún cartel adelante. */
+function pcTestIfNew() {
+  if (pcBusy || !window.tvm.pc || !state.config || !state.config.perf || state.config.perf.pcTest !== null) return;
+  if (!state.access || state.access.state !== 'ok' || state.stage === 'game' || state.gameView !== 'roomlist' || !document.hasFocus()) return;
+  if (['#welcome', '#intro', '#notice', '#news', '#pctest', '.adm', '.hxwin'].some((q) => $(q)) || ($('#startScreen') && !$('#startScreen').hidden)) return;
+  let left = 6; const c = pcCard('Probemos tu PC', [pcLine('Se abre un partido de prueba unos 15 segundos y la app deja los mejores gráficos que aguanta tu máquina. Después podés cambiar todo.')],
+    [['Ahora no', () => { clearInterval(t); pcSave(null); }], ['Empezar', () => { clearInterval(t); runPcTest(); }, true]]);
+  const t = setInterval(() => { left--; if (!c.box.isConnected) { clearInterval(t); return; } c.main.textContent = `Empezar (${left})`; if (left <= 0) c.main.click(); }, 1000);
+}
+setInterval(pcTestIfNew, 2500);
+
 function renderLowEnd() {
   const host = $('#lowEndRow');
   if (!host) return;
@@ -4589,6 +4649,7 @@ function renderPerf() {
     );
   }
   renderPerfPresets();
+  renderPcTest();
   renderLowEnd();
   renderView3d();
 }

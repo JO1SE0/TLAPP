@@ -73,4 +73,10 @@ module.exports = function bot(check) {
     check('bot: el marcador va aparte, por persona', i1.rec.g === 1 && i1.rec.c === 2 && i2.rec.g === 0 && i3.rec.c === 0); }
   b.on({ t: 'goal', mine: false }); check('bot: si le hacés un gol, sube de nivel', b.out.some((m) => m.t === 'level' && m.id === 'pro'));
   const f = sala('facil'), gf = f.play(3600 * 3, humano); check('bot: en fácil se le puede ganar', gf[0] >= gf[1], gf.join());
+  { // la prueba de la PC: qué elige según lo que mide
+    const P = require(path.join(DIR, '../pc-test.js')), m = (fps, mid, p99) => ({ fps, mid, p99, max: p99, frames: 1000 }), r = (...a) => a.map((x, i) => ({ id: ['completa', 'equilibrada', 'liviana'][i], m: x }));
+    check('prueba de la PC: si aguanta todo, no toca nada', P.pickLevel(r(m(600, 1.6, 4)), 60) === 'completa');
+    check('prueba de la PC: baja de a un escalón', P.pickLevel(r(m(90, 11, 25), m(260, 3.8, 6.5)), 60) === 'equilibrada' && P.pickLevel(r(m(50, 20, 40), m(55, 18, 38), m(100, 10, 18)), 60) === 'liviana');
+    check('prueba de la PC: si bajar no cambia nada, deja lo lindo', P.pickLevel(r(m(50, 20, 40), m(52, 19, 39), m(53, 19, 38)), 60) === 'completa');
+    check('prueba de la PC: tope sólo si saca tirones', P.pickCap(m(600, 1.6, 4), [], 60) === 0 && P.pickCap(m(500, 1.8, 12), [{ cap: 240, m: m(238, 4.2, 5) }], 60) === 240 && P.pickCap(m(500, 1.8, 12), [{ cap: 240, m: m(238, 4.2, 11) }], 60) === 0); }
 };
