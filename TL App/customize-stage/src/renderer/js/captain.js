@@ -49,7 +49,7 @@
     ['seguridad', 'Seguridad', '<path d="M12 3.500 5 6v5.500c0 4.500 3 7.500 7 9 4-1.500 7-4.500 7-9V6Z"/>'],
     ['historial', 'Historial', '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>']
   ];
-  const CATS = { crash: 'Se cerró la app', fail: 'Función que falló', bug: 'Bug', net: 'Conexión' };
+  const CATS = { crash: 'Se cerró la app', fail: 'Función que falló', bug: 'Bug', net: 'Conexión', tamper: 'Intento de crackeo' };
   const LOW_FPS = 250;
   const TRIAL_MAX = 30 * 1440;
 

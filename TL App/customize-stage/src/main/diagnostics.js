@@ -50,7 +50,7 @@ const MAX_ERRS = 30;
 const MAX_USES = 40;
 const HOOK_RE = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,30}\/[\w-]{20,120}$/;
 const CHANNELS = ['crasheos', 'fallas', 'claves', 'versiones', 'resumen'];
-const CATS = { crash: 'Se cerró la app', fail: 'Función que falló', bug: 'Bug', net: 'Conexión' };
+const CATS = { crash: 'Se cerró la app', fail: 'Función que falló', bug: 'Bug', net: 'Conexión', tamper: 'Intento de crackeo' };
 const VIEW_TEXT = { game: 'en un partido', room: 'en una sala', replay: 'viendo un replay', roomlist: 'en la lista de salas' };
 
 let dir = '';

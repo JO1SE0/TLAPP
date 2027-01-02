@@ -1660,6 +1660,30 @@ function bootBackground() {
   }
 }
 
+/*
+ * Detección de intentos de abrir el código (ver plan de seguridad).
+ *
+ * En la versión de desarrollo (`--dev`) las herramientas se abren a propósito,
+ * así que ahí no se reporta. En la versión que usa la gente, abrir las
+ * herramientas de desarrollo es la señal más clara de que alguien está hurgando
+ * el cliente para crackearlo: se le avisa al admin (queda como «Intento de
+ * crackeo» en el panel, con la PC y el país como cualquier otro aviso) y se
+ * vuelven a cerrar enseguida.
+ *
+ * A propósito NO bloquea la clave solo: un falso positivo —vos mismo abriendo
+ * las herramientas, o un curioso sin mala intención— dejaría a alguien afuera de
+ * su cuenta, y eso no se deshace solo. El aviso llega al admin y el bloqueo lo
+ * decidís vos desde el panel.
+ */
+function watchTamper(contents, where) {
+  if (isDev || !contents || contents.isDestroyed()) return;
+  contents.on('devtools-opened', () => {
+    try { diag.error('tamper', `Abrieron las herramientas de desarrollo en ${where}`); } catch { /* sin datos */ }
+    logToApp('warn', `Seguridad: intento de abrir el código en ${where}`);
+    try { contents.closeDevTools(); } catch { /* ya estaba cerrada */ }
+  });
+}
+
 function createWindow() {
   // El primer tamaño de la ventana, sólo si nunca se guardó uno. Con `'auto'`
   // (o cualquier cosa que no sea AnchoxAlto) queda el de la casa.
@@ -1705,6 +1729,7 @@ function createWindow() {
 
   Menu.setApplicationMenu(null);
   mainWindow.loadFile(path.join(ROOT, 'src', 'renderer', 'index.html'));
+  watchTamper(mainWindow.webContents, 'la interfaz');
 
   windowRestored = !!saved;
 
@@ -2035,6 +2060,7 @@ app.on('web-contents-created', (_e, contents) => {
   if (contents.getType() === 'webview' && contents.session === session.fromPartition(GAME_PARTITION)) {
     gameTabs.add(contents);
     tabInfo.set(contents, { view: null, room: null, playing: false, liveSettings: null });
+    watchTamper(contents, 'el juego');
     // La primera que aparece es la activa: la interfaz confirma después con
     // `tabs:activate`, pero mientras tanto que el juego tenga a quién hablarle.
     if (!gameContents || gameContents.isDestroyed()) setActiveGame(contents);
