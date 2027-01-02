@@ -665,7 +665,11 @@
   };
   var HOLDK = 8, FOE2 = MEET, FOE3 = KEEP;
   var MODELS = [MAN, HOLD, NET, SELF, PERSON];
-  var WEIGHTS = [0.9, 0.8, 0.48, 1.05, 0.97, 0.28, 0.3, 9, 3, 0.5, 0.45, 1.8, 0.2];
+  // Evo IV · Reflejo — pesos entrenados (noche 02/01). Mejoran el cerebro de
+  // criterio, aunque con la red activada quedan parejos con los de antes.
+  // Para volver al anterior, descomentá la línea de abajo y borrá la de Evo IV.
+  // var WEIGHTS = [0.9, 0.8, 0.48, 1.05, 0.97, 0.28, 0.3, 9, 3, 0.5, 0.45, 1.8, 0.2];
+  var WEIGHTS = [0.86021, 0.5295, 0.27975, 0.8909, 1.67723, 0.18316, 0.51817, 18.48549, 1.95976, 0.63992, 0.63821, 1.49674, 0.16235];
   /* Reflejos de cada nivel: cada cuántos cuadros decide, con cuánto atraso ve y cada cuánto se equivoca. */
   var LEVELS = [
     { id: 'facil', every: 14, see: 22, err: 0.24, rf: 0 },
