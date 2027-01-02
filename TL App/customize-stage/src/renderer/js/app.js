@@ -11772,7 +11772,21 @@ function lookChipsRow(item, value) {
 }
 // Una sola cola para todas las galerías: se vacía cada vez que se rearma la solapa.
 let lookGalleryQueue = [];
+let lookGalleryTiles = [];
 let lookGalleryBusy = false;
+/*
+ * Repinta las miniaturas ya dibujadas sin rehacer el DOM. Antes, cada vez que
+ * terminaba de cargar una foto de pelota se reconstruía TODA la galería, y como
+ * las fotos llegan de a una, se veían parpadear todas «como si cargaran de
+ * nuevo» mientras scrolleabas. Ahora se vuelve a pintar el mismo canvas nomás.
+ */
+function repaintLookGalleries(onlyKey) {
+  for (const e of lookGalleryTiles) {
+    if (onlyKey && e.key !== onlyKey) continue;
+    if (!e.canvas.isConnected) continue;
+    try { e.paint(); } catch (err) { /* la miniatura es un adorno */ }
+  }
+}
 /*
  * La intro de bienvenida dibuja a pantalla completa los primeros ~3,5 segundos.
  * Pintar ahí las miniaturas de Personalización —que nadie está viendo todavía,
@@ -11835,17 +11849,19 @@ function lookGalleryRow(item, value) {
     });
     if (item.key === 'ballStyle') { tile.addEventListener('pointerenter', () => window.TLPreview.hot(canvas)); tile.addEventListener('pointerleave', () => window.TLPreview.hot(null)); }
     grid.append(tile);
-    lookGalleryQueue.push(() => {
+    const paint = () => {
       try {
         if (kind === 'swatch') {
-          window.TLPreview.swatch(canvas, item.key, val, cfg);
+          window.TLPreview.swatch(canvas, item.key, val, state.config);
         } else {
           const shown = (val === 'none') ? '' : val;
-          const demo = { ...cfg, visual: { ...(cfg.visual || {}), [item.key]: shown } };
+          const demo = { ...state.config, visual: { ...(state.config.visual || {}), [item.key]: shown } };
           window.TLPreview.draw(canvas, demo, { w: 640, cx: 0, cy: 0 });
         }
       } catch (e) { /* la miniatura es un adorno */ }
-    });
+    };
+    lookGalleryQueue.push(paint);
+    lookGalleryTiles.push({ key: item.key, val, tile, canvas, paint });
   }
   lookGalleryPump();
   return settingRow({ label: t(item.label), description: item.desc ? t(item.desc) : '', control: grid, block: true });
@@ -11963,6 +11979,7 @@ const COMPACT_ONLY = new Set(['chatBg', 'chatOpacity', 'statsStyle', 'statsOpaci
 
 function renderLookSections() {
   lookGalleryQueue = [];
+  lookGalleryTiles = [];
   const values = state.config.visual || {};
   const fullBar = !!(state.config.game && state.config.game.chatBgMode === 'full');
   for (const [hostId, items] of Object.entries(LOOK_SECTIONS)) {
@@ -12119,10 +12136,15 @@ function renderLook() {
 }
 // Las fotos de las pelotas terminan de cargar después del primer dibujo: se
 // vuelven a pintar la galería y la vista previa para que salgan con la foto.
+let ballPhotoRepaint = 0;
 window.addEventListener('tl-ballphotos', () => {
   if (!state.config) return;
-  renderLookSections();
-  if (typeof paintPreview === 'function') { try { paintPreview(); } catch (e) { /* adorno */ } }
+  // Las fotos llegan de a una; se juntan en un solo repintado para no titilar.
+  clearTimeout(ballPhotoRepaint);
+  ballPhotoRepaint = setTimeout(() => {
+    repaintLookGalleries('ballStyle');
+    if (typeof paintPreview === 'function') { try { paintPreview(); } catch (e) { /* adorno */ } }
+  }, 90);
 });
 
 function renderAll() {
