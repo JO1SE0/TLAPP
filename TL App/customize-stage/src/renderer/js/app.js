@@ -11773,8 +11773,19 @@ function lookChipsRow(item, value) {
 // Una sola cola para todas las galerías: se vacía cada vez que se rearma la solapa.
 let lookGalleryQueue = [];
 let lookGalleryBusy = false;
+/*
+ * La intro de bienvenida dibuja a pantalla completa los primeros ~3,5 segundos.
+ * Pintar ahí las miniaturas de Personalización —que nadie está viendo todavía,
+ * el panel está detrás de la intro— le robaba cuadros y la intro arrancaba
+ * trabada. Se espera a que termine (o, si la intro está apagada, un ratito,
+ * porque ahí no llega el aviso de «terminó»).
+ */
+let lookGalleryHold = true;
+function releaseLookGallery() { if (!lookGalleryHold) return; lookGalleryHold = false; lookGalleryPump(); }
+window.addEventListener('tl:welcome-done', releaseLookGallery);
+setTimeout(releaseLookGallery, 4500);
 function lookGalleryPump() {
-  if (lookGalleryBusy) return;
+  if (lookGalleryBusy || lookGalleryHold) return;
   lookGalleryBusy = true;
   const step = () => {
     for (let i = 0; i < 4 && lookGalleryQueue.length; i++) lookGalleryQueue.shift()();
