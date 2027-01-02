@@ -46,7 +46,7 @@ typedef struct{D s[16];D hist[HIST][16];int hp;int t,len,dirt,lastk[2];int dly[2
 typedef struct{f x[IN],xv[IN];signed char d,k;f lp,v,ret,adv,rew;char end,can;}Smp;
 static int NT_=2;static Env*E;static Smp*B; /* B[env*2+agente][t] */ static f*LV;
 static Mlp A,Cr,VOS,*POOL_;static int hayvos;static int*HN,nhn;static int npool,poolTot;static double pw[64],pl[64];
-static f hueK=1,styK=1,bcw=.0f;static f wallP=.05f;static volatile double annShape=1,entC=.01;
+static f rega=.035f,hueK=1,styK=1,bcw=.0f;static f wallP=.05f;static volatile double annShape=1,entC=.01;
 #define SM(e,p,t) (B+(((e)*2+(p))*TT+(t)))
 static f ESQ[8*8000];static int nesq;
 static f*HU;static int nhu,*GO,ngo;
@@ -73,17 +73,17 @@ static int pick(Rg*r,const f*o,f*lp,int greedy,int can,int*kick){f p[9],m=o[0],t
 /* avanza 3 cuadros; devuelve gol (1 rojo 2 azul) y si fue de pared */
 static int adv3(Env*e,int a0,int k0,int a1,int k1,int*wallg){int res=0;for(int q=0;q<3&&!res;q++){D vy=e->s[3];int dt=e->dirt;D c0=hyp(e->s[0]-e->s[4],e->s[1]-e->s[5]),c1=hyp(e->s[0]-e->s[8],e->s[1]-e->s[9]);int h0=k0&&q<2&&c0<25.25&&!(e->s[12]&&!e->s[13]),h1=k1&&q<2&&c1<25.25&&!(e->s[14]&&!e->s[15]);res=stepc(e->s,a0,k0&&q<2,a1,k1&&q<2);if(h0)e->peg[0]=1;if(h1)e->peg[1]=1;if(res){*wallg=dt;break;}e->dirt=bounced(e->s,vy,e->dirt);e->hp=(e->hp+1)%HIST;memcpy(e->hist[e->hp],e->s,sizeof e->s);}e->t++;return res;}
 static int netact(const Mlp*m,Env*e,int p,int greedy,void*S);
-static void canon(Env*e,int p){/* un rifle perfecto desde donde esté: enseña a ubicarse */D*s=e->s;int i=4+p*4;if(!e->can_||ru(&e->r)>.03||hyp(s[0]-s[i],s[1]-s[i+1])-21.25>4)return;D gx_=p?-C[gx]:C[gx],ty=(ru(&e->r)-.5)*100,dx=gx_-s[0],dy=ty-s[1],l=hyp(dx,dy),v=8.3+ru(&e->r)*2.2;s[2]=dx/l*v;s[3]=dy/l*v;e->dirt=0;}
+static void canon(Env*e,int p){/* un rifle perfecto desde donde esté: enseña a ubicarse */D*s=e->s;int i=4+p*4;if(!e->can_||ru(&e->r)>.025||hyp(s[0]-s[i],s[1]-s[i+1])-21.25>4)return;D gx_=p?-C[gx]:C[gx],ty;{D best=-1;ty=0;for(int k=-1;k<=1;k++){D y=k*C[gh]*.68,dx_=gx_-s[0],dy_=y-s[1],L=hyp(dx_,dy_),px=s[8-p*4]-s[0],py=s[9-p*4]-s[1],t=(px*dx_+py*dy_)/L,c=t<0?200:ab(px*dy_-py*dx_)/L+ru(&e->r)*8;if(c>best){best=c;ty=y+(ru(&e->r)-.5)*16;}}}D dx=gx_-s[0],dy=ty-s[1],l=hyp(dx,dy),v=8.3+ru(&e->r)*2.2;s[2]=dx/l*v;s[3]=dy/l*v;e->dirt=0;}
 static int scripted(Env*e,int p){if(e->kind>=2)canon(e,p);if(e->kind==3&&hayvos)return netact(&VOS,e,p,0,0);D z[16];seen(e,p,z);z[12]=z[13]=z[14]=z[15]=0;dirty=e->dirt;if(e->kind==4){if(e->tt_--<=0){e->tt_=2;int k=thinker(z,p,e->dirt,e->plan,e->wm,e->tid,&e->r,&e->tid);e->pn=PL[e->tid];return k;}
   /* sigue con la jugada elegida, mirando la cancha */D y[16]={0};if(p)memcpy(y,z,96);else for(int i=0;i<4;i++){D q=i&1?1:-1;y[i]=z[i]*q;y[4+i]=z[8+i]*q;y[8+i]=z[4+i]*q;}PL[200]=e->pn;int k=act(y,1,200,0),d=k&15;dirty=0;return (p?d:MIRX[d])|(k&16);}if(ru(&e->r)<.04)return (int)(ru(&e->r)*9);int a=e->kind==3?feel(z,p,2):act(z,p,e->plan,0);dirty=0;return a;}
 static int netact(const Mlp*m,Env*e,int p,int greedy,void*S_){Smp*S=S_;D z[16];seen(e,p,z);int fl;f x[IN],h[H1],g[H2],o[OA],lp;fl=eyes(z,p,e->dirt,e->dly[p],e->dly[1-p],x);fwd(m,x,h,g,o);int can=x[18]>0,k;int d=pick(&e->r,o,&lp,greedy,can,&k);if(S){memcpy(S->x,x,sizeof x);S->d=d;S->k=k;S->lp=lp;S->can=can;eyes(e->s,p,e->dirt,e->dly[p],e->dly[1-p],S->xv);fwd(&Cr,S->xv,h,g,o);S->v=o[0];}return unfold(d,fl)|(k?16:0);}
 static void*rollout(void*q){Th*T=q;plinit();int n0=(long)NE*T->id/NT_,n1=(long)NE*(T->id+1)/NT_;memset(T->goals,0,sizeof T->goals);T->dec=T->wall=0;T->kicks=T->pos=0;for(int i=n0;i<n1;i++){Env*e=E+i;
- for(int t=0;t<TT;t++){int a[2];for(int p=0;p<2;p++){int learner=e->kind==0||p==e->side;if(learner){a[p]=netact(&A,e,p,0,SM(i,p,t));T->dec++;}else{a[p]=e->kind==1?netact(POOL_+e->opp,e,p,0,0):scripted(e,p);SM(i,p,t)->adv=NAN;}}
+ for(int t=0;t<TT;t++){int a[2];for(int p=0;p<2;p++){int learner=e->kind==0||p==e->side;if(learner){a[p]=netact(&A,e,p,0,SM(i,p,t));T->dec++;}else{if(e->kind==1)canon(e,p);a[p]=e->kind==1?netact(POOL_+e->opp,e,p,0,0):scripted(e,p);SM(i,p,t)->adv=NAN;}}
   D f0=phi(e->s),g0=hueco(e->s);D a0g=gapm(e->s,C[gx],8),a1g=gapm(e->s,-C[gx],4);int wg=0;int r=adv3(e,a[0]&15,a[0]>>4,a[1]&15,a[1]>>4,&wg);D f1=r?0:phi(e->s),g1=r?0:hueco(e->s);f rw=0;if(r)rw=(r==1?1:-1)*(wg?-wallP:1.f);f sh=annShape*(GAM*f1-f0)+hueK*(GAM*g1-g0);int over=r!=0||e->t>=1100;
   /* esquinear: con la pelota y el rival encima, cada X cortita que vuelve al pie suma; tenerla suma sólo si la viene tocando; taparla quieto resta */
   f sty=0;if(!r){D*s=e->s;D d0=hyp(s[0]-s[4],s[1]-s[5])-21.25,d1=hyp(s[0]-s[8],s[1]-s[9])-21.25;int cer=hyp(s[4]-s[8],s[5]-s[9])<140;
    for(int p=0;p<2;p++){D d=p?d1:d0,o=p?d0:d1;f g=p?-1:1;e->ult[p]++;if(e->peg[p]){e->ult[p]=0;{D vx=s[2]*(p?-1:1);if(vx>3){D y=s[1]+s[3]/vx*(C[gx]-s[0]*(p?-1:1));if(ab(y)<C[gh]&&(p?a1g:a0g)<.12)sty-=g*.03f;}}if(cer&&e->who!=p){e->who=p;e->when=e->t;}e->peg[p]=0;}
-    if(e->who==p){if(o<2)e->who=-1;else if(e->t-e->when>=3&&d<2.5){if(e->t-e->when<=45&&e->t-e->prem[p]>=7){sty+=g*styK*.014f;e->prem[p]=e->t;T->kicks++;}e->who=-1;}else if(e->t-e->when>45)e->who=-1;}
+    if(e->who==p){if(o<2){e->who=-1;if(e->t-e->when<32)sty-=g*rega;/* se la regaló */}else if(e->t-e->when>=3&&d<2.5){if(e->t-e->when<=45&&e->t-e->prem[p]>=7){sty+=g*styK*.014f;e->prem[p]=e->t;T->kicks++;}e->who=-1;}else if(e->t-e->when>45)e->who=-1;}
     if(d<14&&d<o&&cer){if(e->ult[p]<22)sty+=g*styK*.0007f;else if(d<4)sty-=g*styK*.0012f;T->pos++;}}}
   for(int p=0;p<2;p++){Smp*S=SM(i,p,t);int learner=e->kind==0||p==e->side;S->can=learner?S->can:0;if(!learner){S->lp=NAN;continue;}int tw=twist(a[p],e->lastk[p]);f c=((a[p]&15)!=(e->lastk[p]&15)?-.0005f:0)+(tw>=3?-.0015f:tw?-.0006f:0);S->rew=wg?-(r-1==p?.35f:.15f)+(p?-1:1)*sh+c:(p?-1:1)*(rw+sh+sty)+c;S->end=r?1:over?2:0;if(!r&&ab(e->s[2])+ab(e->s[3])<.15f)S->rew-=.003f;e->lastk[p]=a[p];
    if(over&&!r){f h[H1],g[H2],o[OA],x[IN];eyes(e->s,p,e->dirt,e->dly[p],e->dly[1-p],x);fwd(&Cr,x,h,g,o);S->rew+=GAM*o[0];}}

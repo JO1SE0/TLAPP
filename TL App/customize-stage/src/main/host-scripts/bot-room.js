@@ -19,13 +19,16 @@
   /*
    * La sala da un paso cada 50 ms. Acá se le pide que lo dé cada 8: avanza de a un cuadro, el bot
    * reacciona como una persona y a vos las órdenes te llegan más parejas. Se toca sólo ese reloj,
-   * sólo mientras se crea esta sala; si no se puede, el bot juega igual con lo que haya.
+   * sólo hasta que la sala esté abierta (el captcha puede tardar lo que tarde quien lo hace); si
+   * no se puede, el bot juega igual con lo que haya.
    */
+  var unfine = function () {};
   function fine(make) {
     var homes = [window], back = [], i; try { homes.push(HBInit.constructor('return window')()); } catch (e) { /* la página no deja */ }
     try { var F = document.querySelectorAll('iframe'); for (i = 0; i < F.length; i++) { try { if (F[i].contentWindow.setInterval) homes.push(F[i].contentWindow); } catch (e) { /* de otro sitio (el captcha) */ } } } catch (e) { /* sin página */ }
     homes.forEach(function (h) { if (!h || !h.setInterval || h.setInterval.hxFine) return; var old = h.setInterval, f = function (fn, ms) { var a = Array.prototype.slice.call(arguments); if (ms === 50) a[1] = 8; return old.apply(h, a); }; f.hxFine = true; try { h.setInterval = f; back.push(function () { h.setInterval = old; }); } catch (e) { /* no se deja tocar */ } });
-    try { return make(); } finally { setTimeout(function () { back.forEach(function (b) { b(); }); }, 3000); }
+    unfine = function () { unfine = function () {}; setTimeout(function () { back.forEach(function (b) { b(); }); }, 3000); };
+    return make();
   }
   var room = fine(function () { return HBInit({ roomName: String(CFG.name || 'Entrenamiento'), playerName: 'Haxtral Bot', maxPlayers: 4, public: false, password: CFG.password || undefined, token: CFG.token || undefined }); });
   var ME = 1, HOST = 0, brain = new Bot.Brain(W, ME, null), rival = null, tick = 0, seen = [], queue = 0, gx = 0, gy = 0;
@@ -34,7 +37,7 @@
   var save = function (force) { var n = Date.now(); if (!force && n - savedAt < 15000) return; savedAt = n; if (brain.net.n > 300) BR.emit('learn', { who: who, mem: brain.save() }); };
 
   room.setCustomStadium(map); room.setScoreLimit(5); room.setTimeLimit(0); room.setTeamsLock(true);
-  room.onRoomLink = function (u) { BR.emit('link', u); };
+  room.onRoomLink = function (u) { unfine(); BR.emit('link', u); };
   var humans = function () { return room.getPlayerList().filter(function (p) { return p.id !== HOST; }); };
   /*
    * Cada persona tiene su memoria. Si es alguien nuevo, arranca con lo que le funcionó contra
@@ -86,7 +89,7 @@
     if (!h.length) { rival = null; if (DR) { DR = null; room.stopGame(); room.setScoreLimit(5); } if (room.getScores()) room.stopGame(); return; }
     if (rival != null && h.some(function (p) { return p.id === rival; })) return;
     rival = h[0].id; who = String(h[0].name || '').trim().toLowerCase().slice(0, 25); know(); room.stopGame(); room.setPlayerAdmin(rival, true); room.setPlayerTeam(HOST, 2); room.setPlayerTeam(rival, 1); room.startGame();
-    say('Nivel ' + (auto ? 'que se adapta a vos' : NAMES[Bot.LEVELS[lv].id]) + '. Cambialo con !nivel facil, medio, dificil, pro, imbatible o auto. Con !rifles practica al arco.' + (brain.net.n > 900 ? ' Ya me acuerdo de cómo jugás.' : ''), rival);
+    say('Nivel ' + (auto ? 'que se adapta a vos' : NAMES[Bot.LEVELS[lv].id]) + '. Cambialo con !nivel facil, medio, dificil, pro, imbatible o auto. Con !rifles practica al arco. También: !parar, !pausa, !seguir y !empezar.' + (brain.net.n > 900 ? ' Ya me acuerdo de cómo jugás.' : ''), rival);
   }
   room.onPlayerJoin = setup; room.onPlayerLeave = function (p) { if (p && p.id === rival) { save(true); PEOPLE[who] = brain.save(); } setup(); };
   room.onPositionsReset = function () { since = T; brain.still = 0; brain.pickStyle(); jobId++; tips = []; seen.length = 0; queue = 0; last = null; key.fill(0); brain.plan = null; brain.macro = null; brain.pend.length = 0; brain.done.length = 0; brain.lastNote = -99; forget(); over = false; };
@@ -118,7 +121,9 @@
   };
   room.onPlayerChat = function (p, text) {
     var c = /^!ayudantes\s+([0-6])$/i.exec(String(text || '').trim()); if (c) { crew(+c[1]); say(HELP.length ? HELP.length + ' ayudantes pensando con él.' : 'Sin ayudantes.'); return false; }
-    c = /^!(rifles|jugar)$/i.exec(String(text || '').trim()); if (c) { var want = c[1].toLowerCase() === 'rifles'; if (p.id === rival && want !== !!DR) drills(want); return false; }
+    c = /^!(parar|pausa|seguir|empezar)$/i.exec(String(text || '').trim()); if (c && p.id === rival) { // lo mismo que los botones, por si algún día no responden
+      var o = c[1].toLowerCase(); if (o === 'parar') room.stopGame(); else if (o === 'pausa') room.pauseGame(true); else if (o === 'seguir') room.pauseGame(false); else go(); return false; }
+    c = /^!(rifles|jugar)$/i.exec(String(text || '').trim()); if (c) { var want = c[1].toLowerCase() === 'rifles'; if (p.id === rival && want !== !!DR) { if (want && batch > 1.5) say('La práctica de rifles necesita que la sala avance cuadro por cuadro, y esta no pudo. Cerrala y abrila de nuevo.', p.id); else drills(want); } return false; }
     var m = /^!nivel\s+(\S+)/i.exec(String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')); if (!m) return true;
     var id = m[1].toLowerCase(), k = find(id); if (id === 'auto') { auto = true; say('Ahora me adapto a vos.'); } else if (k >= 0) { auto = false; lv = k; say('Nivel ' + NAMES[id] + '.'); } else say('Niveles: facil, medio, dificil, pro, imbatible, auto.', p.id);
     return false;
@@ -171,8 +176,15 @@
   }
   room.onGameTick = function () {
     if (rival == null) return; steps++; before = look(); // cómo estaba antes de este cuadro
-    if (!queued) { queued = true; Promise.resolve().then(turn); }
+    alive++; if (!queued) { queued = true; Promise.resolve().then(safe); }
   };
+  /*
+   * Un error del bot no puede llevarse puesta la sala: se anota, y en ese cuadro se queda quieto.
+   * Además avisa cada tanto que sigue viva, así si se cuelga queda escrito qué estaba haciendo.
+   */
+  var alive = 0, oops = {};
+  function safe() { try { turn(); } catch (e) { queued = false; var m = String(e && e.stack || e).slice(0, 400), k = m.slice(0, 80); brain.macro = null; brain.idea = null; brain.plan = null; if (!oops[k]) { oops[k] = 1; BR.emit('oops', m); } try { press(0, 0, 0, 0); } catch (x) { /* sin cancha */ } } }
+  setInterval(function () { BR.emit('alive', { t: alive, play: !!room.getScores(), batch: Math.round(batch * 10) / 10, who: humans().length, drill: !!DR }); }, 5000);
   function turn() {
     var n = steps, s; queued = false; steps = 0; if (rival == null || !(s = look())) return; T += n; batch += (n - batch) * 0.02;
     s[10] -= gx; s[11] -= gy; if (over) { press(0, 0, s[10], s[11]); return; } // después de un gol, quieto hasta el saque

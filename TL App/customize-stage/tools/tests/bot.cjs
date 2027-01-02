@@ -16,8 +16,8 @@ function sala(level, mem, B = 1) {
     getDiscProperties: () => (on ? disc(0) : null), getPlayerDiscProperties: (id) => (on ? disc(id === 0 ? 8 : 4) : null),
     setDiscProperties: (_i, v) => { if (v.xspeed != null && v.x == null) kick = Math.max(kick, Math.hypot(v.xspeed - s[2], v.yspeed - s[3])); put(0, 0)(v); }, setPlayerDiscProperties: (_id, v) => { put(8, 2)(v); calls.n++; } };
   function reset() { s.fill(0); s[4] = -180; s[8] = 180; G.fill(0); }
-  const w = { __TL_HOST: { bot: { level, people: mem ? { miclo: mem } : {} }, botMap: map }, TLHost: { emit: (t, d) => out.push([t, d]) } }; w.window = w; w.HBInit = () => room; w.setTimeout = (f) => timers.push(f); w.clearTimeout = (n) => { timers[n - 1] = null; }; Object.assign(w, { Math, Date });
-  const run = (f) => new Function('window', 'module', 'HBInit', 'setTimeout', 'clearTimeout', 'navigator', 'Promise', fs.readFileSync(path.join(DIR, f), 'utf8'))(w, undefined, w.HBInit, w.setTimeout, w.clearTimeout, undefined, Later);
+  const w = { __TL_HOST: { bot: { level, people: mem ? { miclo: mem } : {} }, botMap: map }, TLHost: { emit: (t, d) => out.push([t, d]) } }; w.window = w; w.HBInit = () => room; w.setTimeout = (f) => timers.push(f); w.clearTimeout = (n) => { timers[n - 1] = null; }; w.setInterval = () => 0; Object.assign(w, { Math, Date });
+  const run = (f) => new Function('window', 'module', 'HBInit', 'setTimeout', 'clearTimeout', 'navigator', 'Promise', 'setInterval', fs.readFileSync(path.join(DIR, f), 'utf8'))(w, undefined, w.HBInit, w.setTimeout, w.clearTimeout, undefined, Later, w.setInterval);
   for (const f of ['bot-sim.js', 'bot-base.js', 'bot-value.js', 'bot-rifles.js', 'bot-core.js', 'bot-wasm.js', 'bot-star.js', 'bot-brain.js', 'bot-room.js']) run(f);
   const later = () => { for (const f of timers.splice(0)) if (f) f(); };
   return { room, ps, out, said, s, g, calls, later, isOn: () => on, join: () => { ps.push({ id: 1, name: 'Miclo', team: 0 }); room.onPlayerJoin(ps[1]); }, max: () => ({ pasado: vmax / Math.max(1, nv), kick, fast }),
@@ -75,6 +75,9 @@ module.exports = function bot(check) {
   { // parar y arrancar: si lo paraste vos, no arranca solo; si terminó por goles, sí
     const r = sala('medio'); r.join(); r.play(200, () => 0); r.room.stopGame(); r.later(); const quieto = !r.isOn(); r.room.startGame(); const anda = r.isOn(); r.play(200, () => 0);
     r.room.onTeamVictory({}); r.room.stopGame(); const fin = !r.isOn(); r.later(); check('bot: parar y arrancar no se pisan', quieto && anda && fin && r.isOn(), [quieto, anda, fin, r.isOn()].join()); }
+  { // comandos de la sala, y un error del bot no se la lleva puesta
+    const r = sala('imbatible'); r.join(); r.play(100, () => 0); r.room.onPlayerChat(r.ps[1], '!parar'); const p = !r.isOn(); r.room.onPlayerChat(r.ps[1], '!empezar'); check('bot: !parar y !empezar andan', p && r.isOn());
+    r.room.getDiscProperties = ((f) => { let n = 0; return () => { if (++n % 7 === 0) throw new Error('prueba'); return f(); }; })(r.room.getDiscProperties); let roto = ''; try { r.play(120, () => 1); } catch (e) { roto = String(e); } check('bot: un error adentro se anota y la sala sigue', r.isOn() && (r.out.some((e) => e[0] === 'oops') || /prueba/.test(roto)), roto); }
   const b = sala('auto', mem && mem[1].mem); b.join(); check('bot: se acuerda al volver', b.said.some((t) => /acuerdo de cómo jugás/.test(t)) && b.said.some((t) => /se adapta/.test(t)), b.said.join('|'));
   check('bot: se acuerda de qué jugadas le sirven', !!mem && Object.keys(mem[1].mem.exp).length > 3 && mem[1].mem.err.length === 3);
   { const src = fs.readFileSync(path.join(DIR, '../host.js'), 'utf8'), f = new Function(src.slice(src.indexOf('  function botMem(raw)'), src.indexOf('  function readBot()')) + 'return botMem;')(), m = mem && JSON.parse(JSON.stringify(mem[1].mem));

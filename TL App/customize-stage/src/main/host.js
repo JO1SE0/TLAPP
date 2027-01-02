@@ -89,7 +89,7 @@ function loadMaps(dirs, picked) {
 }
 
 function create(deps) {
-  const { BrowserWindow, ipcMain, onKick, onReplay, onState, mapDirs, botMemory, icon } = deps;
+  const { BrowserWindow, ipcMain, onLog, onKick, onReplay, onState, mapDirs, botMemory, icon } = deps;
   let win = null;
   let cfg = null;
   let state = { running: false, starting: false, size: '', link: '', players: 0, name: '', error: '', custom: false, bot: '' };
@@ -174,6 +174,12 @@ function create(deps) {
 
   function ours(event) { return !!(win && !win.isDestroyed() && event.sender === win.webContents); }
 
+  /* La sala del bot avisa cada 5 s que sigue viva. Si deja de avisar, queda anotado qué estaba haciendo. */
+  let beat = null, watch = null; const note = (m) => { try { if (onLog) onLog(m); } catch { /* sin registro */ } };
+  function vital() {
+    if (!win || win.isDestroyed()) { clearInterval(watch); watch = null; beat = null; return; }
+    if (beat && !beat.told && Date.now() - beat.at > 14000) { beat.told = true; note('la sala dejó de responder; lo último que dijo: ' + beat.last); set({ error: 'La sala dejó de responder. Cerrala y abrila de nuevo.' }); }
+  }
   ipcMain.on('host:config', (event) => { event.returnValue = ours(event) ? cfg : null; });
   ipcMain.on('host:event', (event, type, data) => {
     if (!ours(event)) return;
@@ -184,6 +190,10 @@ function create(deps) {
       set({ error: 'El script falló: ' + data.slice(0, 300), starting: false });
     } else if (type === 'kick') {
       if (cfg.bot && onKick) onKick(cfg.name);
+    } else if (type === 'oops' && typeof data === 'string') {
+      note('bot de la sala: ' + data.slice(0, 400));
+    } else if (type === 'alive' && data) {
+      beat = { at: Date.now(), last: JSON.stringify(data).slice(0, 160) }; if (!watch) watch = setInterval(vital, 4000);
     } else if (type === 'players' && data) {
       set({ players: Math.max(0, Math.min(99, Number(data.count) || 0)) });
     } else if (type === 'mode' && data && typeof data.mode === 'string') {
