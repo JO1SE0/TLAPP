@@ -799,7 +799,7 @@ function windowPalette() {
 function roomLook() {
   const v = state.config.visual || {};
   return {
-    fondo: winUi.GROUNDS.includes(v.roomBg) ? v.roomBg : 'media', titulos: winUi.HEADS.includes(v.roomHeads) ? v.roomHeads : 'lleno', tablero: clampNum(v.roomAlpha, 0.5, 1, 1), grano: v.roomGrain !== false,
+    fondo: winUi.GROUNDS.includes(v.roomBg) ? v.roomBg : 'corte', titulos: winUi.HEADS.includes(v.roomHeads) ? v.roomHeads : 'luz', tablero: clampNum(v.roomAlpha, 0.5, 1, 1), grano: v.roomGrain === true,
     borde: ['color', 'white', 'none'].includes(v.roomBorder) ? v.roomBorder : 'color', velo: clampNum(v.roomDark, 0, 0.8, 0.27), chat: !(Number(v.chatBg) >= 0),
     box: !v.statsStyle || v.statsStyle === 'default', size: v.statsSize, graph: v.statsGraph, fps: v.statsFps !== false, pos: v.statsPos, hud: Math.min(1.4, Math.max(0.8, Number(state.config.appearance.hudScale) || 1))
   };

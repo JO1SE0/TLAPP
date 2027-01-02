@@ -46,7 +46,7 @@ function win(css) {
 /** Cómo entra el color en los títulos de Rojo y Azul. */
 const HEADS = ['lleno', 'degradado', 'cae', 'luz', 'linea'];
 const GROUNDS = [...quiet.KINDS, 'vivo'];
-const ROOM = { fondo: 'media', titulos: 'lleno', tablero: 1, grano: true, borde: 'color', velo: 0.27, chat: true, box: true, size: 'min', graph: 'line', fps: true, pos: 'bl', hud: 1 };
+const ROOM = { fondo: 'corte', titulos: 'luz', tablero: 1, grano: false, borde: 'color', velo: 0.27, chat: true, box: true, size: 'min', graph: 'line', fps: true, pos: 'bl', hud: 1 };
 function css(p, opt) {
   const o = Object.assign({}, ROOM, opt);
   const own = p && p.label === 'Haxtral';

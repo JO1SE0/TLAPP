@@ -9,7 +9,7 @@ const haxball = require('./haxball-settings');
 const FILE = 'config.json';
 
 const DEFAULTS = {
-  version: 40,
+  version: 41,
   general: {
     gameUrl: 'https://www.haxball.com/play',
     nickname: '',
@@ -574,10 +574,10 @@ const DEFAULTS = {
     statsFps: true,
     statsPos: 'bl',
     /** La sala: fondo (ver room-bg.js, o `vivo` para el que se mueve), títulos de Rojo y Azul, cuánto tapa el tablero y el grano. */
-    roomBg: 'media',
-    roomHeads: 'lleno',
+    roomBg: 'corte',
+    roomHeads: 'luz',
     roomAlpha: 1,
-    roomGrain: true,
+    roomGrain: false,
     /** Chat, ping y botones de la sala: borde (`color` · `white` · `none`) y oscuridad del velo. */
     roomBorder: 'color',
     roomDark: 0.27,
@@ -1015,7 +1015,13 @@ function migrate(stored) {
   // v40: la prueba de la PC arranca sola sólo para el que recién llega; el resto la tiene a mano en Rendimiento.
   if (!(next.version >= 40) && Object.keys(stored).length) next.perf = { ...(next.perf || {}), pcTest: { at: 0, level: '', fps: 0 } };
 
-  next.version = 40;
+  // «Corte» sin grano y «Luz en la esquina» pasaron a ser los de fábrica: quien ya abrió la versión
+  // de un rato antes tiene guardado el anterior sin haberlo elegido.
+  if (!(next.version >= 41) && next.visual) {
+    const v = next.visual;
+    next.visual = { ...v, roomHeads: v.roomHeads === 'lleno' ? 'luz' : v.roomHeads, roomBg: v.roomBg === 'media' ? 'corte' : v.roomBg, roomGrain: v.roomBg === 'media' ? false : v.roomGrain };
+  }
+  next.version = 41;
   return next;
 }
 
@@ -1040,28 +1046,77 @@ function load() {
   return cache;
 }
 
-function save() {
-  try {
-    fs.mkdirSync(path.dirname(configPath()), { recursive: true });
-    // Se escribe primero a un archivo aparte y después se renombra: si la app
-    // se cierra en el medio, el config.json viejo queda intacto en vez de
-    // truncado — que era una forma de "se me borró la configuración".
-    const target = configPath();
-    const temp = `${target}.tmp`;
-    fs.writeFileSync(temp, JSON.stringify(cache, null, 2), 'utf8');
-    // Keep the last valid copy. Never replace a good backup with corrupted JSON.
-    try {
-      const previous = fs.readFileSync(target, 'utf8');
-      JSON.parse(previous);
-      fs.writeFileSync(target + '.bak.tmp', previous, 'utf8');
-      fs.renameSync(target + '.bak.tmp', target + '.bak');
-    } catch (err) {
-      if (err.code !== 'ENOENT' && !(err instanceof SyntaxError)) throw err;
-    }
+function notifyListeners() {
+  for (const fn of listeners) {
+    try { fn(); } catch (err) { console.error('[store] respaldo por cuenta:', err.message); }
+  }
+}
+
+/*
+ * El guardado atómico en sí. `sync` usa las versiones bloqueantes (para cerrar
+ * la app, donde no se puede esperar una promesa); sin `sync` escribe sin frenar
+ * el proceso principal — ver 5.1 del plan de optimización: por el proceso
+ * principal pasan las teclas antes de llegar al juego, así que un `writeFileSync`
+ * en cada cambio de ajuste le metía demora a la tecla.
+ *
+ * Se escribe primero a un `.tmp` y después se renombra: si la app se cierra en
+ * el medio, el `config.json` viejo queda intacto en vez de truncado — que era
+ * una forma de "se me borró la configuración". Y la última copia válida se
+ * conserva en `.bak`; nunca se pisa un respaldo bueno con JSON corrupto.
+ */
+async function writeConfig(sync) {
+  const target = configPath();
+  const temp = `${target}.tmp`;
+  const body = JSON.stringify(cache, null, 2);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  let previous = null;
+  try { previous = fs.readFileSync(target, 'utf8'); JSON.parse(previous); }
+  catch (err) { if (err.code !== 'ENOENT' && !(err instanceof SyntaxError)) throw err; previous = null; }
+  if (sync) {
+    fs.writeFileSync(temp, body, 'utf8');
+    if (previous != null) { fs.writeFileSync(target + '.bak.tmp', previous, 'utf8'); fs.renameSync(target + '.bak.tmp', target + '.bak'); }
     fs.renameSync(temp, target);
-    for (const fn of listeners) {
-      try { fn(); } catch (err) { console.error('[store] respaldo por cuenta:', err.message); }
-    }
+  } else {
+    await fs.promises.writeFile(temp, body, 'utf8');
+    if (previous != null) { await fs.promises.writeFile(target + '.bak.tmp', previous, 'utf8'); await fs.promises.rename(target + '.bak.tmp', target + '.bak'); }
+    await fs.promises.rename(temp, target);
+  }
+}
+
+/* Estado del guardado diferido. */
+let saveTimer = null;   // cuenta regresiva hasta volcar a disco
+let flushing = false;   // hay una escritura async en curso
+let flushAgain = false; // llegó otro cambio mientras se escribía: repetir al terminar
+
+/** Vuelca a disco sin bloquear. De a una: si ya hay una escritura, se reencola. */
+function flushAsync() {
+  if (flushing) { flushAgain = true; return; }
+  flushing = true;
+  // La cache es la verdad y ya tiene el valor nuevo; se serializa la de AHORA,
+  // así que varios cambios seguidos se juntan en una sola escritura.
+  writeConfig(false)
+    .then(() => { notifyListeners(); })
+    .catch((err) => { console.error('[store] no se pudo guardar la config (diferido):', err.message); })
+    .finally(() => { flushing = false; if (flushAgain) { flushAgain = false; flushAsync(); } });
+}
+
+/** Agenda un volcado a disco dentro de ~300 ms, juntando los cambios rápidos. */
+function saveSoon() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; flushAsync(); }, 300);
+}
+
+/*
+ * Guardado inmediato y BLOQUEANTE. Se usa al cerrar la app y para datos que no
+ * se pueden perder (claves y cuentas). También arrastra cualquier cambio
+ * diferido que estuviera esperando su turno, así nada queda sin escribir.
+ */
+function save() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  flushAgain = false;
+  try {
+    writeConfig(true);
+    notifyListeners();
     return true;
   } catch (err) {
     console.error('[store] no se pudo guardar la config:', err.message);
@@ -1074,13 +1129,25 @@ function get() {
 }
 
 /** Aplica un patch parcial (profundo) y lo persiste. Devuelve la config entera. */
-function set(patch) {
+function set(patch, opts) {
   const previous = load();
   cache = merge(previous, patch);
   // El techo llega del `select` como texto y se usa como divisor en el preload:
   // un valor raro ahí deja los cuadros trabados sin que se note de dónde salió.
   if (cache.perf) cache.perf.fpsCap = normalizeFpsCap(cache.perf.fpsCap);
-  if (!save()) { cache = previous; throw new Error('No se pudo guardar la configuración en disco'); }
+  /*
+   * Claves y cuentas van al instante y bloqueante, así no se pierden nunca. El
+   * resto se difiere (~300 ms, juntando los cambios) para no frenar el proceso
+   * principal por el que pasan las teclas — la cache ya quedó con el valor nuevo,
+   * o sea que la app lo ve al toque; sólo el disco se pone al día un rato después.
+   */
+  const immediate = (opts && opts.immediate)
+    || (patch && Object.prototype.hasOwnProperty.call(patch, 'auth'));
+  if (immediate) {
+    if (!save()) { cache = previous; throw new Error('No se pudo guardar la configuración en disco'); }
+  } else {
+    saveSoon();
+  }
   return cache;
 }
 
